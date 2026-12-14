@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.wav binary
+*.flac binary
+*.f32 binary
+*.icns binary
+*.ico binary
+# Salida capturada de Demucs: tqdm redibuja con un CR suelto, y se guarda byte a byte.
+rust/nu9ve-stems/tests/data/*.log -text

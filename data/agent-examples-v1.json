@@ -1,0 +1,503 @@
+{
+  "contract": "contracts/nu9ve-agent-v1.md",
+  "regenerate": "python3 -I scripts/agent-examples.py",
+  "note": "folders: §1; files: agent.json, problem null means valid (§2); version_order: oldest first (§3); actions: what an installer carrying bundled does over installed (§3); auto: what install --auto does (§3.1), with suite_teams; states: what an app sees (§5).",
+  "folders": [
+    {
+      "platform": "macos",
+      "env": {
+        "HOME": "/Users/ana"
+      },
+      "dir": "/Users/ana/Library/Application Support/nu9ve/agent"
+    },
+    {
+      "platform": "windows",
+      "env": {
+        "LOCALAPPDATA": "C:\\Users\\ana\\AppData\\Local"
+      },
+      "dir": "C:\\Users\\ana\\AppData\\Local\\nu9ve\\agent"
+    },
+    {
+      "platform": "macos",
+      "env": {
+        "HOME": "/Users/ana",
+        "NU9VE_AGENT_DIR": "/tmp/qa/agent"
+      },
+      "dir": "/tmp/qa/agent"
+    },
+    {
+      "platform": "macos",
+      "env": {
+        "HOME": "/Users/ana",
+        "NU9VE_AGENT_DIR": "qa/agent"
+      },
+      "dir": null
+    }
+  ],
+  "files": [
+    {
+      "name": "installed by nüün",
+      "text": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3.0\",\"build\":\"public\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"nu9ve\"}",
+      "problem": null
+    },
+    {
+      "name": "installed by its own installer, cloud build, Windows",
+      "text": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3.0\",\"build\":\"cloud\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"installer\",\"binary\":\"nu9ve.exe\"}",
+      "problem": null
+    },
+    {
+      "name": "unknown fields are ignored",
+      "text": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3.0\",\"build\":\"public\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"nu9ve\",\"channel\":\"beta\"}",
+      "problem": null
+    },
+    {
+      "name": "version with a leading zero",
+      "text": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.03.0\",\"build\":\"public\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"nu9ve\"}",
+      "problem": "bad_version"
+    },
+    {
+      "name": "version with two parts",
+      "text": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3\",\"build\":\"public\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"nu9ve\"}",
+      "problem": "bad_version"
+    },
+    {
+      "name": "unknown build",
+      "text": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3.0\",\"build\":\"debug\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"nu9ve\"}",
+      "problem": "bad_build"
+    },
+    {
+      "name": "installed_by with upper case",
+      "text": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3.0\",\"build\":\"public\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"Nuun\",\"binary\":\"nu9ve\"}",
+      "problem": "bad_installed_by"
+    },
+    {
+      "name": "binary from elsewhere",
+      "text": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3.0\",\"build\":\"public\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"/usr/local/bin/nu9ve\"}",
+      "problem": "bad_binary"
+    },
+    {
+      "name": "missing build",
+      "text": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3.0\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"nu9ve\"}",
+      "problem": "missing_field"
+    },
+    {
+      "name": "other contract",
+      "text": "{\"contract\":\"nu9ve-agent/2\",\"version\":\"0.3.0\",\"build\":\"public\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"nu9ve\"}",
+      "problem": "unknown_contract"
+    },
+    {
+      "name": "not JSON",
+      "text": "{",
+      "problem": "not_json"
+    }
+  ],
+  "version_order": [
+    "0.2.9",
+    "0.3.0",
+    "0.3.1",
+    "0.10.0",
+    "1.0.0"
+  ],
+  "actions": [
+    {
+      "name": "nothing installed",
+      "bundled": [
+        "0.3.0",
+        "public"
+      ],
+      "installed": null,
+      "action": "install"
+    },
+    {
+      "name": "newer public over public",
+      "bundled": [
+        "0.4.0",
+        "public"
+      ],
+      "installed": [
+        "0.3.0",
+        "public"
+      ],
+      "action": "offer_update"
+    },
+    {
+      "name": "0.10.0 over 0.9.0",
+      "bundled": [
+        "0.10.0",
+        "public"
+      ],
+      "installed": [
+        "0.9.0",
+        "public"
+      ],
+      "action": "offer_update"
+    },
+    {
+      "name": "same version and build",
+      "bundled": [
+        "0.3.0",
+        "public"
+      ],
+      "installed": [
+        "0.3.0",
+        "public"
+      ],
+      "action": "keep"
+    },
+    {
+      "name": "older: never downgrade",
+      "bundled": [
+        "0.2.0",
+        "public"
+      ],
+      "installed": [
+        "0.3.0",
+        "public"
+      ],
+      "action": "keep"
+    },
+    {
+      "name": "cloud over public of the same version",
+      "bundled": [
+        "0.3.0",
+        "cloud"
+      ],
+      "installed": [
+        "0.3.0",
+        "public"
+      ],
+      "action": "offer_update"
+    },
+    {
+      "name": "newer cloud over public",
+      "bundled": [
+        "0.4.0",
+        "cloud"
+      ],
+      "installed": [
+        "0.3.0",
+        "public"
+      ],
+      "action": "offer_update"
+    },
+    {
+      "name": "newer public over cloud: cloud updates itself",
+      "bundled": [
+        "0.9.0",
+        "public"
+      ],
+      "installed": [
+        "0.3.0",
+        "cloud"
+      ],
+      "action": "keep"
+    },
+    {
+      "name": "older cloud over public",
+      "bundled": [
+        "0.2.0",
+        "cloud"
+      ],
+      "installed": [
+        "0.3.0",
+        "public"
+      ],
+      "action": "keep"
+    }
+  ],
+  "suite_teams": [
+    "CL6T53DD56"
+  ],
+  "auto": [
+    {
+      "name": "signed app in ~/Applications carries a newer agent",
+      "qa": false,
+      "installed": [
+        "0.3.1",
+        "public"
+      ],
+      "bundled": [
+        "0.3.2",
+        "public"
+      ],
+      "location": "user_applications",
+      "app_team": "CL6T53DD56",
+      "agent_team": "CL6T53DD56",
+      "auto": "update"
+    },
+    {
+      "name": "signed app in /Applications",
+      "qa": false,
+      "installed": [
+        "0.3.1",
+        "public"
+      ],
+      "bundled": [
+        "0.3.2",
+        "public"
+      ],
+      "location": "applications",
+      "app_team": "CL6T53DD56",
+      "agent_team": "CL6T53DD56",
+      "auto": "update"
+    },
+    {
+      "name": "ad hoc agent installed, signed app carries a newer one",
+      "qa": false,
+      "installed": [
+        "0.2.2",
+        "public"
+      ],
+      "bundled": [
+        "0.3.2",
+        "public"
+      ],
+      "location": "user_applications",
+      "app_team": "CL6T53DD56",
+      "agent_team": "CL6T53DD56",
+      "auto": "update"
+    },
+    {
+      "name": "QA never updates by itself",
+      "qa": true,
+      "installed": [
+        "0.3.1",
+        "public"
+      ],
+      "bundled": [
+        "0.3.2",
+        "public"
+      ],
+      "location": "user_applications",
+      "app_team": "CL6T53DD56",
+      "agent_team": "CL6T53DD56",
+      "auto": "qa"
+    },
+    {
+      "name": "no agent: installing is the person's choice",
+      "qa": false,
+      "installed": null,
+      "bundled": [
+        "0.3.2",
+        "public"
+      ],
+      "location": "user_applications",
+      "app_team": "CL6T53DD56",
+      "agent_team": "CL6T53DD56",
+      "auto": "ask_install"
+    },
+    {
+      "name": "same version",
+      "qa": false,
+      "installed": [
+        "0.3.1",
+        "public"
+      ],
+      "bundled": [
+        "0.3.1",
+        "public"
+      ],
+      "location": "user_applications",
+      "app_team": "CL6T53DD56",
+      "agent_team": "CL6T53DD56",
+      "auto": "keep"
+    },
+    {
+      "name": "never downgrade",
+      "qa": false,
+      "installed": [
+        "0.4.0",
+        "public"
+      ],
+      "bundled": [
+        "0.3.2",
+        "public"
+      ],
+      "location": "user_applications",
+      "app_team": "CL6T53DD56",
+      "agent_team": "CL6T53DD56",
+      "auto": "keep"
+    },
+    {
+      "name": "never public over cloud",
+      "qa": false,
+      "installed": [
+        "0.3.0",
+        "cloud"
+      ],
+      "bundled": [
+        "0.3.2",
+        "public"
+      ],
+      "location": "user_applications",
+      "app_team": "CL6T53DD56",
+      "agent_team": "CL6T53DD56",
+      "auto": "keep"
+    },
+    {
+      "name": "a binary outside any app",
+      "qa": false,
+      "installed": [
+        "0.3.1",
+        "public"
+      ],
+      "bundled": [
+        "0.3.2",
+        "public"
+      ],
+      "location": null,
+      "app_team": "CL6T53DD56",
+      "agent_team": "CL6T53DD56",
+      "auto": "not_in_app"
+    },
+    {
+      "name": "a development build in its checkout",
+      "qa": false,
+      "installed": [
+        "0.3.1",
+        "public"
+      ],
+      "bundled": [
+        "0.3.2",
+        "public"
+      ],
+      "location": "elsewhere",
+      "app_team": "CL6T53DD56",
+      "agent_team": "CL6T53DD56",
+      "auto": "app_elsewhere"
+    },
+    {
+      "name": "an ad hoc app",
+      "qa": false,
+      "installed": [
+        "0.3.1",
+        "public"
+      ],
+      "bundled": [
+        "0.3.2",
+        "public"
+      ],
+      "location": "user_applications",
+      "app_team": null,
+      "agent_team": null,
+      "auto": "unsigned"
+    },
+    {
+      "name": "an app of another team",
+      "qa": false,
+      "installed": [
+        "0.3.1",
+        "public"
+      ],
+      "bundled": [
+        "0.3.2",
+        "public"
+      ],
+      "location": "applications",
+      "app_team": "ABCDE12345",
+      "agent_team": "ABCDE12345",
+      "auto": "team_not_suite"
+    },
+    {
+      "name": "the agent signed by another team",
+      "qa": false,
+      "installed": [
+        "0.3.1",
+        "public"
+      ],
+      "bundled": [
+        "0.3.2",
+        "public"
+      ],
+      "location": "user_applications",
+      "app_team": "CL6T53DD56",
+      "agent_team": "ABCDE12345",
+      "auto": "team_mismatch"
+    },
+    {
+      "name": "the agent ad hoc inside a signed app",
+      "qa": false,
+      "installed": [
+        "0.3.1",
+        "public"
+      ],
+      "bundled": [
+        "0.3.2",
+        "public"
+      ],
+      "location": "user_applications",
+      "app_team": "CL6T53DD56",
+      "agent_team": null,
+      "auto": "team_mismatch"
+    }
+  ],
+  "states": [
+    {
+      "name": "no agent.json",
+      "agent_json": null,
+      "registry_live": false,
+      "bundled": [
+        "0.3.0",
+        "public"
+      ],
+      "state": "absent"
+    },
+    {
+      "name": "invalid agent.json",
+      "agent_json": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3.0\",\"build\":\"debug\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"nu9ve\"}",
+      "registry_live": true,
+      "bundled": [
+        "0.3.0",
+        "public"
+      ],
+      "state": "absent"
+    },
+    {
+      "name": "installed, not running",
+      "agent_json": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3.0\",\"build\":\"public\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"nu9ve\"}",
+      "registry_live": false,
+      "bundled": [
+        "0.3.0",
+        "public"
+      ],
+      "state": "installed"
+    },
+    {
+      "name": "running",
+      "agent_json": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3.0\",\"build\":\"public\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"nu9ve\"}",
+      "registry_live": true,
+      "bundled": [
+        "0.3.0",
+        "public"
+      ],
+      "state": "running"
+    },
+    {
+      "name": "running, the app carries a newer one",
+      "agent_json": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3.0\",\"build\":\"public\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"nu9ve\"}",
+      "registry_live": true,
+      "bundled": [
+        "0.4.0",
+        "public"
+      ],
+      "state": "outdated"
+    },
+    {
+      "name": "running, the app carries an older one",
+      "agent_json": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3.0\",\"build\":\"public\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"nu9ve\"}",
+      "registry_live": true,
+      "bundled": [
+        "0.2.0",
+        "public"
+      ],
+      "state": "running"
+    },
+    {
+      "name": "an app that carries no agent",
+      "agent_json": "{\"contract\":\"nu9ve-agent/1\",\"version\":\"0.3.0\",\"build\":\"public\",\"installed_at\":\"2026-11-22T22:00:00Z\",\"installed_by\":\"nuun\",\"binary\":\"nu9ve\"}",
+      "registry_live": true,
+      "bundled": null,
+      "state": "running"
+    }
+  ]
+}

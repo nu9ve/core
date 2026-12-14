@@ -1,0 +1,28 @@
+[package]
+name = "nu9ve-stems"
+description = "Stem separation with the Demucs command line or the nu9ve-stems-worker-v1 Python worker: finding the runtime, the command for a request, progress, a supervised run and the stems it wrote"
+edition = "2024"
+rust-version = "1.89"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+# The run: its own process group with a watchdog, cancel, timeout, stall, SIGTERM then SIGKILL.
+# Empty on Windows, where only the runtime, the command, the progress and the collection build.
+nu9ve-jobs = { path = "../nu9ve-jobs" }
+# The worker's probe reply, its event lines and result.json. MIT or Apache-2.0; nu9ve-jobs already uses it.
+serde_json = "=1.0.157"
+
+[[test]]
+# The worker against a shell script standing in for Python: also the group's watchdog.
+name = "worker"
+harness = false
+
+[[test]]
+# Its own main: the test binary re-runs itself as the group's watchdog (`--watchdog`).
+name = "separate"
+harness = false
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

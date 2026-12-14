@@ -1,0 +1,25 @@
+[package]
+name = "nu9ve-py"
+description = "CPython semantics for engines ported from Python: repr, round, str, json.dumps, ==, sum, pathlib, random, math"
+edition = "2024"
+rust-version = "1.89"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[features]
+# Match the app's serde_json features: an engine that compares with Python compiles both.
+arbitrary_precision = ["serde_json/arbitrary_precision"]
+preserve_order = ["serde_json/preserve_order"]
+
+[dependencies]
+# Loaded JSON values, as the Python engine sees them after json.loads. Same version as nu9ve-engine.
+serde_json = { version = "=1.0.157", features = ["raw_value"] }
+# random.Random(str) seeds with a SHA-512 suffix, as CPython. Same version as nu9ve-json.
+sha2 = "=0.10.9"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

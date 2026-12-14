@@ -1,0 +1,99 @@
+name: ci
+# Sólo a mano (Actions › Run workflow): un push no gasta minutos de GitHub. Decisión del usuario, 2026-11-16.
+on:
+  workflow_dispatch:
+jobs:
+  sync-core:
+    strategy:
+      matrix:
+        # windows-latest runs it in Git Bash, as an app's gate does there.
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/test-sync-core.sh
+  boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/check-boundary.sh
+  swift:
+    # swift/Package.swift needs Swift 6.2 (Xcode 26).
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: scripts/check-swift.sh
+  json-vectors:
+    # data/json-vectors-v1.json is what scripts/json-vectors.py writes with CPython as the oracle.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I scripts/json-vectors.py --check
+  engine-examples:
+    # data/engine-examples-v1.json is what scripts/engine-examples.py writes, checked against its reference rules.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I scripts/engine-examples.py --check
+  loudness-vectors:
+    # data/audio/loudness-vectors-v1.json is what scripts/loudness-vectors.py writes; the golden PCM keep their sha256.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I scripts/loudness-vectors.py --check
+  rust:
+    # Check both the workspace toolchain and the minimum supported Rust version.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+        toolchain: ["1.89.0", "1.99.1"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install "${{ matrix.toolchain }}" --profile minimal --component rustfmt --component clippy
+      - run: rustup override set "${{ matrix.toolchain }}"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/target
+          key: rust-${{ matrix.os }}-${{ matrix.toolchain }}-${{ hashFiles('rust/Cargo.lock', 'rust/rust-toolchain.toml') }}
+      - if: matrix.toolchain == '1.99.1'
+        run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: cargo clippy --locked -p nu9ve-engine --all-targets --all-features -- -D warnings
+      - run: cargo test --locked -p nu9ve-engine --all-features
+      # The UNUserNotificationCenter adapter of nu9ve-notify is behind its macos feature (empty elsewhere).
+      - run: cargo clippy --locked -p nu9ve-notify --all-targets --all-features -- -D warnings
+      - run: cargo test --locked -p nu9ve-notify --all-features
+  windows:
+    # windows/: Nu9ve.Core and its tests, and Nu9ve.WinUI, which only builds on Windows.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: windows/global.json
+      - run: dotnet test windows/Nu9ve.Core.Tests
+      - run: dotnet build windows/Nu9ve.WinUI
+  cargo-deny:
+    # Licenses fit for a closed binary, advisories, bans and sources (rust/deny.toml).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: rust/Cargo.toml
+          # Finds rust/deny.toml next to the manifest.
+          command: check

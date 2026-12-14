@@ -1,0 +1,12 @@
+.DS_Store
+target/
+.build/
+bin/
+obj/
+__pycache__/
+# nu9ve-icon-v1 §4: lo generado no se guarda en ningún repo; cada app lo genera al empaquetar
+brand/icons/
+
+# nu9ve-icon-v1 §7: caché vieja de las fuentes (hoy van a ~/Library/Caches/nu9ve/brand-fonts)
+brand/.fonts/
+/SUITE.local.md

@@ -1,0 +1,25 @@
+[package]
+name = "nu9ve-sealed"
+description = "Sealed objects: bytes encrypted and authenticated by chunks with a symmetric key named by a keyring and an epoch (nu9ve-sealed-v1)"
+edition = "2024"
+rust-version = "1.89"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+# The header is canonical JSON; the object id is SHA-256 hex; salts come from the system generator (nu9ve-json-v1).
+nu9ve-json = { path = "../nu9ve-json", version = "=0.1.0" }
+# Each chunk, AES-256-GCM. RustCrypto, MIT or Apache-2.0. 0.10 because it shares sha2 0.10 with the workspace.
+aes-gcm = { version = "=0.10.3", default-features = false, features = ["aes", "alloc"] }
+# The object's key from the keyring's key and the salt. RustCrypto, MIT or Apache-2.0.
+hkdf = "=0.12.4"
+# SHA-256 of the header, inside the object's key. RustCrypto, MIT or Apache-2.0.
+sha2 = "=0.10.9"
+# The salt travels as base64url. MIT or Apache-2.0.
+base64 = "=0.22.1"
+# The header is read as JSON.
+serde_json = "=1.0.157"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

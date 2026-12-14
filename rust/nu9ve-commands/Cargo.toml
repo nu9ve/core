@@ -1,0 +1,22 @@
+[package]
+name = "nu9ve-commands"
+description = "The command catalog of nu9ve-commands-v1: its types, its validator with the reference's codes, its faces and a revision from its commands"
+edition = "2024"
+rust-version = "1.89"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+# Canonical JSON (sorted keys, compact, slashes unescaped) and SHA-256 for the revision (nu9ve-json-v1).
+nu9ve-json = { path = "../nu9ve-json", version = "=0.1.0" }
+# The catalog and its faces are read and written with their own types.
+serde = { version = "=1.0.229", features = ["derive"] }
+# Schemas and unknown fields stay JSON values; the validator reads the reply as a Value.
+serde_json = "=1.0.157"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

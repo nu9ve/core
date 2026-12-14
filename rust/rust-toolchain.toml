@@ -1,0 +1,6 @@
+# El mismo compilador que el motor de nüün (su engine/rust-toolchain.toml), para que clippy dé los mismos
+# avisos en los dos lados. Sube en un cambio propio, nunca por rutina: un clippy nuevo trae lints nuevos.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

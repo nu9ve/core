@@ -1,0 +1,21 @@
+[package]
+name = "nu9ve-words"
+description = "Bytes as Spanish words: 24-word keys with a checksum and six-word fingerprints (nu9ve-words-v1)"
+edition = "2024"
+rust-version = "1.89"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+# The checksum and the fingerprint. RustCrypto, MIT or Apache-2.0.
+sha2 = "=0.10.9"
+# Reading what a person wrote: accents go away by decomposing (NFD). The version nu9ve-fs pins. MIT or Apache-2.0.
+unicode-normalization = "=0.1.26"
+
+[dev-dependencies]
+# The examples are JSON.
+serde_json = "=1.0.157"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

@@ -1,0 +1,7 @@
+{
+  "skin": "glass",
+  "brands": [
+    {"key": "fractos", "light": "#A47BFF", "dark": "#A47BFF"},
+    {"key": "nu9ve", "light": "#212126", "dark": "#F4F1EA"}
+  ]
+}
