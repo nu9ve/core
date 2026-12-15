@@ -39,6 +39,11 @@ public class ThemeRolesTests
             }
             Assert.True(r.Ink.Contrast(r.WarningSoft) >= 7, $"{label} warningSoft ink");
             Assert.True(r.Warning.Contrast(r.WarningSoft) >= 4.5, $"{label} warningSoft warning");
+            foreach (var (soft, state) in new[] { (r.DangerSoft, r.Danger), (r.InfoSoft, r.Info), (r.SuccessSoft, r.Success) })
+            {
+                Assert.True(r.Ink.Contrast(soft) >= 7, $"{label} soft {soft} ink");
+                Assert.True(state.Contrast(soft) >= 4.5, $"{label} soft {soft} state");
+            }
             Assert.True(r.OnAccent.Contrast(r.Accent) >= 4.5, $"{label} onAccent");
             Assert.True(r.Ink.Contrast(r.AccentSoft) >= 7, $"{label} accentSoft");
         }
