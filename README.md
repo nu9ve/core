@@ -2,8 +2,6 @@
 
 Lo que comparten las apps de nu9ve: contratos, datos comunes y el código común de Rust, Swift y C#. Aquí se **edita**; cada app lleva una **copia fijada** de lo que usa en `vendor/nu9ve-core/` y compila sin este repo.
 
-**Si en la raíz hay un `SUITE.local.md`, empieza por ahí.** Ese archivo no se sube: lo escribe `scripts/sync-core.sh --link-suite` sólo en una máquina con acceso a la coordinación privada de la suite, y lleva al estado de cada app, las decisiones y las reglas de sesión. Sin él, este repo se lee solo.
-
 | Para | Lee |
 | --- | --- |
 | Ver las reglas | [Contratos](contracts/README.md) |
@@ -81,18 +79,12 @@ El remoto es `git@github.com:nu9ve/core.git`, privado por ahora: se abrirá.
 
 La copia **no se edita**. Un arreglo va primero aquí, y después cada app sincroniza cuando le convenga.
 
-**Otro repo con el mismo mecanismo.** Con `--repo inner-core`, el script fija `vendor/nu9ve-inner-core/` desde `vendor/nu9ve-inner-core.paths`, para las apps que usan el repo privado de la suite; lo busca en `--source`, `NU9VE_INNER_CORE_REPO`, `../inner-core` y `~/code/ai/inner-core`. Un checkout se reconoce por su archivo `.nu9ve-repo`. Sin `--repo`, todo es del core.
-
-**`--link-suite`** escribe `SUITE.local.md` en el repo donde se corre, si en la máquina está ese repo privado, y lo deja fuera de git (`.git/info/exclude`). Sin él, no hace nada. Así cualquier repo de la suite tiene una sola puerta, local, a la coordinación:
-
-```bash
-../core/scripts/sync-core.sh --link-suite
-```
+**Otro repo con el mismo mecanismo.** Con `--repo <nombre>`, el script fija `vendor/nu9ve-<nombre>/` desde `vendor/nu9ve-<nombre>.paths`, para un repo de nu9ve que no es éste. Lo busca en `--source`, en `NU9VE_<NOMBRE>_REPO` (con los guiones como `_`), en `../<nombre>` y en `~/code/ai/<nombre>`, y reconoce su checkout por el archivo `.nu9ve-repo`, que dice `nu9ve/<nombre>`. Sin `--repo`, todo es del core.
 
 ## Cómo se trabaja
 
 - **Aquí se editan las piezas comunes;** cada app las copia con `sync-core.sh` y no edita su copia. Un arreglo que pide una app se hace aquí, con su prueba, y la app vuelve a fijar en un cambio propio.
-- **Las reglas para trabajar en este repo** están en [AGENTS](AGENTS.md). Si hay `SUITE.local.md`, valen también las de la suite que enlaza.
+- **Las reglas para trabajar en este repo** están en [AGENTS](AGENTS.md).
 
 ## Pruebas
 
@@ -100,7 +92,7 @@ La copia **no se edita**. Un arreglo va primero aquí, y después cada app sincr
 scripts/test-sync-core.sh
 ```
 
-Crea un `nu9ve/core`, un repo privado de prueba y una app desechables en una carpeta temporal y prueba los modos del script: copia íntegra, archivo editado, archivo no declarado, origen adelantado, commit viejo, copia sucia, rutas que no existen o salen del repo, rutas con espacios, los dos repos en la misma app (búsqueda del checkout, variables, copia del core en la carpeta del otro) y `--link-suite`. Corre con el bash 3.2 de macOS, en Linux y en Git Bash de Windows (probado en Windows 11 el 2026-11-16). En Windows, las apps lo corren en Git Bash, que viene con Git: no hay versión de PowerShell (decisión del usuario, 2026-11-16).
+Crea un `nu9ve/core`, otro repo de prueba y una app desechables en una carpeta temporal y prueba los modos del script: copia íntegra, archivo editado, archivo no declarado, origen adelantado, commit viejo, copia sucia, rutas que no existen o salen del repo, rutas con espacios, dos repos en la misma app con `--repo` (búsqueda del checkout, variables, copia del core en la carpeta del otro). Corre con el bash 3.2 de macOS, en Linux y en Git Bash de Windows (probado en Windows 11 el 2026-11-16). En Windows, las apps lo corren en Git Bash, que viene con Git: no hay versión de PowerShell (decisión del usuario, 2026-11-16).
 
 ## Licencia
 

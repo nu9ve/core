@@ -11,7 +11,7 @@ trap 'rm -rf -- "${work}"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
-unset NU9VE_CORE_REPO
+unset NU9VE_CORE_REPO NU9VE_EXTRA_REPO NU9VE_EXTRA_TWO_REPO
 
 core="${work}/core"
 app="${work}/app"
@@ -153,56 +153,59 @@ echo "contracts/macos-app-v1.md" > "${far}/vendor/nu9ve-core.paths"
 expect ok "without a sibling, ~/code/ai/core is found and an app's own core/ is skipped" says:"is current" \
     env HOME="${work}/home" "${far}/vendor/nu9ve-core/scripts/sync-core.sh" --app "${far}" --check
 
-# nu9ve/inner-core: a second repo, recognized by .nu9ve-repo, pinned into vendor/nu9ve-inner-core/.
-inner="${work}/inner-core"
-mkdir -p "${inner}/rust/nu9ve-cloud" "${inner}/docs"
-git -C "${inner}" init -q -b main
-echo "nu9ve/inner-core" > "${inner}/.nu9ve-repo"
-echo "pub fn session() {}" > "${inner}/rust/nu9ve-cloud/lib.rs"
-echo "# plan" > "${inner}/docs/plan.md"
-git -C "${inner}" add -A && git -C "${inner}" commit -qm "inner first"
-echo "rust/nu9ve-cloud" > "${app}/vendor/nu9ve-inner-core.paths"
-isync=("${core}/scripts/sync-core.sh" --repo inner-core --app "${app}")
-visync=("${app}/vendor/nu9ve-core/scripts/sync-core.sh" --repo inner-core --app "${app}")
+# nu9ve/extra: another repo, recognized by .nu9ve-repo, pinned into vendor/nu9ve-extra/ with --repo.
+extra="${work}/extra"
+mkdir -p "${extra}/rust/nu9ve-thing" "${extra}/docs"
+git -C "${extra}" init -q -b main
+echo "nu9ve/extra" > "${extra}/.nu9ve-repo"
+echo "pub fn one() {}" > "${extra}/rust/nu9ve-thing/lib.rs"
+echo "# plan" > "${extra}/docs/plan.md"
+git -C "${extra}" add -A && git -C "${extra}" commit -qm "extra first"
+echo "rust/nu9ve-thing" > "${app}/vendor/nu9ve-extra.paths"
+esync=("${core}/scripts/sync-core.sh" --repo extra --app "${app}")
+vesync=("${app}/vendor/nu9ve-core/scripts/sync-core.sh" --repo extra --app "${app}")
 
-expect ok "pin inner-core from the sibling checkout" says:"Pinned nu9ve/inner-core@" "${isync[@]}"
-expect ok "it lands in vendor/nu9ve-inner-core" test -f "${app}/vendor/nu9ve-inner-core/rust/nu9ve-cloud/lib.rs"
-expect fail "an inner-core pin does not carry the script" test -e "${app}/vendor/nu9ve-inner-core/scripts/sync-core.sh"
-expect ok "its SOURCE names the repo" grep -qx "repo=nu9ve/inner-core" "${app}/vendor/nu9ve-inner-core/SOURCE"
-expect ok "the core copy's script checks it" says:"nu9ve/inner-core pinned at" "${visync[@]}" --check
-expect ok "and --strict passes" "${visync[@]}" --strict
+expect ok "pin extra from the sibling checkout" says:"Pinned nu9ve/extra@" "${esync[@]}"
+expect ok "it lands in vendor/nu9ve-extra" test -f "${app}/vendor/nu9ve-extra/rust/nu9ve-thing/lib.rs"
+expect fail "an extra pin does not carry the script" test -e "${app}/vendor/nu9ve-extra/scripts/sync-core.sh"
+expect ok "its SOURCE names the repo" grep -qx "repo=nu9ve/extra" "${app}/vendor/nu9ve-extra/SOURCE"
+expect ok "the core copy's script checks it" says:"nu9ve/extra pinned at" "${vesync[@]}" --check
+expect ok "and --strict passes" "${vesync[@]}" --strict
 expect ok "the core pin is untouched" says:"nu9ve/core pinned at" "${vsync[@]}" --check
 
-echo "edited" >> "${app}/vendor/nu9ve-inner-core/rust/nu9ve-cloud/lib.rs"
-expect fail "an edited inner-core copy fails" says:"vendor/nu9ve-inner-core differs" "${visync[@]}" --check
-"${isync[@]}" > /dev/null
+echo "edited" >> "${app}/vendor/nu9ve-extra/rust/nu9ve-thing/lib.rs"
+expect fail "an edited extra copy fails" says:"vendor/nu9ve-extra differs" "${vesync[@]}" --check
+"${esync[@]}" > /dev/null
 
-echo "pub fn device() {}" >> "${inner}/rust/nu9ve-cloud/lib.rs"
-git -C "${inner}" add -A && git -C "${inner}" commit -qm "inner second"
-expect fail "inner-core ahead fails --strict" says:"nu9ve/inner-core changed what this app uses" "${visync[@]}" --strict
-expect ok "re-pin inner-core" "${isync[@]}"
+echo "pub fn two() {}" >> "${extra}/rust/nu9ve-thing/lib.rs"
+git -C "${extra}" add -A && git -C "${extra}" commit -qm "extra second"
+expect fail "extra ahead fails --strict" says:"nu9ve/extra changed what this app uses" "${vesync[@]}" --strict
+expect ok "re-pin extra" "${esync[@]}"
 
 cp -R "${app}/vendor/nu9ve-core/." "${work}/core-pin"
-rm -rf "${app}/vendor/nu9ve-inner-core" && cp -R "${work}/core-pin" "${app}/vendor/nu9ve-inner-core"
-expect fail "a core pin in the inner-core folder is refused" says:"is not a pin of nu9ve/inner-core" "${visync[@]}" --check
+rm -rf "${app}/vendor/nu9ve-extra" && cp -R "${work}/core-pin" "${app}/vendor/nu9ve-extra"
+expect fail "a core pin in the extra folder is refused" says:"is not a pin of nu9ve/extra" "${vesync[@]}" --check
 rm -rf "${work}/core-pin"
-"${isync[@]}" > /dev/null
+"${esync[@]}" > /dev/null
 
-expect fail "NU9VE_CORE_REPO does not stand in for inner-core" \
-    env NU9VE_CORE_REPO="${inner}" NU9VE_INNER_CORE_REPO="${work}/missing" "${isync[@]}"
-expect ok "NU9VE_INNER_CORE_REPO does" says:"Pinned nu9ve/inner-core@" env NU9VE_INNER_CORE_REPO="${inner}" "${isync[@]}"
-expect fail "an unknown repo prints usage" says:"--repo <core|inner-core>" "${core}/scripts/sync-core.sh" --repo other --app "${app}"
+expect fail "NU9VE_CORE_REPO does not stand in for extra" \
+    env NU9VE_CORE_REPO="${extra}" NU9VE_EXTRA_REPO="${work}/missing" "${esync[@]}"
+expect ok "NU9VE_EXTRA_REPO does" says:"Pinned nu9ve/extra@" env NU9VE_EXTRA_REPO="${extra}" "${esync[@]}"
+echo "docs/plan.md" > "${app}/vendor/nu9ve-extra-two.paths"
+expect ok "a dashed name reads NU9VE_EXTRA_TWO_REPO" says:"into vendor/nu9ve-extra-two" \
+    env NU9VE_EXTRA_TWO_REPO="${extra}" "${core}/scripts/sync-core.sh" --repo extra-two --app "${app}"
+expect fail "a repo name that is not a plain name prints usage" says:"--repo <name>" "${core}/scripts/sync-core.sh" --repo ../other --app "${app}"
 
-# A folder named inner-core that is not the repo is skipped for ~/code/ai/inner-core.
+# A folder named extra that is not the repo is skipped for ~/code/ai/extra.
 far2="${work}/far2/app"
-mkdir -p "${far2}/vendor" "${work}/far2/inner-core"
+mkdir -p "${far2}/vendor" "${work}/far2/extra"
 git -C "${far2}" init -q -b main
-git -C "${work}/far2/inner-core" init -q -b main
-echo "x" > "${work}/far2/inner-core/x" && git -C "${work}/far2/inner-core" add -A && git -C "${work}/far2/inner-core" commit -qm "not the repo"
-ln -s "${inner}" "${work}/home/code/ai/inner-core"
-echo "docs/plan.md" > "${far2}/vendor/nu9ve-inner-core.paths"
-expect ok "without a sibling, ~/code/ai/inner-core is found and a look-alike is skipped" says:"Pinned nu9ve/inner-core@" \
-    env HOME="${work}/home" "${core}/scripts/sync-core.sh" --repo inner-core --app "${far2}"
+git -C "${work}/far2/extra" init -q -b main
+echo "x" > "${work}/far2/extra/x" && git -C "${work}/far2/extra" add -A && git -C "${work}/far2/extra" commit -qm "not the repo"
+ln -s "${extra}" "${work}/home/code/ai/extra"
+echo "docs/plan.md" > "${far2}/vendor/nu9ve-extra.paths"
+expect ok "without a sibling, ~/code/ai/extra is found and a look-alike is skipped" says:"Pinned nu9ve/extra@" \
+    env HOME="${work}/home" "${core}/scripts/sync-core.sh" --repo extra --app "${far2}"
 
 # nu9ve/core is also recognized by .nu9ve-repo alone.
 marked="${work}/marked/core"
@@ -215,19 +218,6 @@ git -C "${marked}" add -A && git -C "${marked}" commit -qm "marked"
 git -C "${work}/marked/app" init -q -b main
 echo "contracts/macos-app-v1.md" > "${work}/marked/app/vendor/nu9ve-core.paths"
 expect ok "a core that also carries .nu9ve-repo is found as a sibling" says:"Pinned nu9ve/core@" "${marked}/scripts/sync-core.sh" --app "${work}/marked/app"
-
-# --link-suite: a local door to the private repo, never committed; nothing without the repo.
-mkdir -p "${inner}/docs" && echo "# Suite" > "${inner}/docs/SUITE.md"
-git -C "${inner}" add -A && git -C "${inner}" commit -qm "suite entry"
-expect ok "--link-suite writes SUITE.local.md" says:"Linked" "${sync[@]}" --link-suite
-expect ok "SUITE.local.md points to the suite entry" grep -qF "$(cd "${inner}" && pwd)/docs/SUITE.md" "${app}/SUITE.local.md"
-expect ok "SUITE.local.md stays out of git" bash -c '[[ -z "$(git -C "$1" status --porcelain -- SUITE.local.md)" ]]' _ "${app}"
-expect ok "linking twice adds one exclude line" bash -c '"$@" >/dev/null && [[ $(grep -cx /SUITE.local.md "$0/.git/info/exclude") == 1 ]]' "${app}" "${sync[@]}" --link-suite
-far3="${work}/far3/app"
-mkdir -p "${far3}" && git -C "${far3}" init -q -b main
-expect ok "without the private repo, --link-suite does nothing" says:"nothing to link" \
-    env HOME="${work}/nohome" NU9VE_INNER_CORE_REPO= "${core}/scripts/sync-core.sh" --link-suite --app "${far3}"
-expect fail "and writes no file" test -e "${far3}/SUITE.local.md"
 
 expect ok "default app is the git checkout around the current folder" \
     bash -c 'cd "$1/vendor" && "$1/vendor/nu9ve-core/scripts/sync-core.sh" --check' _ "${app}"
