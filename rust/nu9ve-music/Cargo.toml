@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 # MusicAnalysis and MusicalKey are stored by apps (library caches) as JSON.
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 
 [dev-dependencies]
 # Reads data/music/music-vectors-v1.json in tests/vectors.rs.

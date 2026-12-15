@@ -13,7 +13,7 @@ macos = ["dep:objc2", "dep:block2", "dep:objc2-foundation", "dep:objc2-user-noti
 
 [dependencies]
 # Status, Delivery, Fault and Permission serialize for the app's Settings screen.
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 
 # The macOS adapter talks to UserNotifications through the objc2 bindings (objc2, block2: MIT; the framework
 # crates: Zlib OR Apache-2.0 OR MIT). A Tauri app already has all four in its Cargo.lock.

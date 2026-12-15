@@ -11,7 +11,7 @@ publish = false
 # Canonical JSON (sorted keys, compact, slashes unescaped) and SHA-256 for the revision (nu9ve-json-v1).
 nu9ve-json = { path = "../nu9ve-json", version = "=0.1.0" }
 # The catalog and its faces are read and written with their own types.
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 # Schemas and unknown fields stay JSON values; the validator reads the reply as a Value.
 serde_json = "=1.0.157"
 
