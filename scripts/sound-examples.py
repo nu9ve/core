@@ -31,6 +31,7 @@ SIGNALS = {
     'brand': ('discovery', 'interface', 1.0),
     'spaceEntered': ('shift', 'interface', 1.0),
     'worldEntered': ('portal', 'interface', 1.0),
+    'windowOpen': ('open', 'interface', 1.0),
     'windowZoom': ('expand', 'interface', 1.0),
     'windowRestore': ('collapse', 'interface', 1.0),
     'windowMinimize': ('collapse', 'interface', 1.0),
