@@ -70,7 +70,8 @@ SKINS = {
 POLICIES = ('keep_playing', 'quiet_interface', 'quiet_all')
 CATEGORIES = ('interface', 'alerts', 'notifications')
 DEFAULTS = {'enabled': True, 'volume': 0.6, 'haptics': True,
-            'mix': {'interface': 1.0, 'alerts': 1.0, 'notifications': 1.0}, 'while_recording': 'quiet_all'}
+            'mix': {'interface': 1.0, 'alerts': 1.0, 'notifications': 1.0}, 'while_recording': 'keep_playing',
+            'quiet_while_playing': False}
 CATEGORY_NAME_MAX = 32
 
 
@@ -108,6 +109,8 @@ def read_settings(text):
                 out['mix'][name] = unit(value, 1.0)
     if doc.get('while_recording') in POLICIES:
         out['while_recording'] = doc['while_recording']
+    if isinstance(doc.get('quiet_while_playing'), bool):
+        out['quiet_while_playing'] = doc['quiet_while_playing']
     return out
 
 
@@ -126,7 +129,7 @@ def decide(signal, settings, context):
     if category != 'notifications':
         if not context['system_effects']:
             return {'plays': False, 'reason': 'system'}
-        if context['playback']:
+        if context['playback'] and settings['quiet_while_playing']:
             return {'plays': False, 'reason': 'playback'}
         if not context['active'] and signal not in BACKGROUND:
             return {'plays': False, 'reason': 'background'}
@@ -164,17 +167,22 @@ def build():
         ('a volume that is not a number', '{"volume":"alto"}'),
         ('the mix with a category of the app', '{"mix":{"interface":0.5,"music":0.3}}'),
         ('a mix key that is not a name is left out', '{"mix":{"Música":0.3,"alerts":-1}}'),
-        ('sounds while recording', '{"while_recording":"keep_playing"}'),
+        ('quiet while recording', '{"while_recording":"quiet_all"}'),
         ('an unknown policy', '{"while_recording":"sometimes"}'),
         ('everything', '{"enabled":true,"volume":0.8,"haptics":false,'
-                       '"mix":{"interface":0.4,"alerts":0.9,"notifications":0},"while_recording":"quiet_interface"}'),
+                       '"mix":{"interface":0.4,"alerts":0.9,"notifications":0},"while_recording":"quiet_interface",'
+                       '"quiet_while_playing":true}'),
+        ('quiet while the app plays', '{"quiet_while_playing":true}'),
+        ('a playback option that is not a boolean', '{"quiet_while_playing":"yes"}'),
     ]:
         settings_cases.append({'name': name, 'text': text, 'settings': read_settings(text)})
     assert settings_cases[0]['settings'] == DEFAULTS
     assert settings_cases[6]['settings']['mix'] == {'interface': 1.0, 'alerts': 0.0, 'notifications': 1.0}
 
     on = DEFAULTS
-    keep = read_settings('{"while_recording":"keep_playing"}')
+    keep = on
+    quiet_all = read_settings('{"while_recording":"quiet_all"}')
+    quiet_playing = read_settings('{"quiet_while_playing":true}')
     interface_only = read_settings('{"while_recording":"quiet_interface"}')
     mixed = read_settings('{"volume":0.8,"mix":{"interface":0.5,"alerts":0.25,"notifications":0}}')
     decisions = []
@@ -182,16 +190,21 @@ def build():
         ('a press at the default volume', 'press', on, CALM),
         ('a select is lighter than a press', 'select', on, CALM),
         ('silenced', 'press', read_settings('{"enabled":false}'), CALM),
-        ('while recording, quiet by default', 'press', on, with_(CALM, recording=True)),
-        ('while recording, a job result is quiet by default too', 'jobSucceeded', on, with_(CALM, recording=True)),
-        ('while recording, a notification is quiet by default', 'notification', on, with_(CALM, recording=True)),
-        ('while recording, kept on to show the app', 'press', keep, with_(CALM, recording=True)),
+        ('while recording, it sounds by default', 'press', on, with_(CALM, recording=True)),
+        ('while recording, a notification sounds by default', 'notification', on, with_(CALM, recording=True)),
+        ('while recording, quiet all', 'press', quiet_all, with_(CALM, recording=True)),
+        ('while recording, quiet all quiets a job result too', 'jobSucceeded', quiet_all, with_(CALM, recording=True)),
+        ('while recording, quiet all quiets a notification', 'notification', quiet_all, with_(CALM, recording=True)),
         ('while recording, only the interface is quiet', 'press', interface_only, with_(CALM, recording=True)),
         ('while recording, a result still sounds', 'jobFailed', interface_only, with_(CALM, recording=True)),
         ('while recording, a notification still sounds', 'notification', interface_only, with_(CALM, recording=True)),
         ('the system turned interface effects off', 'press', keep, with_(CALM, system_effects=False)),
         ('a notification does not ask the interface setting', 'notification', on, with_(CALM, system_effects=False)),
-        ('the app plays its own audio', 'tab', on, with_(CALM, playback=True)),
+        ('the app plays its own audio: it sounds by default', 'tab', on, with_(CALM, playback=True)),
+        ('the app plays its own audio, quiet by choice', 'tab', quiet_playing, with_(CALM, playback=True)),
+        ('quiet by choice, a result is quiet too', 'jobSucceeded', quiet_playing, with_(CALM, playback=True)),
+        ('quiet by choice, a notification still sounds', 'notification', quiet_playing, with_(CALM, playback=True)),
+        ('quiet by choice, nothing plays: it sounds', 'tab', quiet_playing, CALM),
         ('in the background', 'press', on, with_(CALM, active=False)),
         ('in the background, the end of a job', 'jobSucceeded', on, with_(CALM, active=False)),
         ('in the background, something arrived', 'arrived', on, with_(CALM, active=False)),
@@ -206,7 +219,9 @@ def build():
                           'decision': decide(signal, settings, context)})
     by = {d['name']: d['decision'] for d in decisions}
     assert by['a press at the default volume'] == {'plays': True, 'gain': 0.6}
-    assert by['while recording, kept on to show the app']['plays']
+    assert by['while recording, it sounds by default']['plays']
+    assert by['the app plays its own audio: it sounds by default']['plays']
+    assert by['the app plays its own audio, quiet by choice'] == {'plays': False, 'reason': 'playback'}
     assert by['while recording, a notification still sounds']['plays']
     assert by['in the background, something arrived'] == {'plays': False, 'reason': 'background'}
 
