@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / 'data' / 'bip39-es.txt'
 OUT = ROOT / 'data' / 'words-examples-v1.json'
+SWIFT_LIST = ROOT / 'swift' / 'Sources' / 'Nu9veWords' / 'List.swift'
 LIST_SHA256 = '0c639b0d58b6e56c18dcf418017ff341418a129e45fbf303361e8569edb02efe'
 COUNTS = (12, 15, 18, 21, 24)
 
@@ -164,17 +165,37 @@ def build():
             'unreadable': unreadable, 'fingerprints': fingerprints}
 
 
+def swift_list():
+    """The list inside Nu9veWords, so an iOS build needs no resource."""
+    lines = ['// Written by scripts/words-examples.py from data/bip39-es.txt (nu9ve-words-v1 §1). Do not edit.', '',
+             'extension Nu9veWords {', '    /// The 2048 words of the Spanish BIP-39 list, in order, in NFC.',
+             '    public static let list: [String] = [']
+    row = []
+    for word in WORDS:
+        item = '"' + word + '",'
+        if sum(len(x) + 1 for x in row) + len(item) > 110:
+            lines.append('        ' + ' '.join(row))
+            row = []
+        row.append(item)
+    lines.append('        ' + ' '.join(row))
+    return '\n'.join(lines + ['    ]', '}', ''])
+
+
 def main():
     text = json.dumps(build(), ensure_ascii=False, indent=2) + '\n'
+    swift = swift_list()
     if sys.argv[1:] == ['--check']:
         if not OUT.exists() or OUT.read_text(encoding='utf-8') != text:
             sys.exit('data/words-examples-v1.json is not what scripts/words-examples.py writes: run it')
+        if not SWIFT_LIST.exists() or SWIFT_LIST.read_text(encoding='utf-8') != swift:
+            sys.exit('swift/Sources/Nu9veWords/List.swift is not what scripts/words-examples.py writes: run it')
         print('words-examples-v1.json ok')
         return
     if sys.argv[1:]:
         sys.exit(__doc__)
     OUT.write_text(text, encoding='utf-8')
-    print('wrote', OUT.relative_to(ROOT))
+    SWIFT_LIST.write_text(swift, encoding='utf-8')
+    print('wrote', OUT.relative_to(ROOT), 'and', SWIFT_LIST.relative_to(ROOT))
 
 
 if __name__ == '__main__':

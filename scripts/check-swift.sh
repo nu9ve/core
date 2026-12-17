@@ -17,6 +17,9 @@ export NU9VE_STRICT_WARNINGS=1
 echo "Checking the web logos (brand/web)"
 python3 -I "${root}/brand/scripts/make-web.py" --check
 
+echo "Checking the word list inside Nu9veWords"
+python3 -I "${root}/scripts/words-examples.py" --check || { echo "Run scripts/words-examples.py" >&2; exit 1; }
+
 echo "Checking the embedded MIDI profiles"
 python3 -I "${root}/scripts/embed-midi-profiles.py" --check || { echo "Run scripts/embed-midi-profiles.py" >&2; exit 1; }
 

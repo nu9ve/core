@@ -433,6 +433,247 @@ def resolve(folders):
     return views
 
 
+# --- §1.1 replicas and §5 joining them (1.1) -------------------------------------------------------------------
+
+REMOTE = '_remote'
+SPACE = re.compile(r'[0-9a-z]{26}')
+REPLICA_CONTRACT = 'nu9ve-items-replica/1'
+
+
+def listed_replica(space_id, device_id, app):
+    """§1.1: whether a reader reads `_remote/<space_id>/<device_id>/<app>/`."""
+    return (SPACE.fullmatch(space_id) is not None and UUID4.fullmatch(device_id) is not None
+            and listed_app(app))
+
+
+def is_local(path):
+    return '/' not in path
+
+
+def join(folders):
+    """§5: `folders` is a list of {'path', 'items'}: an app folder (`<app>`) or a replica
+    (`_remote/<space_id>/<device_id>/<app>`) with read_folder's items. Joins them by (app, id): the higher rev wins;
+    with the same rev, the local folder, then the replica first in byte order of its path; the same rev with other
+    content counts as a conflict. Returns the winners sorted by (app, id) with the folder each came from."""
+    best, conflicts = {}, 0
+    order = sorted(folders, key=lambda f: (not is_local(f['path']), f['path'].encode()))
+    for folder in order:
+        for doc in folder['items']:
+            key = (doc['app'], doc['id'])
+            seen = best.get(key)
+            if seen is None or doc['rev'] > seen[0]['rev']:
+                best[key] = (doc, folder['path'])
+            elif doc['rev'] == seen[0]['rev'] and doc != seen[0]:
+                conflicts += 1
+    return {'items': [{'app': k[0], 'id': k[1], 'rev': best[k][0]['rev'], 'deleted': best[k][0]['deleted'],
+                       'from': best[k][1]} for k in sorted(best)], 'conflicts': conflicts}
+
+
+# --- §3.2 the writer of a replica (1.1) -------------------------------------------------------------------------
+
+def same_content(a, b):
+    return {k: v for k, v in a.items() if k != 'seq'} == {k: v for k, v in b.items() if k != 'seq'}
+
+
+def replica_apply(items, seq, lines, device_id, app):
+    """§3.2: applies the source's `lines` (versions of the other machine, in its seq order) to a replica whose latest
+    versions are `items` and whose last line has `seq`. Returns what it writes (each with the replica's own seq),
+    the replica after it, and the counts."""
+    latest = {d['id']: d for d in items}
+    written, invalid, skipped, conflicts, seq_applied = [], 0, 0, 0, None
+    for line in lines:
+        if isinstance(line, dict) and is_int(line.get('seq')):
+            seq_applied = line['seq'] if seq_applied is None else max(seq_applied, line['seq'])
+        if (doc_problem(line) is not None or line['app'] != app or line.get('device_id') != device_id):
+            invalid += 1
+            continue
+        seen = latest.get(line['id'])
+        if seen is not None and (line['kind'] != seen['kind'] or line['created_at'] != seen['created_at']):
+            invalid += 1
+            continue
+        if seen is not None and (seen['deleted'] or line['rev'] < seen['rev']):
+            skipped += 1
+            continue
+        if seen is not None and line['rev'] == seen['rev']:
+            if same_content(line, seen):
+                skipped += 1
+                continue
+            conflicts += 1
+        seq += 1
+        doc = {**line, 'seq': seq}
+        latest[doc['id']] = doc
+        written.append({'id': doc['id'], 'rev': doc['rev'], 'seq': seq, 'deleted': doc['deleted']})
+    return {'written': written, 'after': [{'id': latest[k]['id'], 'rev': latest[k]['rev'], 'seq': latest[k]['seq'],
+                                           'deleted': latest[k]['deleted']} for k in sorted(latest)],
+            'seq': seq, 'seq_applied': seq_applied, 'invalid': invalid, 'skipped': skipped, 'conflicts': conflicts}
+
+
+# --- §10 nu9ve-items-feed/1 (1.1) -------------------------------------------------------------------------------
+
+FEED = 'nu9ve-items-feed/1'
+MAX_HEAD = 60 * 1024
+MAX_TAIL = 16 * 1024
+MAX_PART = 1000 * 1024
+MAX_SEGMENTS = 32
+MAX_BASE_PARTS = 64
+HEAD_REQUIRED = ('contract', 'space_id', 'device_id', 'app', 'writer', 'seq', 'base', 'segments', 'tail',
+                 'written_at')
+OBJECT_ID = re.compile(r'[A-Za-z0-9._:-]{1,128}')
+THUMBPRINT = re.compile(r'[A-Za-z0-9_-]{43}')
+
+
+def object_id(value):
+    return isinstance(value, str) and OBJECT_ID.fullmatch(value) is not None
+
+
+def writer_ok(value):
+    return (isinstance(value, dict) and isinstance(value.get('key_thumbprint'), str)
+            and THUMBPRINT.fullmatch(value['key_thumbprint']) is not None and short_text(value.get('name'), 128)
+            and isinstance(value.get('platform'), str) and APP.fullmatch(value['platform']) is not None)
+
+
+def head_problem(text_value):
+    """§10.1 on the clear text of a head: None when it is valid, otherwise its first problem."""
+    if len(text_value.encode()) > MAX_HEAD:
+        return 'too_large'
+    try:
+        head = load(text_value)
+    except ValueError:
+        return 'not_json'
+    if not isinstance(head, dict):
+        return 'not_object'
+    for key in HEAD_REQUIRED:
+        if key not in head:
+            return 'missing_' + key
+    if head['contract'] != FEED:
+        return 'unknown_contract'
+    if not (isinstance(head['space_id'], str) and SPACE.fullmatch(head['space_id'])):
+        return 'bad_space_id'
+    if not (isinstance(head['device_id'], str) and UUID4.fullmatch(head['device_id'])):
+        return 'bad_device_id'
+    if not (isinstance(head['app'], str) and listed_app(head['app'])):
+        return 'bad_app'
+    if not writer_ok(head['writer']):
+        return 'bad_writer'
+    seq = head['seq']
+    if not (is_int(seq) and 0 <= seq <= MAX_SAFE):
+        return 'bad_seq'
+    base = head['base']
+    if base is not None:
+        parts = base.get('objects') if isinstance(base, dict) else None
+        through = base.get('seq_through') if isinstance(base, dict) else None
+        if (not isinstance(parts, list) or len(parts) > MAX_BASE_PARTS or not all(object_id(o) for o in parts)
+                or not is_int(through) or not 0 <= through <= seq):
+            return 'bad_base'
+    segments = head['segments']
+    if not isinstance(segments, list) or len(segments) > MAX_SEGMENTS or not all(
+            isinstance(s, dict) and object_id(s.get('object_id')) and is_int(s.get('seq_from'))
+            and is_int(s.get('seq_to')) and 1 <= s['seq_from'] <= s['seq_to'] <= MAX_SAFE for s in segments):
+        return 'bad_segments'
+    tail = head['tail']
+    if not isinstance(tail, list) or not all(isinstance(t, dict) and is_int(t.get('seq')) for t in tail):
+        return 'bad_tail'
+    if not (isinstance(head['written_at'], str) and instant(head['written_at'])):
+        return 'bad_written_at'
+    covered = base['seq_through'] if base is not None else 0
+    for s in segments:
+        if s['seq_from'] != covered + 1:
+            return 'gap'
+        covered = s['seq_to']
+    for t in tail:
+        if t['seq'] != covered + 1:
+            return 'gap'
+        covered = t['seq']
+    if covered != seq:
+        return 'gap'
+    return None
+
+
+def plan(head, seq_applied):
+    """§10.3: what a replica at `seq_applied` does with a valid head."""
+    base = head['base']
+    through = base['seq_through'] if base is not None else 0
+    if head['seq'] < seq_applied:
+        return {'action': 'conflict', 'base': None, 'segments': []}
+    if head['seq'] == seq_applied:
+        return {'action': 'up_to_date', 'base': None, 'segments': []}
+    if seq_applied < through:
+        return {'action': 'rebuild', 'base': base['objects'],
+                'segments': [s['object_id'] for s in head['segments']]}
+    return {'action': 'apply', 'base': None,
+            'segments': [s['object_id'] for s in head['segments'] if s['seq_to'] > seq_applied]}
+
+
+def ndjson_values(text_value):
+    """The lines of an NDJSON part as values; a line that is not JSON is None."""
+    out = []
+    for line in text_value.split('\n'):
+        if line == '':
+            continue
+        try:
+            out.append(load(line))
+        except ValueError:
+            out.append(None)
+    return out
+
+
+def take(head, seq_applied, parts):
+    """§10.3: the versions to apply after `seq_applied`, in order: for a rebuild, the base's versions (by id) and
+    then the lines after it; otherwise the lines after `seq_applied`. `parts` maps an object id to its clear text.
+    A part that is missing, or whose lines do not number exactly its range, is a gap."""
+    step = plan(head, seq_applied)
+    if step['action'] in ('conflict', 'up_to_date'):
+        return {'problem': None, 'versions': []}
+    versions, start = [], seq_applied
+    if step['action'] == 'rebuild':
+        start = head['base']['seq_through']
+        for oid in step['base']:
+            if oid not in parts:
+                return {'problem': 'gap', 'versions': []}
+            for value in ndjson_values(parts[oid]):
+                if not isinstance(value, dict) or not is_int(value.get('seq')) or value['seq'] > start:
+                    return {'problem': 'gap', 'versions': []}
+                versions.append(value)
+        versions.sort(key=lambda v: str(v.get('id')))
+    for s in head['segments']:
+        if s['seq_to'] <= start:
+            continue
+        if s['object_id'] not in parts:
+            return {'problem': 'gap', 'versions': []}
+        values = ndjson_values(parts[s['object_id']])
+        seqs = [v.get('seq') if isinstance(v, dict) else None for v in values]
+        if seqs != list(range(s['seq_from'], s['seq_to'] + 1)):
+            return {'problem': 'gap', 'versions': []}
+        versions.extend(v for v in values if v['seq'] > start)
+    versions.extend(t for t in head['tail'] if t['seq'] > start)
+    return {'problem': None, 'versions': versions}
+
+
+def spill(tail, new):
+    """§10.2, the writer: `tail` and `new` are lines as the writer's folder has them (text, without newline). The
+    new tail keeps the newest lines that fit in MAX_TAIL bytes (each with its newline); the older ones go out to a
+    segment, in order."""
+    lines = list(tail) + list(new)
+    out = []
+    while lines and sum(len(l.encode()) + 1 for l in lines) > MAX_TAIL:
+        out.append(lines.pop(0))
+    return {'tail': lines, 'segment': out}
+
+
+def base_parts(lines):
+    """§10.2, the writer: cuts a base (lines in id order, text without newline) into parts of up to MAX_PART bytes
+    each, newlines included, in order. Returns how many lines go in each part."""
+    counts, size = [], 0
+    for line in lines:
+        n = len(line.encode()) + 1
+        if not counts or size + n > MAX_PART:
+            counts.append(0)
+            size = 0
+        counts[-1] += 1
+        size += n
+    return counts
+
+
 # --- the examples -------------------------------------------------------------------------------------------
 
 APP_A = 'example-app'
@@ -445,6 +686,8 @@ IDEA_ID = '7e6d5c4b-3a29-4180-9f7e-6d5c4b3a2918'
 ANN_ID = 'c1d2e3f4-a5b6-4c7d-8e9f-a0b1c2d3e4f5'
 ANN2_ID = 'd2e3f4a5-b6c7-4d8e-9fa0-b1c2d3e4f5a6'
 SESSION = 'ded6fcd1-7019-42e1-835e-c25896147a7f'
+SPACE_ID = 'k7q2m9x4b8c1d5f6g0h3j7n2p4'
+PHONE = '8a1f2b3c-4d5e-4f60-8a71-b2c3d4e5f607'
 SHA = '9b2c' + '0' * 60
 PAD = '@PAD@'
 
@@ -528,7 +771,7 @@ def build():
     assert folders[3]['dir'] is None and folders[5]['dir'] is None
 
     names = ([{'name': n, 'kind': 'app', 'listed': listed_app(n)}
-              for n in ['example-app', 'organizer', 'Example', '.example-app', 'x' * 33, '9app']]
+              for n in ['example-app', 'organizer', 'Example', '.example-app', 'x' * 33, '9app', '_remote']]
              + [{'name': n, 'kind': 'month', 'listed': listed_month(n)}
                 for n in ['2026-12.ndjson', '2026-13.ndjson', '2026-1.ndjson', '2026-12.ndjson.tmp', '2026-12.json']])
 
@@ -699,6 +942,199 @@ def build():
     assert two['done'] is False and two['project'] == 'escena' and two['tags'] == ['voz']
     assert len(by['the same id in two apps is two items']) == 2
 
+    # --- 1.1: replicas, the writer of a replica and nu9ve-items-feed/1 ---------------------------------------
+
+    space, phone = SPACE_ID, PHONE
+    remote = f'{REMOTE}/{space}/{phone}/{APP_A}'
+    replica_paths = [{'space_id': sp, 'device_id': dv, 'app': ap, 'listed': listed_replica(sp, dv, ap)}
+                     for sp, dv, ap in [
+                         (space, phone, APP_A),
+                         (space.upper(), phone, APP_A),
+                         (space[:25], phone, APP_A),
+                         (space, 'M1', APP_A),
+                         (space, phone.upper(), APP_A),
+                         (space, '8a1f2b3c-4d5e-1f60-8a71-b2c3d4e5f607', APP_A),
+                         (space, phone, 'Example'),
+                         (space, phone, REMOTE),
+                     ]]
+    assert [r['listed'] for r in replica_paths] == [True] + [False] * 7
+
+    def mobile(id_=NOTE_ID, rev=1, seq=1, text_value='Comprar cuerdas', **changes):
+        value = {
+            'contract': CONTRACT, 'id': id_, 'app': APP_A, 'kind': 'note', 'rev': rev, 'seq': seq,
+            'created_at': '2026-12-16T18:02:11.204Z', 'updated_at': '2026-12-16T18:02:11.204Z' if rev == 1
+            else f'2026-12-16T18:{2 + rev:02d}:00Z', 'device_id': phone, 'deleted': False, 'privacy': 'personal',
+            'text': text_value, 'tags': ['source:mobile'], 'body': {'input': 'typed'},
+        }
+        value.update(changes)
+        return value
+
+    def mobile_deleted(id_, rev, seq):
+        return {**deleted(mobile(id_), rev, seq, '2026-12-16T19:00:00Z'), 'device_id': phone}
+
+    local = note()
+    joins = []
+    for name, folders_in in [
+        ('a replica alone', [{'path': remote, 'items': [mobile()]}]),
+        ('a local folder and a replica of the same app', [{'path': APP_A, 'items': [local]},
+                                                          {'path': remote, 'items': [mobile(IDEA_ID)]}]),
+        ('the same (app, id): the higher rev wins, also from a replica',
+         [{'path': APP_A, 'items': [local]}, {'path': remote, 'items': [mobile(rev=2)]}]),
+        ('the same rev with other content: the local folder wins, and it is a conflict',
+         [{'path': remote, 'items': [mobile()]}, {'path': APP_A, 'items': [local]}]),
+        ('the same rev and the same content is no conflict',
+         [{'path': APP_A, 'items': [mobile()]}, {'path': remote, 'items': [mobile()]}]),
+        ('two replicas with the same rev: the first path wins',
+         [{'path': f'{REMOTE}/{space}/{DEVICE}/{APP_A}', 'items': [mobile(text_value='otra')]},
+          {'path': remote, 'items': [mobile()]}]),
+        ('a deletion in a replica hides the element',
+         [{'path': APP_A, 'items': [mobile()]}, {'path': remote, 'items': [mobile_deleted(NOTE_ID, 2, 2)]}]),
+    ]:
+        joins.append({'name': name, 'folders': folders_in, **join(folders_in)})
+    by = {j['name']: j for j in joins}
+    assert by['the same rev with other content: the local folder wins, and it is a conflict']['items'][0]['from'] == APP_A
+    assert by['the same rev with other content: the local folder wins, and it is a conflict']['conflicts'] == 1
+    assert by['the same rev and the same content is no conflict']['conflicts'] == 0
+    assert by['two replicas with the same rev: the first path wins']['items'][0]['from'].startswith(f'{REMOTE}/{space}/6f0c')
+
+    replicas = []
+    first = mobile()
+    for name, items_in, seq_in, lines_in in [
+        ('the first lines', [], 0, [mobile(), mobile(IDEA_ID, seq=2, text_value='Afinar')]),
+        ('rev may jump: a base brings only the latest version', [], 0, [mobile(rev=3, seq=7)]),
+        ('a version already applied is not applied again', [{**first, 'seq': 1}], 1, [first]),
+        ('a lower rev is not applied', [{**mobile(rev=2, seq=2), 'seq': 1}], 1, [mobile()]),
+        ('the same rev with other content is applied and counted', [{**first, 'seq': 1}], 1,
+         [mobile(seq=4, text_value='Comprar cuerdas de nylon')]),
+        ('another app or another device is invalid', [], 0,
+         [mobile(app=APP_B), mobile(device_id=DEVICE), mobile(seq=3)]),
+        ('an invalid version is skipped and counted', [], 0, [mobile(rev=0), mobile(seq=2)]),
+        ('a deletion is written', [{**first, 'seq': 1}], 1, [mobile_deleted(NOTE_ID, 2, 2)]),
+        ('a deleted element does not come back', [{**mobile_deleted(NOTE_ID, 2, 2), 'seq': 2}], 2,
+         [mobile(rev=3, seq=3)]),
+        ('the kind cannot change', [{**first, 'seq': 1}], 1,
+         [mobile(rev=2, seq=2, kind='idea', body={})]),
+    ]:
+        got = replica_apply(items_in, seq_in, lines_in, phone, APP_A)
+        replicas.append({'name': name, 'device_id': phone, 'app': APP_A, 'before': items_in, 'before_seq': seq_in,
+                         'lines': lines_in, **got})
+    by = {r['name']: r for r in replicas}
+    assert by['rev may jump: a base brings only the latest version']['written'][0]['rev'] == 3
+    assert by['another app or another device is invalid']['invalid'] == 2
+    assert by['a version already applied is not applied again']['skipped'] == 1
+
+    writer = {'key_thumbprint': 'Xv3c0aW9e6mJ2bq8T5rUoYzN1hK4pLs7dFgQwE0iMnA', 'name': 'iPhone', 'platform': 'ios'}
+
+    def head(seq, base=None, segments=(), tail=(), **changes):
+        value = {'contract': FEED, 'space_id': space, 'device_id': phone, 'app': APP_A, 'writer': writer,
+                 'seq': seq, 'base': base, 'segments': list(segments), 'tail': list(tail),
+                 'written_at': '2026-12-16T18:02:12Z'}
+        value.update(changes)
+        return value
+
+    seg = lambda oid, a, b: {'object_id': oid, 'seq_from': a, 'seq_to': b}
+    o = lambda n: f'{n:064x}'
+    t3 = [mobile(seq=3, rev=2, text_value='Comprar cuerdas 0.10')]
+    full = head(5, {'objects': [o(1), o(2)], 'seq_through': 2}, [seg(o(3), 3, 4)],
+                [mobile(IDEA_ID, seq=5, text_value='Afinar')])
+    feed_heads = []
+
+    def feed_head(name, value, want, pad=0):
+        body = value if isinstance(value, str) else text(value)
+        got = head_problem(body.replace(PAD, 'a' * pad))
+        assert got == want, (name, got, want)
+        feed_heads.append({'name': name, 'text': body, 'pad': pad, 'problem': got})
+
+    feed_head('only a tail', head(1, tail=[mobile()]), None)
+    feed_head('a base, a segment and a tail', full, None)
+    feed_head('nothing published yet', head(0), None)
+    feed_head('turning it on publishes nothing before', head(4, {'objects': [], 'seq_through': 4}), None)
+    feed_head('the tail goes on after the base', head(3, {'objects': [o(1)], 'seq_through': 2}, tail=t3), None)
+    feed_head('unknown fields are ignored', head(0, future={'x': 1}), None)
+    feed_head('too large', head(1, tail=[mobile(text_value=PAD)]), 'too_large', pad=MAX_HEAD)
+    feed_head('not JSON', '{"contract":', 'not_json')
+    feed_head('not an object', '[]', 'not_object')
+    feed_head('no writer', without(head(0), 'writer'), 'missing_writer')
+    feed_head('no tail', without(head(0), 'tail'), 'missing_tail')
+    feed_head('another major', head(0, contract='nu9ve-items-feed/2'), 'unknown_contract')
+    feed_head('an uppercase space', head(0, space_id=space.upper()), 'bad_space_id')
+    feed_head('a device that is not a UUID', head(0, device_id='M1'), 'bad_device_id')
+    feed_head('a bad app', head(0, app='_remote'), 'bad_app')
+    feed_head('a short thumbprint', head(0, writer={**writer, 'key_thumbprint': 'abc'}), 'bad_writer')
+    feed_head('a writer without platform', head(0, writer=without(writer, 'platform')), 'bad_writer')
+    feed_head('a negative seq', head(-1), 'bad_seq')
+    feed_head('a base past the seq', head(1, {'objects': [o(1)], 'seq_through': 2}), 'bad_base')
+    feed_head('a base with one object id', head(2, {'object_id': o(1), 'seq_through': 2}), 'bad_base')
+    feed_head('a segment that ends before it starts', head(4, segments=[seg(o(3), 4, 3)]), 'bad_segments')
+    feed_head('more than 32 segments', head(33, segments=[seg(o(i), i, i) for i in range(1, 34)]), 'bad_segments')
+    feed_head('a tail line without seq', head(1, tail=[without(mobile(), 'seq')]), 'bad_tail')
+    feed_head('a time without Z', head(0, written_at='2026-12-16T18:02:12'), 'bad_written_at')
+    feed_head('a segment missing between the base and the tail', head(5, {'objects': [o(1)], 'seq_through': 2},
+                                                                       tail=[mobile(seq=5)]), 'gap')
+    feed_head('the tail does not reach the seq', head(2, tail=[mobile()]), 'gap')
+    feed_head('two segments out of order', head(4, segments=[seg(o(4), 3, 4), seg(o(3), 1, 2)]), 'gap')
+
+    feed_plans = []
+    for name, value, applied in [
+        ('up to date', full, 5),
+        ('only the tail is new', full, 4),
+        ('a segment and the tail', full, 2),
+        ('a replica behind the base rebuilds', full, 1),
+        ('a new replica with a base rebuilds', full, 0),
+        ('a new replica without a base applies everything', head(2, segments=[seg(o(3), 1, 1)], tail=[
+            mobile(IDEA_ID, seq=2)]), 0),
+        ('a head behind the replica is a conflict', full, 6),
+    ]:
+        assert head_problem(text(value)) is None, name
+        feed_plans.append({'name': name, 'head': value, 'seq_applied': applied, **plan(value, applied)})
+
+    def nd(*docs):
+        return ''.join(text(d) + '\n' for d in docs)
+
+    base_texts = {o(1): nd(mobile(IDEA_ID, rev=1, seq=1, text_value='Afinar')),
+                  o(2): nd(mobile(NOTE_ID, rev=2, seq=2, text_value='Comprar cuerdas 0.10'))}
+    seg_text = {o(3): nd(mobile('7e6d5c4b-3a29-4180-9f7e-6d5c4b3a2919', seq=3, text_value='Llamar'),
+                         mobile_deleted(NOTE_ID, 3, 4))}
+    feed_takes = []
+    for name, value, applied, parts in [
+        ('only the tail', full, 4, {}),
+        ('a segment and the tail', full, 2, seg_text),
+        ('a rebuild from a base in two parts', full, 0, {**base_texts, **seg_text}),
+        ('a missing segment is a gap', full, 2, {}),
+        ('a segment that does not number its range is a gap', full, 2,
+         {o(3): nd(mobile(seq=3))}),
+        ('a base line past its seq_through is a gap', full, 0,
+         {o(1): nd(mobile(seq=3)), o(2): '', **seg_text}),
+        ('up to date takes nothing', full, 5, {}),
+    ]:
+        got = take(value, applied, parts)
+        feed_takes.append({'name': name, 'head': value, 'seq_applied': applied, 'parts': parts,
+                           'problem': got['problem'],
+                           'versions': [{'id': v['id'], 'rev': v['rev'], 'seq': v['seq']} for v in got['versions']]})
+    by = {t['name']: t for t in feed_takes}
+    assert by['a missing segment is a gap']['problem'] == 'gap'
+    assert [v['seq'] for v in by['a rebuild from a base in two parts']['versions']] == [2, 1, 3, 4, 5]
+
+    feed_spills = []
+    for name, tail_sizes, new_sizes in [
+        ('a new line fits in the tail', [300, 400], [500]),
+        ('the oldest lines go out to a segment', [8000, 7000], [2000]),
+        ('a line larger than the tail goes out alone', [], [20000]),
+        ('exactly at the limit stays', [MAX_TAIL - 1], []),
+        ('one byte over goes out', [MAX_TAIL], []),
+    ]:
+        got = spill(['a' * n for n in tail_sizes], ['a' * n for n in new_sizes])
+        feed_spills.append({'name': name, 'tail': tail_sizes, 'new': new_sizes,
+                            'kept': len(got['tail']), 'segment': len(got['segment'])})
+    base_cuts = []
+    for name, sizes in [
+        ('a small base is one part', [300, 400, 500]),
+        ('a big base is cut at 1000 KiB', [131072] * 9),
+        ('an empty base has no parts', []),
+    ]:
+        base_cuts.append({'name': name, 'sizes': sizes, 'parts': base_parts(['a' * n for n in sizes])})
+    assert base_cuts[1]['parts'] == [7, 2]
+
     document = {
         'contract': 'contracts/nu9ve-items-v1.md',
         'regenerate': 'python3 -I scripts/items-examples.py',
@@ -707,13 +1143,28 @@ def build():
                  'last, the latest version of the same id, in a folder whose last line has last_seq (§3); reads: one '
                  'folder from its index text (or null) and its month files, as the latest version of each id with '
                  'the invalid lines and the same-rev conflicts (§4); resolves: the views of several folders with '
-                 'their annotations (§5).'),
+                 'their annotations (§5). 1.1: replica_paths: which _remote/<space_id>/<device_id>/<app>/ a reader '
+                 'reads (§1.1); joins: app folders and replicas joined by (app, id), with the folder each winner '
+                 'came from (§5.1); replicas: what the writer of a replica writes from the lines of its source, each '
+                 'with the replica\'s own seq: before and before_seq are the replica, after and seq what it is after the lines (§3.2); feed_heads: heads of nu9ve-items-feed/1 with their problem, '
+                 'PAD as in records (§10.1); feed_plans: what a replica at seq_applied does with a head; feed_takes: '
+                 'the versions it applies from the clear parts it fetched, or gap (§10.3); feed_spills and '
+                 'base_parts: how a writer keeps its tail and cuts a base, lines given by their size in bytes, '
+                 'without newline (§10.2).'),
         'folders': folders,
         'names': names,
         'records': records,
         'next': nexts,
         'reads': reads,
         'resolves': resolves,
+        'replica_paths': replica_paths,
+        'joins': joins,
+        'replicas': replicas,
+        'feed_heads': feed_heads,
+        'feed_plans': feed_plans,
+        'feed_takes': feed_takes,
+        'feed_spills': feed_spills,
+        'base_parts': base_cuts,
     }
     return json.dumps(document, ensure_ascii=False, indent=2) + '\n'
 
