@@ -318,10 +318,10 @@ fn the_agent_asks_for_passes_and_serves_the_space_and_the_sources() {
     let (mut agent, record) = serve(&s);
     // A pass when the agent starts (it starts at login).
     assert!(eventually(10, || read(&s, "sync-calls").contains("--reason start")));
-    assert_eq!(
-        ask(&record, "cloud_sync_now", json!({})).unwrap(),
-        json!({"started": true})
-    );
+    // The module wrote its call before it answered: until the start pass ends, a new one does not start.
+    assert!(eventually(10, || {
+        ask(&record, "cloud_sync_now", json!({})).unwrap() == json!({"started": true})
+    }));
     assert!(eventually(10, || read(&s, "sync-calls").contains("--reason asked")));
     let state = ask(&record, "cloud_sync_state", json!({})).unwrap();
     assert_eq!(state["enabled"], true);
