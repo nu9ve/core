@@ -664,10 +664,10 @@ internal sealed partial class MosaicDividerHandle : UserControl
     readonly MosaicWorkspaceView view;
     readonly Grid area = new() { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
     readonly Rectangle line = new();
-    IReadOnlyList<int> path = [];
+    IReadOnlyList<int> path = Array.Empty<int>();
     int place;
     MosaicSplitRoom? room;
-    IReadOnlyList<double> fractions = [];
+    IReadOnlyList<double> fractions = Array.Empty<double>();
     bool horizontal;
     bool hovering;
     bool dragging;
@@ -711,7 +711,7 @@ internal sealed partial class MosaicDividerHandle : UserControl
     /// <summary>The split it moves: its path, the shown place it follows, the room as it is on screen and the split's own fractions.</summary>
     internal void Bind(IReadOnlyList<int> splitPath, int shownPlace, MosaicSplitRoom splitRoom, IReadOnlyList<double> splitFractions)
     {
-        path = [.. splitPath];
+        path = splitPath.ToArray();
         place = shownPlace;
         room = splitRoom;
         fractions = splitFractions;
