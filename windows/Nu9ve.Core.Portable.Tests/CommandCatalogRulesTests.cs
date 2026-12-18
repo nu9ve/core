@@ -48,7 +48,7 @@ public class CommandCatalogRulesTests
             Assert.Null(CommandCatalogRules.Problem(JsonNode.Parse(text)));
             var faces = CommandCatalogRules.Faces(JsonNode.Parse(text)!);
             foreach (var face in new[] { "mcp_tools", "surface_catalog", "flow_nodes" })
-                Assert.True(JsonNode.DeepEquals(example[face], faces[face]), $"{name}: {face} {faces[face]!.ToJsonString()}");
+                Assert.True(JsonNode.DeepEquals(example["faces"]![face], faces[face]), $"{name}: {face} {faces[face]!.ToJsonString()}");
         }
     }
 

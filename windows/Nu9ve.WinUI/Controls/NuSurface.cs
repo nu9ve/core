@@ -34,7 +34,7 @@ public sealed partial class NuSurface : Panel
     }
 
     /// <summary>Macintosh's hard shadow, in DIPs: the surface leaves that much room down and to the right.</summary>
-    double Shadow => ThemeService.Current.HighContrast ? 0 : spec.HardShadow;
+    double HardShadowSize => ThemeService.Current.HighContrast ? 0 : spec.HardShadow;
     SurfaceSpec spec = SurfaceChrome.For(ThemeService.Current.Roles, SurfaceKind.Panel);
 
     public static readonly DependencyProperty KindProperty = DependencyProperty.Register(nameof(Kind), typeof(SurfaceKind),
@@ -125,7 +125,7 @@ public sealed partial class NuSurface : Panel
     {
         var inset = Inset;
         var pad = Padding;
-        double horizontal = inset * 2 + pad.Left + pad.Right + Shadow, vertical = inset * 2 + pad.Top + pad.Bottom + Shadow;
+        double horizontal = inset * 2 + pad.Left + pad.Right + HardShadowSize, vertical = inset * 2 + pad.Top + pad.Bottom + HardShadowSize;
         shadow.Measure(available);
         foreach (var ring in rings) ring.Measure(available);
         fill.Measure(available);
@@ -136,7 +136,7 @@ public sealed partial class NuSurface : Panel
 
     protected override Size ArrangeOverride(Size outer)
     {
-        var s = Shadow;
+        var s = HardShadowSize;
         shadow.Arrange(s > 0 ? new Rect(s, s, Math.Max(0, outer.Width - s), Math.Max(0, outer.Height - s)) : new Rect(0, 0, 0, 0));
         var final = new Size(Math.Max(0, outer.Width - s), Math.Max(0, outer.Height - s));
         fill.Arrange(new Rect(0, 0, final.Width, final.Height));

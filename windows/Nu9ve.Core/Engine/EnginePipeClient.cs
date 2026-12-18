@@ -15,7 +15,7 @@ namespace Nu9ve.Engine;
 /// </summary>
 public sealed record EnginePipeEndpoint(string Pipe, uint Pid, ulong? ProcessStartUs = null)
 {
-    public const string PipePrefix = @"\\.\pipe\";
+    public const string PipePrefix = EngineRegistryRecord.PipePrefix;
 
     /// <summary>A pipe name has at most 256 characters after <see cref="PipePrefix"/>.</summary>
     public const int MaxNameLength = 256;
