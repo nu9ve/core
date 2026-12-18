@@ -17,6 +17,8 @@ OUT = Path(__file__).resolve().parent.parent / 'data' / 'agent-examples-v1.json'
 VERSION = re.compile(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)')
 RFC3339_UTC = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z')
 APP = re.compile(r'[a-z][a-z0-9-]{0,31}')
+DOC = re.compile(r'[a-z][a-z0-9.-]{0,63}/[0-9]{1,6}')
+DOC_EVERY = 60
 
 
 def load(text):
@@ -119,6 +121,18 @@ def agent_dir(platform, env):
         return env['HOME'].rstrip('/') + '/Library/Application Support/nu9ve/agent'
     if platform == 'windows' and env.get('LOCALAPPDATA'):
         return env['LOCALAPPDATA'].rstrip('\\') + '\\nu9ve\\agent'
+    return None
+
+
+def is_doc(doc):
+    """§5.4: a document's name, <name>/<version>."""
+    return DOC.fullmatch(doc) is not None
+
+
+def turn(last_sent, now):
+    """§5.4: when a document may go out, in seconds: None (now) or the instant it waits for."""
+    if last_sent is not None and now < last_sent + DOC_EVERY:
+        return last_sent + DOC_EVERY
     return None
 
 
@@ -225,12 +239,31 @@ def build():
         assert got == want, (platform, env, got)
         folder_cases.append({'platform': platform, 'env': env, 'dir': want})
 
+    docs = []
+    for doc, valid in [('nu9ve-projects-snapshot/1', True), ('example-doc/12', True), ('a.b-c/123456', True),
+                       ('x/0', True), ('a' * 64 + '/1', True), ('a' * 65 + '/1', False),
+                       ('Example/1', False), ('9doc/1', False), ('doc', False), ('doc/', False),
+                       ('doc/1234567', False), ('doc/1/2', False), ('doc/v1', False), ('../doc/1', False),
+                       ('doc_x/1', False), ('', False)]:
+        assert is_doc(doc) == valid, doc
+        docs.append({'doc': doc, 'valid': valid})
+    turns = []
+    for name, last_sent, now, wait_until in [
+            ('never published: now', None, 0, None),
+            ('published 10 s ago: waits until its minute ends', 0, 10, 60),
+            ('published 59 s ago: waits one second', 0, 59, 60),
+            ('published a minute ago: now', 0, 60, None),
+            ('published long ago: now', 0, 86400, None)]:
+        assert turn(last_sent, now) == wait_until, name
+        turns.append({'name': name, 'last_sent': last_sent, 'now': now, 'wait_until': wait_until})
+
     document = {
         'contract': 'contracts/nu9ve-agent-v1.md',
         'regenerate': 'python3 -I scripts/agent-examples.py',
         'note': 'folders: §1; files: agent.json, problem null means valid (§2); version_order: oldest first (§3); '
                 'actions: what an installer carrying bundled does over installed (§3); auto: what install --auto does (§3.1), '
-                'with suite_teams; states: what an app sees (§5).',
+                'with suite_teams; states: what an app sees (§5); cloud_publish: document names and when a document goes out '
+                '(§5.4), in seconds.',
         'folders': folder_cases,
         'files': file_cases,
         'version_order': order,
@@ -238,6 +271,7 @@ def build():
         'suite_teams': list(SUITE_TEAMS),
         'auto': auto_cases,
         'states': state_cases,
+        'cloud_publish': {'every_seconds': DOC_EVERY, 'docs': docs, 'turns': turns},
     }
     return json.dumps(document, ensure_ascii=False, indent=2) + '\n'
 
