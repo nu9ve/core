@@ -21,7 +21,7 @@ El remoto es `git@github.com:nu9ve/core.git`, privado por ahora: se abrirá.
 | [docs/](docs/README.md) | Guías: cómo se hace lo común |
 | [rust/](rust/README.md) | Workspace de crates `nu9ve-*` |
 | [swift/](swift/README.md) | Paquete de Swift: shell de Mac, tema, sonido |
-| [windows/](windows/README.md) | `Nu9ve.Core` y `Nu9ve.WinUI`, con sus pruebas, y el tema de instalador NSIS |
+| [windows/](windows/README.md) | `Nu9ve.Core.Portable` (`net10.0`), `Nu9ve.Core` (Windows) y `Nu9ve.WinUI`, con sus pruebas, y el tema de instalador NSIS |
 | [python/](python/README.md) | Programas de Python que una app corre como proceso aparte, con sus pruebas: el trabajador de separación de stems |
 | [scripts/](scripts/) | `sync-core.sh` y su prueba, `check-boundary.sh`, `check-swift.sh`, los generadores y validadores de ejemplos (`*-examples.py`, `py-vectors.py`) y los ayudantes de Python |
 

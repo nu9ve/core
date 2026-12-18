@@ -78,13 +78,14 @@ jobs:
       - run: cargo clippy --locked -p nu9ve-notify --all-targets --all-features -- -D warnings
       - run: cargo test --locked -p nu9ve-notify --all-features
   windows:
-    # windows/: Nu9ve.Core and its tests, and Nu9ve.WinUI, which only builds on Windows.
+    # windows/: Nu9ve.Core.Portable (net10.0) and Nu9ve.Core with their tests, and Nu9ve.WinUI, which only builds on Windows.
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: windows/global.json
+      - run: dotnet test windows/Nu9ve.Core.Portable.Tests
       - run: dotnet test windows/Nu9ve.Core.Tests
       - run: dotnet build windows/Nu9ve.WinUI
   cargo-deny:

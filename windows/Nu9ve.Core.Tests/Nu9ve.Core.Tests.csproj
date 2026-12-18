@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Pruebas puras de Nu9ve.Core: matriz de contraste, vectores compartidos de data/, superficies por skin,
-       preferencias, reglas de atajos, ventana e instalador. Sin UI, sin red, sin discos. -->
+  <!-- Pruebas de lo que Nu9ve.Core añade a la parte portable: el trabajador de una vez con Job Object y el cliente del
+       named pipe (el endpoint, y las comprobaciones del servidor, sólo en Windows). Fuera de Windows compila con
+       -p:EnableWindowsTargeting=true; lo portable se prueba en Nu9ve.Core.Portable.Tests. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>

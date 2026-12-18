@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pruebas de Nu9ve.Core.Portable, net10.0: corren en cualquier sistema sin EnableWindowsTargeting. Matriz de
+       contraste, vectores compartidos de data/, superficies por skin, preferencias, reglas de atajos, ventana e
+       instalador, formato, sobre y errores, el marco sobre un Stream, el registro y el catálogo de comandos.
+       Sin UI, sin red, sin discos. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <TargetPlatformMinVersion></TargetPlatformMinVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nu9ve.Core.Portable\Nu9ve.Core.Portable.csproj" />
+  </ItemGroup>
+</Project>
