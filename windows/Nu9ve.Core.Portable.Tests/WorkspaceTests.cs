@@ -347,7 +347,7 @@ public class MosaicVisibilityTests
 
     static PanelLayout Layout => new()
     {
-        Root = Row, Panels = ["nav", "viewer", "inspector"].Select(id => new WorkspacePanel(id, id)).ToList(), Focused = "inspector",
+        Root = Row, Panels = new[] { "nav", "viewer", "inspector" }.Select(id => new WorkspacePanel(id, id)).ToList(), Focused = "inspector",
     };
 
     [Fact]
