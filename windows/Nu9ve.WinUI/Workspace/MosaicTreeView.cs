@@ -103,7 +103,7 @@ public sealed partial class MosaicTreeView : UserControl
         set
         {
             panelContent = value;
-            foreach (var id in hosts.Keys.ToList()) Drop(id);
+            foreach (var id in hosts.Keys.ToList()) ForgetHost(id);
             Sync();
         }
     }
@@ -192,7 +192,7 @@ public sealed partial class MosaicTreeView : UserControl
     /// <summary>Lets the element of one panel go (or of all, with null) and asks <see cref="PanelContent"/> for it again.</summary>
     public void Refresh(string? id = null)
     {
-        foreach (var known in hosts.Keys.Where(k => id is null || k == id).ToList()) Drop(known);
+        foreach (var known in hosts.Keys.Where(k => id is null || k == id).ToList()) ForgetHost(known);
         Sync();
     }
 
@@ -266,7 +266,7 @@ public sealed partial class MosaicTreeView : UserControl
         Sync();
     }
 
-    void Drop(string id)
+    void ForgetHost(string id)
     {
         if (!hosts.Remove(id, out var host)) return;
         host.Child = null;
@@ -302,7 +302,7 @@ public sealed partial class MosaicTreeView : UserControl
 
         var ids = root?.PanelIds ?? Array.Empty<string>();
         var inTree = ids.ToHashSet();
-        foreach (var id in hosts.Keys.Where(known => !inTree.Contains(known)).ToList()) Drop(id);
+        foreach (var id in hosts.Keys.Where(known => !inTree.Contains(known)).ToList()) ForgetHost(id);
         foreach (var id in ids)
         {
             if (!hosts.ContainsKey(id) && panelContent?.Invoke(id) is { } element)
