@@ -58,7 +58,9 @@ public class ThemePreferencesTests
         var original = Defaults with { Skin = ThemeSkin.ClassicMac, Era = ThemeEra.Original };
         Assert.Equal(original, ThemePreferences.Parse(original.ToJson(), Defaults));
         Assert.False(original.Roles(systemDark: true).Dark);
-        Assert.True(tinted.Roles(systemDark: true).Dark);
+        // A tinted Macintosh follows the person's mode, but «Sistema» starts it on light paper (§5, DefaultDark).
+        Assert.False(tinted.Roles(systemDark: true).Dark);
+        Assert.True((tinted with { Mode = ThemeMode.Dark }).Roles(systemDark: false).Dark);
     }
 
     [Fact]

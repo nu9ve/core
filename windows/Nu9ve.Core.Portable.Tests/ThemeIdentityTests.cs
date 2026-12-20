@@ -27,6 +27,26 @@ public class ThemeIdentityTests
         Assert.Equal(ThemeSkin.Win9x, ThemePreferences.Parse("{\"skin\": \"win9x\"}", other).Skin);
     }
 
+    [Fact]
+    public void SystemModeStartsATintedMacintoshOnLightPaper()
+    {
+        // nu9ve-theme-v1 §5: with «Sistema» and no mode of its own, a tinted Macintosh starts light, as on the Mac
+        // (AppearanceRecord.isDark); Windows 9x tinted follows the system; a mode chosen by hand still wins.
+        var mac = ThemePreferences.For("#FFBB5C").WithSkin(ThemeSkin.ClassicMac);
+        Assert.Equal(ThemeEra.Tinted, mac.Era);
+        Assert.False(mac.IsDark(systemDark: true));
+        Assert.False(mac.Roles(systemDark: true).Dark);
+        Assert.False(mac.FollowsSystem);
+        Assert.True((mac with { Mode = ThemeMode.Dark }).IsDark(systemDark: false));
+        var win = ThemePreferences.For("#FFBB5C").WithSkin(ThemeSkin.Win9x);
+        Assert.True(win.IsDark(systemDark: true));
+        Assert.True(win.FollowsSystem);
+        // The original era keeps its period mode, whatever was chosen.
+        Assert.False((win with { Era = ThemeEra.Original, Mode = ThemeMode.Dark }).IsDark(systemDark: true));
+        Assert.True(ThemePreferences.For("#FFBB5C").WithSkin(ThemeSkin.Terminal).IsDark(systemDark: false));
+        Assert.True(ThemePreferences.For("#FFBB5C").IsDark(systemDark: true));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
