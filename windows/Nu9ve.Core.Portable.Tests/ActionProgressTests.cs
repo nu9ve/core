@@ -216,7 +216,9 @@ public class ActionProgressTests
 
         Assert.Equal("2 acciones", ActionTexts.IndicatorCaption(new[] { running, running, done }));
         Assert.Equal("40 %", ActionTexts.IndicatorCaption(new[] { done, running }));
-        Assert.Equal("✓", ActionTexts.IndicatorCaption(new[] { cancelled }));
+        // As the Swift indicator (ActionProgressViews.swift): a closed action keeps the percent it reached (the fixture
+        // closes at 100 of 100).
+        Assert.Equal("100 %", ActionTexts.IndicatorCaption(new[] { cancelled }));
         Assert.Equal("[████░░░░░░]", ActionTexts.TextBar(0.4, 10));
     }
 
