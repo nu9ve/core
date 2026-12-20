@@ -20,6 +20,21 @@ allow = [
     "Zlib",
 ]
 confidence-threshold = 0.9
+# MPL-2.0 por crate. symphonia: decodificar audio de archivos (WAV, AIFF, FLAC, MP3, AAC/ALAC en MP4 y CAF) en
+# los motores de las apps y en la futura nu9ve-audio-io; MPL-2.0 es copyleft por archivo y deja un binario cerrado.
+exceptions = [
+    { allow = ["MPL-2.0"], crate = "symphonia" },
+    { allow = ["MPL-2.0"], crate = "symphonia-core" },
+    { allow = ["MPL-2.0"], crate = "symphonia-metadata" },
+    { allow = ["MPL-2.0"], crate = "symphonia-utils-xiph" },
+    { allow = ["MPL-2.0"], crate = "symphonia-bundle-flac" },
+    { allow = ["MPL-2.0"], crate = "symphonia-bundle-mp3" },
+    { allow = ["MPL-2.0"], crate = "symphonia-codec-aac" },
+    { allow = ["MPL-2.0"], crate = "symphonia-codec-alac" },
+    { allow = ["MPL-2.0"], crate = "symphonia-codec-pcm" },
+    { allow = ["MPL-2.0"], crate = "symphonia-format-caf" },
+    { allow = ["MPL-2.0"], crate = "symphonia-format-isomp4" },
+]
 # Los crates propios no se publican (publish = false) y no llevan licencia abierta.
 private = { ignore = true }
 
