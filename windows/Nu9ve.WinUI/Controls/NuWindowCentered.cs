@@ -5,7 +5,7 @@ using Windows.Foundation;
 
 namespace Nu9ve.WinUI.Controls;
 
-// nu9ve-theme-v1 §8 «Barra de título» · par del centrado de la navegación en Mac (nüün WindowTopBar, `measuredCenter`).
+// nu9ve-theme-v1 §8 «Barra de título» · par del centrado de la navegación en Mac (centro medido sobre la ventana).
 
 /// <summary>
 /// Holds the bar's navigation centred on the window, not on the space the TitleBar leaves it between the name and the
