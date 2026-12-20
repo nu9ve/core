@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pruebas de las reglas puras del Setup con identidad (windows-app-v1 §9), net10.0: corren en cualquier sistema.
+       Las reglas viven en Nu9ve.WinUI/Setup junto a lo que sí usa Windows (PackageManager, la región de la ventana);
+       aquí se compilan enlazadas sólo las que no tocan ventanas ni el sistema, sobre Nu9ve.Core.Portable. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <TargetPlatformMinVersion></TargetPlatformMinVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Nu9ve.WinUI\Setup\SetupArguments.cs" Link="Setup\SetupArguments.cs" />
+    <Compile Include="..\Nu9ve.WinUI\Setup\PackageIdentity.cs" Link="Setup\PackageIdentity.cs" />
+    <Compile Include="..\Nu9ve.WinUI\Setup\InstallerErrors.cs" Link="Setup\InstallerErrors.cs" />
+    <Compile Include="..\Nu9ve.WinUI\Setup\WindowOutline.cs" Link="Setup\WindowOutline.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nu9ve.Core.Portable\Nu9ve.Core.Portable.csproj" />
+  </ItemGroup>
+</Project>

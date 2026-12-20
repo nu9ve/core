@@ -126,6 +126,15 @@ flowchart TB
 - Tauri (curado) usa NSIS: icono, cabecera, barra lateral, idiomas y plantilla propia. Ver [curado/docs/SUITE-WINDOWS.md](https://github.com/nu9ve/curado/blob/main/docs/SUITE-WINDOWS.md).
 - El tema de un instalador NSIS (paleta y tipografía por defines, alto contraste, la app abierta no se cierra a la fuerza, `/DEMO`) está en [`windows/installer`](../../windows/installer/README.md), con un ejemplo que compila cada macro. Entra en una plantilla de Tauri por su ranura `installerHooks`.
 
+### Piezas comunes del Setup y scripts
+
+Lo que nüün y nove repetían vive en el core desde el 2026-12-20: las piezas del Setup en `Nu9ve.WinUI.Setup` (argumentos con `--demo` y rechazo de lo desconocido, identidad leída del manifiesto, errores en palabras con el nombre de la app como parámetro, `PackageInstaller`, `ShapedWindow`, `QuietConsole` y la vista previa de skins sin guardar) y los scripts en `scripts/windows/` (`package-msix`, `trust-dev-cert`, `make-icons`, `release`, `capture-window`, `ui-invoke`, `qa-skins`). Qué hace cada uno y cómo se llama: [windows/README.md](../../windows/README.md#setup-con-identidad-nu9vewinuisetup).
+
+- **Borde de DWM.** Una ventana recortada con `SetWindowRgn` conserva en Windows 11 un borde de 1 px redondeado en su rectángulo, fuera de la región. `ShapedWindow.Apply` pide `DWMWA_BORDER_COLOR` (34) = `DWMWA_COLOR_NONE` (`0xFFFFFFFE`) y `DWMWA_WINDOW_CORNER_PREFERENCE` (33) = `DWMWCP_DONOTROUND`. Visto en nove; nüün no lo tenía.
+- **Los `.ps1` en UTF-8 con BOM.** Windows PowerShell 5.1 lee un archivo sin BOM con la página de códigos del sistema y rompe los acentos de los mensajes.
+- **Un certificado para la suite.** `CN=nu9ve dev (local)`, exportado como `nu9ve-dev.cer`: se confía una vez por equipo, no una por app.
+- **Pendiente.** Las reglas puras viven en `Nu9ve.WinUI/Setup` y se prueban enlazadas desde `Nu9ve.Setup.Tests`; podrían mudarse a `Nu9ve.Core.Portable/Shell` en un cambio propio. `ThemeService.Preview` (recalcular sin escribir `theme.json`) sigue propuesta: `SetupThemePreview` usa el rodeo de apuntar `Storage` a una carpeta inexistente. Sin probar: la ventana con forma de la base en un Setup, la instalación con un paquete firmado, el paso de UAC, Narrador escuchado y alto contraste; `make-icons.ps1` partiendo del PNG del generador de `brand/`, que hoy sólo corre en macOS.
+
 ## 10. Aprendizajes con evidencia
 
 | Problema observado | Causa | Regla |

@@ -50,6 +50,45 @@ ThemeService.Current.Install(Resources, ThemePreferences.For("#RRGGBB", ThemeSki
 
 Los presets, cuál skin es el original y cuál el contraste, y el texto de cada skin en Apariencia también son de la app. Si el original no está en el catálogo, la app arma sus superficies con `ThemeSurfaces` y le da a `Install` cómo calcular sus roles: las reglas de contraste son las mismas.
 
+## Setup con identidad (`Nu9ve.WinUI.Setup`)
+
+Lo que repite cada Setup propio junto al MSIX ([windows-app-v1 §9](../contracts/windows-app-v1.md#instalador-con-identidad)), en `Nu9ve.WinUI/Setup/`. La app pone su forma, sus textos y su tema; el ejecutable del Setup referencia `Nu9ve.WinUI` como la app, así que `sync-core.sh` no cambia.
+
+| Pieza | Qué hace | Puro |
+| --- | --- | --- |
+| `SetupArguments` | Sobre `InstallerArguments`: `--demo` (no toma el paquete de la carpeta), rechazo de palabras desconocidas y de opciones sin valor, skin desconocido, `Usage(exe, paquete, skins)` y `PackageBeside(carpeta, "app-*.msix")` (la carpeta del Setup o la de arriba) | Sí |
+| `PackageIdentity` | La identidad leída de `AppxManifest.xml` dentro del `.msix`, `Refusal` (ilegible o de otra app), `Upgrade`/`VersionLine` contra la instalada (Windows rechaza la misma o una más vieja) y `Size` | Sí |
+| `InstallerTexts` + `InstallerVoice` | Los HRESULT del despliegue en palabras con el nombre de la app, su certificado y sus scripts como parámetros; `Untrusted`, `Installed`, `CertificateBeside` (sólo el `.cer` junto al paquete) y `ExitName` | Sí |
+| `WindowOutline` | La geometría de una silueta en DIPs: a píxeles, `IsSimple` (la región se llena como se dibuja), `Wave` (con envolvente) y `Arc` | Sí |
+| `PackageInstaller` | `AddPackageByUriAsync` con porcentaje real y Cancelar, `InstalledVersion`, `OpenAsync` (por la lista de apps) y `TrustAsync` (UAC sólo para `Import-Certificate` en `LocalMachine\TrustedPeople`) | No |
+| `ShapedWindow` | `Borderless` (sin marco ni título, tamaño fijo) y `Apply`: tamaño y centro en el área de trabajo, `SetWindowRgn` con la silueta, **`DWMWA_BORDER_COLOR` = `DWMWA_COLOR_NONE` y `DWMWA_WINDOW_CORNER_PREFERENCE` = `DONOTROUND`** (sin eso Windows 11 dibuja un borde redondeado de 1 px fuera de la región) y las zonas de arrastre | No |
+| `QuietConsole` | La salida de `--quiet`: los streams heredados o la consola de quien lo lanzó (`AttachConsole(-1)`), sin escribir archivos | No |
+| `SetupThemePreview` | Lee el `theme.json` de la app y muestra un skin sin guardarlo: reinstala el tema con `Storage` apuntando a una carpeta que no existe. Es un rodeo hasta que `ThemeService` tenga un `Preview` que no escriba | No |
+
+```csharp
+var (arguments, problem) = SetupArguments.Resolve(args, SetupArguments.Usage("AppSetup.exe", "app.msix", skins),
+    () => SetupArguments.PackageBeside(AppContext.BaseDirectory, "app-*.msix"), File.Exists, skins);
+var voice = new InstallerVoice("App", DataFolder: @"%LOCALAPPDATA%\App");
+var result = await PackageInstaller.InstallAsync(arguments.Package!, voice, progress, cancel.Token);
+ShapedWindow.Apply(window, width, height, scale, outline, [(0, 0, width - 160, 64)]);
+```
+
+Las reglas puras se prueban en `Nu9ve.Setup.Tests` (`net10.0`, compila esos cuatro archivos enlazados), en cualquier sistema: `dotnet test windows\Nu9ve.Setup.Tests`. Sin probar todavía en una app: la ventana con forma de la base y la instalación real con un paquete firmado y el paso de UAC.
+
+## Scripts de Windows (`scripts/windows/`)
+
+Lo que cada app copiaba de otra, sin el nombre de ninguna. Una app los fija con `scripts/windows` en `vendor/nu9ve-core.paths` y los llama desde sus propios scripts, que sólo pasan sus rutas. Los `.ps1` van en UTF-8 con BOM: Windows PowerShell 5.1 lee un archivo sin BOM con la página de códigos del sistema y rompe los acentos.
+
+| Script | Para qué |
+| --- | --- |
+| `package-msix.ps1` | El MSIX por usuario: versión `x.y.z` de `-VersionFile` o `-Version` más una revisión que sólo sube, `dotnet publish`, lo que va al lado (`-Include origen=destino`, como un motor), logos (`-Assets`) e íconos por variante (`-Icons`), manifiesto con `{{VERSION}}` y `{{PUBLISHER}}`, `makeappx`; `-Sign` con `CN=nu9ve dev (local)` y `-SetupProject` para publicar y firmar el Setup |
+| `trust-dev-cert.ps1` | Confía `CN=nu9ve dev (local)` en `LocalMachine\TrustedPeople`, como administrador; `-Remove` lo quita. Uno para toda la suite |
+| `make-icons.ps1` | `app.ico` de varias resoluciones y los logos del MSIX desde el `icon-1024.png` del generador de `brand/` ([nu9ve-icon-v1 §6](../contracts/nu9ve-icon-v1.md#6-cómo-se-aplica)); `-KeepIco` usa el `app.ico` del generador |
+| `release.ps1` | La carpeta y el `.zip` que se descargan: Setup, `.msix`, `.cer`, `LEEME.txt` y `SHA256SUMS.txt` |
+| `capture-window.ps1` | Captura una ventana con `PrintWindow` (sirve con WinUI y tapada); `-Title` elige una ventana propia |
+| `ui-invoke.ps1` | Lista o invoca por UI Automation, el árbol de Narrador |
+| `qa-skins.ps1` | Cada skin por pantalla con una raíz de QA temporal (`-QaVariable`), `--skin` y `--page` de la app |
+
 ## Compilar y probar
 
 ```powershell
