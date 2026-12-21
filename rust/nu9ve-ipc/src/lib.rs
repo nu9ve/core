@@ -1,5 +1,5 @@
 //! Engine registry (nu9ve-registry-v1) and a local client for engines that serve
-//! nu9ve-engine-v1 frames on a socket.
+//! nu9ve-engine-v1 frames on a socket or, on Windows, a named pipe; `pipe` also serves them.
 //!
 //! An engine announces itself with [`Registration::register`]; a client lists the
 //! folder with [`scan`] and talks to a live engine with [`request`]. [`child`] launches an
@@ -8,6 +8,8 @@
 pub mod child;
 mod client;
 pub mod installed;
+#[cfg(windows)]
+pub mod pipe;
 mod process;
 mod registry;
 mod time;

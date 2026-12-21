@@ -95,6 +95,10 @@ flowchart TB
 | Pruebas | Contra el motor real en raíces temporales | Transporte con flujos en memoria; contrato real pendiente hasta portar volúmenes |
 
 - La app de Windows **presenta y pide**; no recalcula planes, copias ni limpieza.
+- **Piezas de Rust para un motor en Windows** (desde el 2026-12-20, escritas en el PC; las pruebas de Windows todavía no se han corrido):
+  - `nu9ve_ipc::pipe` sirve y llama a un named pipe con las reglas de [motor §9](../../contracts/nu9ve-engine-v1.md#9-seguridad-sólo-local-sólo-el-usuario), tomadas de `pipe.rs` de nove: un nombre nuevo en cada arranque, `FILE_FLAG_FIRST_PIPE_INSTANCE`, una DACL sólo del usuario, `PIPE_REJECT_REMOTE_CLIENTS`, el usuario del cliente comprobado y siempre una instancia escuchando. El motor pasa un `handler` de bytes a bytes; su cola y el `engine_busy` siguen siendo suyos. Cómo se usa: [rust/README.md](../../rust/README.md#registro-y-nu9ve-mcp).
+  - `nu9ve_midi::winmm::WinMidi` es el `MidiSystem` de Windows, por WinMM, con la misma API que `CoreMidi` ([nu9ve-midi](../../rust/nu9ve-midi/README.md#abrir-el-aparato)).
+  - Las dos usan `windows-sys` 0.61.2, ya fijado por `nu9ve-fs`, `nu9ve-json` y `nu9ve-volumes`: no hay licencias nuevas.
 - Una maqueta (`FixtureEngine`) tiene la forma del motor real (copiada de `_snapshot`, `source_cards`/`card_hint` y `recipe`), usa nombres `-DEMO` y lo dice en pantalla. Nunca toca un disco.
 
 ## 8. Datos, QA y diagnóstico
@@ -171,4 +175,6 @@ Lo que nüün y nove repetían vive en el core desde el 2026-12-20: las piezas d
 
 - nüün: motor en Windows (adaptador de volúmenes, runtime de Python empaquetado), contrato contra `media/service.py` real, firma e instalación del MSIX, Setup con un paquete real, recordar el marco por modo, tema de `TextBox`/`ComboBox` en skins de época, fuentes OFL, sonidos de tema, capa de badges con Ctrl/Shift, inglés.
 - Alto contraste, escala 125/150/200 % y Narrador escuchado: **no** revisados a mano en nüün.
+- `nu9ve-ipc` y `nu9ve-midi` en Windows: **pruebas y clippy pasan en el PC** (2026-12-20; el named pipe con 7 pruebas sobre pipes reales). Falta probar WinMM con un aparato real (SysEx largo, luces, enchufar y desenchufar). La vida de un registro en Windows (`GetProcessTimes` y un usuario por SID) sigue sin hacer, así que ningún registro está vivo ahí. En la Mac hay que pasar clippy y las pruebas de los dos crates para confirmar que la parte de Unix no cambió (`client.rs` sólo sumó la rama de Windows).
+- **El workspace de Rust en Windows** (2026-12-20): `cargo clippy --workspace --all-targets -- -D warnings` pasa. `cargo test --workspace` deja 12 fallos en crates que nunca se habían probado aquí, todos por supuestos de Unix: `nu9ve-bench` (muestrear procesos, 6), `nu9ve-items` y `nu9ve-bench` (renombrar con el archivo abierto: `Access is denied`), `nu9ve-link` (el reloj de Windows tiene 100 ns), `nu9ve-mcp` (el plist de launchd y rutas con `\`), `nu9ve-recording` y `nu9ve-surface` (inicio del proceso). Se arreglan crate a crate, con la parte de Unix igual.
 - Motor de nüün en Windows: ver [¿Pasar el motor a Rust?](https://github.com/nu9ve/n-creator-utils/blob/master/docs/platforms/rust-engine.md) para la opción de un motor común; MCP de cada app: [nu9ve-mcp-v1](../../contracts/nu9ve-mcp-v1.md).
