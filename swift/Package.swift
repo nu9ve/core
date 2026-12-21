@@ -53,6 +53,7 @@ let package = Package(
         .library(name: "Nu9veAccount", targets: ["Nu9veAccount"]),
         .library(name: "Nu9veAccountTesting", targets: ["Nu9veAccountTesting"]),
         .library(name: "Nu9veSound", targets: ["Nu9veSound"]),
+        .library(name: "Nu9veSoundUI", targets: ["Nu9veSoundUI"]),
         .library(name: "Nu9veRegistry", targets: ["Nu9veRegistry"]),
         .library(name: "Nu9veProfiles", targets: ["Nu9veProfiles"]),
         .library(name: "Nu9veProfilesUI", targets: ["Nu9veProfilesUI"]),
@@ -133,6 +134,13 @@ let package = Package(
         // The interface sounds of nu9ve-sound-v1: the web's engine v2 synthesized here (no audio files), its player,
         // and the settings, mix and silence rules every app shares.
         .target(name: "Nu9veSound", swiftSettings: strictSettings),
+        // An app's interface sounds, attached (macOS): the settings in the Appearance record, the moment, the recording
+        // signal, the app's playback, the first-sound line and the settings rows. Nu9veSound stays free of all of it.
+        .target(
+            name: "Nu9veSoundUI",
+            dependencies: ["Nu9veSound", "Nu9veRecording", "Nu9veTheme", "Nu9veJSON", "Nu9vePeriod", "NuMacShell"],
+            swiftSettings: strictSettings
+        ),
         // nu9ve-registry-v1 §10: installed apps and the fixed command line of their engine. Foundation, Darwin, Security.
         .target(name: "Nu9veRegistry", dependencies: ["Nu9veEngine"], swiftSettings: strictSettings),
         // nu9ve-profile-v1, the native version of the crate nu9ve-profiles: the same rules, examples and lock.
@@ -220,6 +228,11 @@ let package = Package(
         ),
         .testTarget(name: "Nu9veLightsTests", dependencies: ["Nu9veLights", "Nu9veLightsTesting"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9veSoundTests", dependencies: ["Nu9veSound", "Nu9veTheme"], swiftSettings: strictSettings),
+        .testTarget(
+            name: "Nu9veSoundUITests",
+            dependencies: ["Nu9veSoundUI", "Nu9veSound", "Nu9veRecording", "Nu9veTheme", "Nu9veJSON", "Nu9vePeriod", "NuMacShell"],
+            swiftSettings: strictSettings
+        ),
         .testTarget(name: "Nu9veVisionTests", dependencies: ["Nu9veVision"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9veScoreTests", dependencies: ["Nu9veScore"], exclude: ["Fixtures"], swiftSettings: strictSettings),
         .testTarget(
