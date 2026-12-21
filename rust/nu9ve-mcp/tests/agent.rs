@@ -1,5 +1,7 @@
 //! `nu9ve agent` end to end: two QA agents (two machines) share one exchange folder in a temporary
 //! directory. Nothing touches the person's device, keychain, engines or folders.
+// Los casos que arrancan el agente son de Unix (socket); en Windows sólo compilan los ayudantes.
+#![cfg_attr(not(unix), allow(unused_imports, dead_code))]
 
 #[cfg(unix)]
 mod common;
