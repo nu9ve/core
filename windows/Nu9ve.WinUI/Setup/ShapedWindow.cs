@@ -12,7 +12,7 @@ namespace Nu9ve.WinUI.Setup;
 /// <para>
 /// Windows 11 draws a 1 px rounded border around the window's rectangle, outside the region, unless the window asks
 /// for no border color (<c>DWMWA_BORDER_COLOR</c> = <c>DWMWA_COLOR_NONE</c>) and no rounding
-/// (<c>DWMWA_WINDOW_CORNER_PREFERENCE</c> = <c>DWMWCP_DONOTROUND</c>). <see cref="Apply"/> asks for both.
+/// (<c>DWMWA_WINDOW_CORNER_PREFERENCE</c> = <c>DWMWCP_DONOTROUND</c>). <see cref="Apply"/> and <see cref="Reshape"/> ask for both.
 /// </para>
 /// </summary>
 public static partial class ShapedWindow
@@ -48,10 +48,10 @@ public static partial class ShapedWindow
     }
 
     /// <summary>
-    /// Sizes the window to <paramref name="widthDip"/> × <paramref name="heightDip"/> at <paramref name="scale"/>, centres
-    /// it in the work area of its monitor, cuts it to <paramref name="outline"/> (DIPs) and marks
-    /// <paramref name="caption"/> (DIPs) as the area that drags it. Call again when the scale changes
-    /// (<c>XamlRoot.Changed</c>): a region is in device pixels.
+    /// First placement: sizes the window to <paramref name="widthDip"/> × <paramref name="heightDip"/> at
+    /// <paramref name="scale"/>, centres it in the work area of its monitor, cuts it to <paramref name="outline"/> (DIPs)
+    /// and marks <paramref name="caption"/> (DIPs) as the area that drags it. Call once, when the window loads; when the
+    /// scale changes later, call <see cref="Reshape"/>, which does not move the window back to the centre.
     /// </summary>
     public static void Apply(Window window, double widthDip, double heightDip, double scale, IReadOnlyList<OutlinePoint> outline,
         IReadOnlyList<(double X, double Y, double Width, double Height)> caption)
@@ -59,6 +59,29 @@ public static partial class ShapedWindow
         int w = (int)Math.Round(widthDip * scale), h = (int)Math.Round(heightDip * scale);
         var area = DisplayArea.GetFromWindowId(window.AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         window.AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(area.X + (area.Width - w) / 2, area.Y + Math.Max(0, (area.Height - h) / 2), w, h));
+        Shape(window, scale, outline, caption);
+    }
+
+    /// <summary>
+    /// Redoes size, region and drag area for a new <paramref name="scale"/> (<c>XamlRoot.Changed</c> with another
+    /// <c>RasterizationScale</c>: a region is in device pixels) and keeps the window's centre where the person left it.
+    /// Unlike <see cref="Apply"/> it never re-centres, so a dragged window stays put. <c>XamlRoot.Changed</c> also
+    /// arrives on minimize and restore: calling this then is harmless.
+    /// </summary>
+    public static void Reshape(Window window, double widthDip, double heightDip, double scale, IReadOnlyList<OutlinePoint> outline,
+        IReadOnlyList<(double X, double Y, double Width, double Height)> caption)
+    {
+        int w = (int)Math.Round(widthDip * scale), h = (int)Math.Round(heightDip * scale);
+        var now = window.AppWindow.Position;
+        var size = window.AppWindow.Size;
+        int x = now.X + (size.Width - w) / 2, y = now.Y + (size.Height - h) / 2;
+        window.AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(x, y, w, h));
+        Shape(window, scale, outline, caption);
+    }
+
+    static void Shape(Window window, double scale, IReadOnlyList<OutlinePoint> outline,
+        IReadOnlyList<(double X, double Y, double Width, double Height)> caption)
+    {
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
         var native = WindowOutline.Pixels(outline, scale).Select(p => new Point32 { X = p.X, Y = p.Y }).ToArray();
         var region = CreatePolygonRgn(native, native.Length, Winding);

@@ -112,8 +112,8 @@ flowchart TB
 | `qa-skins.ps1` | Cada skin × página (y compacto) con raíz de QA temporal; par de `--qa-skins` de Mac | nuevo |
 | `capture-window.ps1` | Captura con `PrintWindow` (sirve con WinUI y ventanas tapadas) | nove |
 | `ui-invoke.ps1` | Recorrer e invocar por UI Automation, el árbol de Narrador | nove |
-| `make-icons.ps1` | `.ico` y logos del MSIX desde vectores, mismo dibujo que `media_icon.swift` | nove (escritor de .ico) |
-| `package-msix.ps1` | `-NoSign` empaqueta y valida el manifiesto | nove |
+| `make-icons.ps1` | `-App <clave>`: corre el generador de `brand/` en el PC (`py -3 -I`) y deja `app.ico` por variante y los logos del MSIX; `-Source <png>`: lo mismo desde otro PNG, con System.Drawing | nove (escritor de .ico) |
+| `package-msix.ps1` | `-NoSign` empaqueta en `dist\windows\unsigned\` y valida el manifiesto; `-Identity` sube la revisión sobre la instalada; comprueba los `Assets\…` del manifiesto antes de `makeappx` | nove |
 
 ## 9. Paquete e instalador con identidad
 
@@ -134,10 +134,13 @@ flowchart TB
 
 Lo que nüün y nove repetían vive en el core desde el 2026-12-20: las piezas del Setup en `Nu9ve.WinUI.Setup` (argumentos con `--demo` y rechazo de lo desconocido, identidad leída del manifiesto, errores en palabras con el nombre de la app como parámetro, `PackageInstaller`, `ShapedWindow`, `QuietConsole` y la vista previa de skins sin guardar) y los scripts en `scripts/windows/` (`package-msix`, `trust-dev-cert`, `make-icons`, `release`, `capture-window`, `ui-invoke`, `qa-skins`). Qué hace cada uno y cómo se llama: [windows/README.md](../../windows/README.md#setup-con-identidad-nu9vewinuisetup).
 
-- **Borde de DWM.** Una ventana recortada con `SetWindowRgn` conserva en Windows 11 un borde de 1 px redondeado en su rectángulo, fuera de la región. `ShapedWindow.Apply` pide `DWMWA_BORDER_COLOR` (34) = `DWMWA_COLOR_NONE` (`0xFFFFFFFE`) y `DWMWA_WINDOW_CORNER_PREFERENCE` (33) = `DWMWCP_DONOTROUND`. Visto en nove; nüün no lo tenía.
+- **Centrar una vez.** `ShapedWindow.Apply` centra la ventana y se llama al cargar; al cambiar de escala (`XamlRoot.Changed`, que también llega al minimizar y restaurar) se llama `ShapedWindow.Reshape`, que rehace tamaño y región sin moverla de donde la dejó la persona.
+- **Borde de DWM.** Una ventana recortada con `SetWindowRgn` conserva en Windows 11 un borde de 1 px redondeado en su rectángulo, fuera de la región. `ShapedWindow.Apply` y `Reshape` piden `DWMWA_BORDER_COLOR` (34) = `DWMWA_COLOR_NONE` (`0xFFFFFFFE`) y `DWMWA_WINDOW_CORNER_PREFERENCE` (33) = `DWMWCP_DONOTROUND`. Visto en nove; nüün no lo tenía.
 - **Los `.ps1` en UTF-8 con BOM.** Windows PowerShell 5.1 lee un archivo sin BOM con la página de códigos del sistema y rompe los acentos de los mensajes.
 - **Un certificado para la suite.** `CN=nu9ve dev (local)`, exportado como `nu9ve-dev.cer`: se confía una vez por equipo, no una por app.
-- **Pendiente.** Las reglas puras viven en `Nu9ve.WinUI/Setup` y se prueban enlazadas desde `Nu9ve.Setup.Tests`; podrían mudarse a `Nu9ve.Core.Portable/Shell` en un cambio propio. `ThemeService.Preview` (recalcular sin escribir `theme.json`) sigue propuesta: `SetupThemePreview` usa el rodeo de apuntar `Storage` a una carpeta inexistente. Sin probar: la ventana con forma de la base en un Setup, la instalación con un paquete firmado, el paso de UAC, Narrador escuchado y alto contraste; `make-icons.ps1` partiendo del PNG del generador de `brand/`, que hoy sólo corre en macOS.
+- **Sin firmar, aparte.** `package-msix.ps1 -NoSign` deja el paquete en `<Dist>\unsigned\`: el Setup (`SetupArguments.PackageBeside`) y `release.ps1` toman el `.msix` más nuevo de `<Dist>` y nunca deben tomar uno sin firma.
+- **Íconos en el PC.** `brand/scripts/make-icons.py` corre en Windows con Pillow, fontTools y `resvg-py` ([nu9ve-icon-v1 §8](../../contracts/nu9ve-icon-v1.md#8-regenerar)); el paso de empaquetado de la app lo llama con `make-icons.ps1 -App <clave>` y pasa `<salida>\<clave>\bender\msix` a `-Assets` y `<salida>\<clave>` a `-Icons`. Las fuentes se bajan a `%LOCALAPPDATA%\nu9ve\brand-fonts`.
+- **Pendiente.** Las reglas puras viven en `Nu9ve.WinUI/Setup` y se prueban enlazadas desde `Nu9ve.Setup.Tests`; podrían mudarse a `Nu9ve.Core.Portable/Shell` en un cambio propio. `ThemeService.Preview` (recalcular sin escribir `theme.json`) sigue propuesta: `SetupThemePreview` usa el rodeo de apuntar `Storage` a una carpeta inexistente. Sin probar: la ventana con forma de la base en un Setup, `Reshape` al pasar a otro monitor, la instalación con un paquete firmado, el paso de UAC, Narrador escuchado y alto contraste; el generador de `brand/` en Windows con `resvg-py` (escrito, sin correr todavía).
 
 ## 10. Aprendizajes con evidencia
 

@@ -1,22 +1,50 @@
-﻿# Arma los íconos de Windows de una app (nu9ve-icon-v1 §4 y §6) desde un PNG cuadrado grande, el icon-1024.png que
-# genera brand/scripts/make-icons.py: un app.ico de varias resoluciones (entradas PNG, formato de Vista en adelante)
-# y los logos del MSIX (Square44x44, Square150x150, Wide310x150, StoreLogo y SplashScreen, a escala 100 y 200).
+﻿# Los íconos de Windows de una app (nu9ve-icon-v1 §4 y §6), de dos maneras:
+#
+#   -App <clave> -Out <carpeta>: corre el generador de la suite (brand/scripts/make-icons.py, junto a este script en el
+#     core o en su copia fijada) con `py -3 -I`. Deja en <carpeta>\<clave>\<variante>\ icon-1024.png, app.ico y lo
+#     demás de §4 que no es de la Mac, y los logos del MSIX en <carpeta>\<clave>\bender\msix\. Necesita Python 3 con
+#     Pillow, fontTools y resvg-py (`py -3 -m pip install Pillow fontTools resvg-py`); las fuentes se bajan la primera
+#     vez a %LOCALAPPDATA%\nu9ve\brand-fonts. Es lo que usa el paso de empaquetado.
+#   -Source <png> -Out <carpeta>: desde un PNG cuadrado grande (otro arte, o la salida copiada de una Mac), con
+#     System.Drawing: un app.ico de varias resoluciones (entradas PNG) y los mismos logos del MSIX, en <carpeta>.
+#     Si en la carpeta del PNG ya hay un app.ico del generador, -KeepIco lo usa tal cual en vez de rehacerlo.
+#
 # Determinista y sin arte binario guardado: lo generado va a una carpeta fuera de git.
 #
-# El generador de la suite corre en macOS (rsvg-convert, magick, iconutil). En el PC se copia su salida
-# (build/icons/<app>/<variante>/icon-1024.png y app.ico) o se pasa otro PNG con -Source. Si en la carpeta del PNG
-# ya hay un app.ico del generador, se usa tal cual (-KeepIco) en vez de rehacerlo.
-#
 # Uso:
+#   powershell -NoProfile -File scripts\windows\make-icons.ps1 -App app -Out build\icons
 #   powershell -NoProfile -File scripts\windows\make-icons.ps1 -Source build\icons\app\bender\icon-1024.png -Out build\icons\app\windows
 #   ... -Background '#0B0F12'   (fondo de la loseta ancha y la pantalla de inicio; transparente por omisión)
+[CmdletBinding(DefaultParameterSetName = 'Source')]
 param(
-    [Parameter(Mandatory = $true)][string]$Source,
+    [Parameter(Mandatory = $true, ParameterSetName = 'App')][string]$App,
+    [Parameter(Mandatory = $true, ParameterSetName = 'Source')][string]$Source,
     [Parameter(Mandatory = $true)][string]$Out,
     [string]$Background = '',
-    [switch]$KeepIco
+    [Parameter(ParameterSetName = 'Source')][switch]$KeepIco
 )
 $ErrorActionPreference = 'Stop'
+
+if ($PSCmdlet.ParameterSetName -eq 'App') {
+    $generator = Join-Path $PSScriptRoot '..\..\brand\scripts\make-icons.py'
+    if (-not (Test-Path $generator)) { throw "No encuentro el generador en $generator (¿falta brand/scripts en la copia fijada?)." }
+    # py -3 es el lanzador de Python en Windows; sin él, el python del PATH. -I: sin el directorio actual ni
+    # variables PYTHON* en sys.path, como pide nu9ve-icon-v1 §4.
+    $python = @(if (Get-Command py -ErrorAction SilentlyContinue) { 'py', '-3' }
+        elseif (Get-Command python -ErrorAction SilentlyContinue) { 'python' }
+        else { throw 'No hay Python 3 (ni py ni python en el PATH). Instálalo y añade Pillow, fontTools y resvg-py con pip.' })
+    # Ruta absoluta: el generador no sabe de la ubicación de PowerShell.
+    $Out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out)
+    $arguments = @($python | Select-Object -Skip 1) + @('-I', (Resolve-Path $generator).Path, $App, '--out', $Out)
+    if ($Background -ne '') { $arguments += @('--tile-background', $Background) }
+    & $python[0] @arguments
+    if ($LASTEXITCODE -ne 0) { throw "make-icons.py falló con $App (código $LASTEXITCODE)." }
+    $msix = Join-Path $Out "$App\bender\msix"
+    if (-not (Test-Path (Join-Path $msix 'Square44x44Logo.png'))) { throw "make-icons.py no dejó los logos del MSIX en $msix." }
+    Write-Output "Íconos de $App en $(Join-Path $Out $App); logos del MSIX en $msix"
+    return
+}
+
 Add-Type -AssemblyName System.Drawing
 if (-not (Test-Path $Source)) { throw "No existe $Source. Genera los íconos de la suite (brand/scripts/make-icons.py) o pasa otro PNG." }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null

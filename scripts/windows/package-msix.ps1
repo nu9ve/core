@@ -4,13 +4,18 @@
 # Qué hace, en orden:
 #   1. Versión: <Version de -VersionFile (x.y.z)>.<revisión>, o -Version x.y.z. La revisión sólo sube: la última queda
 #      en <Dist>\last-revision.txt y un -Revision menor o igual se rechaza (Windows no instala encima la misma versión
-#      ni una menor).
+#      ni una menor). Con -Identity (el Name de <Identity> del manifiesto) mira además la versión instalada de ese
+#      paquete (Get-AppxPackage, sólo lectura): si es la misma base con una revisión que el contador no conoce (dist se
+#      borró, o se empaquetó en otra carpeta), sigue desde ella; si es una base más nueva, avisa.
 #   2. dotnet publish de -Project (Release, win-x64, autocontenido como lo declara la app) en <Dist>\stage.
 #   3. Lo que va junto al ejecutable: -Include «origen=destino» (el motor, una DLL), -Assets (logos del MSIX que deja
 #      make-icons.ps1) en Assets\ y -Icons (<variante>\app.ico de nu9ve-icon-v1 §6) en Assets\icons\<variante>\. Lo que
 #      falta se avisa; el paquete sale igual.
-#   4. Manifiesto: -Manifest con {{VERSION}} y {{PUBLISHER}} llenos; <Executable>.pri pasa a resources.pri.
-#   5. makeappx. Con -Sign firma con el certificado de desarrollo de la suite (`CN=nu9ve dev (local)`): lo crea en
+#   4. Manifiesto: -Manifest con {{VERSION}} y {{PUBLISHER}} llenos; <Executable>.pri pasa a resources.pri. Cada
+#      Assets\… que nombra el manifiesto debe estar en stage (tal cual o con calificador, .scale-200, .targetsize-24…):
+#      si falta alguno se detiene y dice cuáles, antes de que makeappx lo rechace con un error opaco.
+#   5. makeappx: <Dist>\<Name>-<versión>-x64.msix con -Sign, <Dist>\unsigned\… con -NoSign, para que nada que tome
+#      el paquete más nuevo de <Dist> (el Setup, release.ps1) tome uno sin firmar. Con -Sign firma con el certificado de desarrollo de la suite (`CN=nu9ve dev (local)`): lo crea en
 #      CurrentUser\My si no existe y exporta su parte pública a <Dist>\nu9ve-dev.cer.
 #   6. Con -SetupProject publica el Setup en <Dist>\setup.
 # Confiar en el certificado es otro paso, como administrador y una sola vez por equipo: trust-dev-cert.ps1.
@@ -18,8 +23,8 @@
 # Uso (desde la raíz de la app, normalmente a través de su propio script):
 #   powershell -NoProfile -File <core>\scripts\windows\package-msix.ps1 -Name app -Executable App `
 #     -Project apps\windows\App\App.csproj -Manifest apps\windows\Package\AppxManifest.template.xml `
-#     -VersionFile apps\windows\Directory.Build.props (-NoSign | -Sign) [-Revision N] [-SkipBuild] `
-#     [-Include 'engine\target\release\x.dll=x.dll'] [-Assets build\icons\app\windows] [-Icons build\icons\app] `
+#     -VersionFile apps\windows\Directory.Build.props (-NoSign | -Sign) [-Identity org.app] [-Revision N] [-SkipBuild] `
+#     [-Include 'engine\target\release\x.dll=x.dll'] [-Assets build\icons\app\bender\msix] [-Icons build\icons\app] `
 #     [-SetupProject apps\windows\App.Setup\App.Setup.csproj] [-Publish '-p:Algo=1']
 param(
     [Parameter(Mandatory = $true)][string]$Name,
@@ -29,6 +34,7 @@ param(
     [string]$VersionFile = '',
     [string]$Version = '',
     [int]$Revision = 0,
+    [string]$Identity = '',
     [switch]$SkipBuild,
     [switch]$NoSign,
     [switch]$Sign,
@@ -63,8 +69,35 @@ if ($Version -eq '') {
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "La versión base («$Version») debe tener tres números (x.y.z)." }
 $counter = Join-Path $Dist 'last-revision.txt'
 $last = if (Test-Path $counter) { [int](Get-Content $counter | Select-Object -First 1) } else { 0 }
+
+# The installed package of this identity, read only: a revision the counter does not know raises the floor.
+function Get-InstalledFloor([string]$Base, [int]$Last) {
+    if ($Identity -eq '') { return $Last }
+    try {
+        $installed = @(Get-AppxPackage -Name $Identity) | Sort-Object { [version]$_.Version } -Descending | Select-Object -First 1
+    } catch {
+        Write-Warning "No pude leer los paquetes instalados ($($_.Exception.Message)): la revisión sale del contador ($Last)."
+        return $Last
+    }
+    if (-not $installed) { return $Last }
+    $have = [version]$installed.Version
+    $haveBase = New-Object Version $have.Major, $have.Minor, $have.Build
+    $want = [version]$Base
+    if ($haveBase -gt $want) {
+        Write-Warning "Está instalada la $($installed.Version) de $Identity, más nueva que $Base. Windows no instala una versión menor encima: desinstálala antes de instalar este paquete."
+        return $Last
+    }
+    if ($haveBase -eq $want -and $have.Revision -gt $Last) {
+        # Write-Host: what a function writes to the output is part of what it returns.
+        Write-Host "Instalada la $($installed.Version) y el contador decía ${Last}: la revisión sigue en $($have.Revision + 1)."
+        return $have.Revision
+    }
+    return $Last
+}
+
+$last = Get-InstalledFloor $Version $last
 if ($Revision -le 0) { $Revision = $last + 1 }
-elseif ($Revision -le $last) { throw "La revisión $Revision no sube: la última fue $last. Windows no instala encima la misma versión ni una menor." }
+elseif ($Revision -le $last) { throw "La revisión $Revision no sube: la última fue $last (contador o paquete instalado). Windows no instala encima la misma versión ni una menor." }
 if ($Revision -gt 65535) { throw "La revisión $Revision pasa de 65535, el máximo de una parte de la versión del paquete." }
 $full = "$Version.$Revision"
 Write-Output "$Name $full"
@@ -117,8 +150,30 @@ $pri = Join-Path $stage "$Executable.pri"
 if (Test-Path $pri) { Copy-Item $pri (Join-Path $stage 'resources.pri') -Force }
 else { throw "No hay $Executable.pri en ${stage}: el publish de WinUI lo genera; sin él la ventana no encuentra sus recursos." }
 
+# Every Assets\… the manifest names, present in stage: as is, or with a resource qualifier (Name.scale-200.png,
+# Name.targetsize-24_altform-unplated.png) that Windows resolves from the plain name.
+# Attributes (Square44x44Logo="Assets\…") and elements (<Logo>Assets\…</Logo>) alike.
+$named = [regex]::Matches($text, '[">](Assets\\[^"<]+)["<]') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
+$missing = @(foreach ($asset in $named) {
+    $path = Join-Path $stage $asset
+    if (Test-Path -LiteralPath $path) { continue }
+    $folder = Split-Path -Parent $path
+    $stem = [System.IO.Path]::GetFileNameWithoutExtension($path)
+    $extension = [System.IO.Path]::GetExtension($path)
+    $qualified = (Test-Path $folder) -and @(Get-ChildItem -LiteralPath $folder -File |
+        Where-Object { $_.Name.StartsWith("$stem.") -and $_.Extension -eq $extension }).Count -gt 0
+    if (-not $qualified) { $asset }
+})
+if ($missing.Count -gt 0) {
+    throw ("El manifiesto pide archivos que no están en el paquete: $($missing -join ', '). " +
+        'Los logos salen de make-icons.ps1 -App (o -Source) y se pasan con -Assets; sin ellos makeappx rechaza el paquete.')
+}
+
 # 5. Pack (and sign).
-$msix = Join-Path $Dist "$Name-$full-x64.msix"
+# Unsigned packages go to their own folder: nothing that takes the newest package of <Dist> may take one of them.
+$out = if ($Sign) { $Dist } else { Join-Path $Dist 'unsigned' }
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+$msix = Join-Path $out "$Name-$full-x64.msix"
 & (Join-Path $kit 'makeappx.exe') pack /o /d $stage /p $msix /nv | Select-Object -Last 2
 if ($LASTEXITCODE -ne 0) { throw 'makeappx falló' }
 Set-Content -Path $counter -Value $Revision
@@ -151,4 +206,4 @@ if ($SetupProject -ne '') {
     }
 }
 if ($Sign) { Write-Output 'Si Windows aún no confía en el certificado (una vez por equipo, como administrador): trust-dev-cert.ps1' }
-else { Write-Output 'Sin firma: sirve para validar el manifiesto. Para instalar, vuelve a empaquetar con -Sign.' }
+else { Write-Output "Sin firma, en ${out}: sirve para validar el manifiesto. Para instalar, vuelve a empaquetar con -Sign." }
