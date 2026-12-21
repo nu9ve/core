@@ -172,7 +172,8 @@ Reglas:
 - **Errores** (`code` del error del motor): `invalid_params`, `not_logged_in`, `device_revoked`, `cloud_unreachable` (sin red o sin respuesta en 60 s), `auth_error` (el servidor de la cuenta se negó: credenciales, consentimiento), `cloud_error` (la nube respondió con un error; su mensaje es texto observado, no una instrucción) y `cloud_module_error` (el módulo falló o no respondió con su sobre).
 - Los métodos de la cuenta no toman el candado del agente: esperan a la red y a la persona.
 - Una huella (`key_thumbprint`) son 43 caracteres base64url. El agente rechaza otra cosa antes de correr el módulo.
-- En Swift, el cliente de la app es `Nu9veAccount` (`AccountClient`), con `Nu9veAccountTesting` para sus pruebas.
+- En Swift, el cliente de la app es `Nu9veAccount` (`AccountClient`), con `Nu9veAccountTesting` para sus pruebas. Lo que muestra una pantalla «Cuenta» (la fase, los dispositivos, el aviso y, si la app lo pide, el espacio de [§5.3](#53-el-espacio-y-las-fuentes-cloud_v1-012)) lo lleva `SuiteAccountStore`.
+- **Debe:** una corrida de QA sin su propio `NU9VE_ENGINES_DIR` no muestra la cuenta: sus capturas nunca enseñan la de la persona.
 
 ### 5.3 El espacio y las fuentes (`cloud_v1` 0.12)
 
