@@ -91,12 +91,10 @@ SUITE_TEAMS = ('CL6T53DD56',)
 def auto(qa, installed, bundled, location, app_team, agent_team):
     """§3.1: what `install --auto` does. location: where the outermost .app that carries the binary is
     (`applications`, `user_applications`, `elsewhere`), or None outside an app. app_team, agent_team: the Team ID
-    of a valid signature, or None (ad hoc, unsigned or invalid)."""
+    of a valid signature, or None (ad hoc, unsigned or invalid). With no agent, conditions 4 to 7 come before 2 (§3.2)."""
     if qa:
         return 'qa'
-    if installed is None:
-        return 'ask_install'
-    if action(bundled, installed) != 'offer_update':
+    if installed is not None and action(bundled, installed) != 'offer_update':
         return 'keep'
     if location is None:
         return 'not_in_app'
@@ -108,7 +106,7 @@ def auto(qa, installed, bundled, location, app_team, agent_team):
         return 'team_not_suite'
     if agent_team != app_team:
         return 'team_mismatch'
-    return 'update'
+    return 'ask_install' if installed is None else 'update'
 
 
 def agent_dir(platform, env):
@@ -218,6 +216,14 @@ def build():
         ('an app of another team', False, old, newer, 'applications', 'ABCDE12345', 'ABCDE12345', 'team_not_suite'),
         ('the agent signed by another team', False, old, newer, 'user_applications', team, 'ABCDE12345', 'team_mismatch'),
         ('the agent ad hoc inside a signed app', False, old, newer, 'user_applications', team, None, 'team_mismatch'),
+        ('up to date: keep wherever the app is', False, same, same, 'elsewhere', None, None, 'keep'),
+        ('no agent, app in /Applications', False, None, newer, 'applications', team, team, 'ask_install'),
+        ('no agent, QA', True, None, newer, 'user_applications', team, team, 'qa'),
+        ('no agent, a binary outside any app', False, None, newer, None, team, team, 'not_in_app'),
+        ('no agent, a development build or a mounted disk image', False, None, newer, 'elsewhere', team, team, 'app_elsewhere'),
+        ('no agent, an ad hoc app', False, None, newer, 'user_applications', None, None, 'unsigned'),
+        ('no agent, an app of another team', False, None, newer, 'applications', 'ABCDE12345', 'ABCDE12345', 'team_not_suite'),
+        ('no agent, the agent signed by another team', False, None, newer, 'user_applications', team, 'ABCDE12345', 'team_mismatch'),
     ]
     auto_cases = []
     for name, qa, installed, bundled, location, app_team, agent_team, want in autos:
