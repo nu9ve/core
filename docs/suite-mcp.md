@@ -113,7 +113,7 @@ No queda ninguna. Las herramientas salen del motor (`mcp_tools`, §4), de lo `pe
 
 | Pieza | Qué hace | Falta |
 | --- | --- | --- |
-| `nu9ve-ipc` | Lee, escribe y borra registros (§1 a §6 del contrato), vida con `proc_pidinfo` (macOS) y `/proc` (Linux), cliente de socket con `lstat`, uid del par y un marco por conexión | Windows: `GetProcessTimes`, usuario del proceso y carpeta sin virtualizar; el cliente y el servidor de pipe ya están (`pipe`, 2026-12-20). Hoy en Windows ningún registro está vivo |
+| `nu9ve-ipc` | Lee, escribe y borra registros (§1 a §6 del contrato), vida con `proc_pidinfo` (macOS) y `/proc` (Linux), cliente de socket con `lstat`, uid del par y un marco por conexión | Windows: carpeta sin virtualizar; el cliente y el servidor de pipe ya están (`pipe`, 2026-12-20), y la vida del registro (`GetProcessTimes` y el SID del proceso) está escrita, sin verificar todavía con cargo |
 | `nu9ve-mcp` | Bucle JSON-RPC, `tools/list` con prefijo y niveles, `tools/call` con permiso por app (60 min) y diálogo por acción, `list_changed` cada segundo, `suite_engines`, `suite_data_catalog` (con páginas), `suite_projects`, `engine_info` antes de usar un motor, `_untrusted` limpio, tope de 200 KiB. `catalog` valida y agrega `nu9ve-data-v1` igual que `scripts/data-examples.py` | Diálogo en Windows. Prueba con un cliente real (Claude Code `/mcp`). nove ya se registra y publica `data_catalog` |
 | Binario `nu9ve` | `nu9ve mcp [--allow-actions]`, `nu9ve --version`; es el binario del agente | — |
 

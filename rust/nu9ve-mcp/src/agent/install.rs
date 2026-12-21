@@ -977,7 +977,10 @@ mod tests {
         assert!(text.contains("<string>xyz.nu9ve.agent</string>"));
         assert!(text.contains("<string>/A &amp; B/nu9ve</string>"));
         assert!(text.contains("<string>serve</string>"));
-        assert!(text.contains("<string>/A &amp; B/agent.log</string>"));
+        // The log is joined to the folder as the system joins paths (`\` on Windows).
+        let log = Path::new("/A & B").join("agent.log");
+        let log = log.to_string_lossy().replace('&', "&amp;");
+        assert!(text.contains(&format!("<string>{log}</string>")));
         assert!(text.contains("<key>ProcessType</key>\n\t<string>Interactive</string>"));
     }
 }
