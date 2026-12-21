@@ -22,6 +22,7 @@ Paquete de Swift (`Package.swift`, paquete `nu9ve-swift`), para las apps de Mac.
 | `Nu9veAgentLink` | El enlace de la app con el motor `suite` del agente ([agente §5](../contracts/nu9ve-agent-v1.md)): `AgentLink(engines:)` lee el registro (`engines/suite.json`, con la vida de §4 en cada llamada; `record()` da socket, capacidades y versión), `serves(_:)` dice si anuncia una capacidad, y `call(_:params:capability:timeout:)` manda un marco por conexión en una cola de fondo, con el socket comprobado (`lstat` y `getpeereid`), y devuelve el `data` de la respuesta o `AgentLinkError` con el código del agente o del enlace. Sobre él se hace el cliente de una capacidad (`Nu9veAccount`); `Nu9veLights` todavía lleva su propia copia | core | Probado por `Nu9veAccount` y con el agente real |
 | `Nu9veAgentLinkTesting` | Sólo para los targets de pruebas: `FakeSuiteAgent`, el agente falso del motor `suite` (socket y registro en `<carpeta>/engines/suite.json`) que contesta con lo que diga `answer` y guarda las peticiones (`received`, `params(of:)`), con `capabilities` y `version` a elegir | core | Probado |
 | `Nu9veAccount` | La cuenta de la suite desde la app ([agente §5.2, `cloud_v1`](../contracts/nu9ve-agent-v1.md#52-la-cuenta-cloud_v1)): `AccountClient` con `isAvailable` (sólo si el agente anuncia `cloud_v1`), `state()` (quién, esta máquina, `revoked` y el login en curso o el último que falló), `login(deviceName:openBrowser:restart:)`, que responde la URL sin esperar a la persona, `waitForLogin(every:)`, que pregunta hasta que vuelve o falla, `cancelLogin()`, `logout()`, `devices()`, `rename(_:thumbprint:)` y `revoke(_:)`. Con el agente 0.12.0 ([§5.3](../contracts/nu9ve-agent-v1.md#53-el-espacio-y-las-fuentes-cloud_v1-012)): `spaceState()`, `createSpace()` y `confirmSpace(token:)`, `recoverSpace(words:)`, `approve(_:words:)` con las seis palabras que mostró la app, `reject(_:)`, `syncState()`, `setSync(enabled:)`, `syncNow()`, `forget(deviceID:app:)` y el aviso `AccountClient.itemsChanged`; `syncState()` trae, con el agente 0.14.0, lo que publicó la última pasada (`published`, `publishError`). Con el agente 0.14.0 ([§5.4](../contracts/nu9ve-agent-v1.md#54-lo-que-publica-esta-máquina-cloud_v1-013)): `publishState()`, `setPublishing(app:enabled:withHistory:)`, `setDocPublishing(_:enabled:)`, `publishDoc(_:json:)` (sale ahora o espera su turno: `waiting`, `dueAt`), `readDocs(_:)` con `documentUntrusted` en bytes, `isDoc(_:)` y `AccountClient.projectsSnapshot`. La app nunca ve un token ni una llave. `AccountError` trae `needsLogin` e `isTransient`; el mensaje de `cloud_error` es texto de la nube, sólo para mostrarlo. Rechaza una huella que no sea de 43 caracteres base64url antes de llamar | core | Probado con `FakeAccount` y, sólo leyendo, con el agente 0.10.0 real y una cuenta real; los métodos 0.12 y 0.13, sólo con `FakeAccount` (`NU9VE_ACCOUNT_LIVE_ENGINES`) |
+| `Nu9veAgentOffer` | Ofrecer el agente al primer uso ([agente §3.2](../contracts/nu9ve-agent-v1.md#32-ofrecerlo-al-primer-uso-versión-menor-del-2026-12-14)) ([abajo](#nu9veagentoffer-ofrecer-el-agente)): `AgentOffer` corre `--auto` con el binario del bundle, decide si toca la hoja, instala con «Activar» y recuerda la respuesta; `agentOfferSheet(_:)` presenta la hoja «Funciones de la suite», `AgentOfferInline` la ofrece donde hace falta y `AgentOfferText` lleva el texto en español e inglés. Sólo macOS | core, 2026-12-21 | Aquí, con un ejecutor falso y capturas en los cinco skins. Su par en WinUI está pendiente |
 | `Nu9veAccountTesting` | Sólo para los targets de pruebas de la pantalla «Cuenta» de una app: `FakeAccount`, un agente con `cloud_v1` y una cuenta en memoria. `cloud_login` deja un login esperando y la prueba lo termina (`finishLogin()`) o lo hace fallar (`failLogin`); `revokeThisMachineElsewhere()`, y `fail(_:code:message:)` para que un método falle. Desde 0.12, un espacio listo con un iPhone esperando (`phoneWords`), `setSpace(here:)`, `addPending`, `addFeed` y `syncNowCalls`. Desde 0.13, lo que publica: `publishing`, `publishedDocs(_:)`, `holdDocTurns(_:)` y `addForeignDoc` | core | Probado |
 | `Nu9veSound` | Los sonidos de interfaz de [`nu9ve-sound-v1`](../contracts/nu9ve-sound-v1.md), macOS (e iOS sin probar). El motor v2 de la web sintetizado aquí, sin archivos de audio: `SoundEngine.render` (26 gestos de `SoundGesture`, 10 temas de `SoundTheme`, `SoundHint` con dirección, paneo y duración, variantes sin fin) con la tabla de niveles nativa, `SoundMetrics` y `SoundPlayer` (mezclador de 24 voces sobre `AVAudioEngine`, toma siguiente ya renderizada, redisparo, voces por gesto, fatiga, limitador, duerme a los 20 s; `Expression.level` lleva el volumen). Encima, lo que comparten las apps: `SoundCue` (las señales del §2 con su gesto, canal y nivel), `SoundTheme.forSkin`, `SoundSettings` (encendido, volumen general, mezcla por `SoundCategory` —`interface`, `alerts`, `notifications` y las que la app sume—, háptica y `SoundRecordingPolicy` mientras se graba: `keepPlaying`, `quietInterface` o `quietAll`, por omisión), `SoundContext`, `SoundDecision` y `InterfaceSounds`, que decide y toca, con el aviso del primer sonido. Prueba `data/sound-examples-v1.json` y una muestra de `data/sound/web-reference-v3.json`, sin abrir el audio ([abajo](#nu9vesound-sonidos-de-interfaz)) | El motor, de `FractosSoundV2` de Fractos (`ios-fractos` `b704bf9`, receta 3), con otros nombres; las reglas, nuevas (2026-12-08) | Aquí. Consumidores: ninguno todavía; nüün y Fractos adoptan en su sesión |
 | `Nu9veRecording` | La [señal de grabación](../contracts/nu9ve-recording-v1.md): el lector (`RecordingSignal`: `problem`, `status`, `derive`, `isNewer`, `sessionTime`, la carpeta de la §1), el productor (`RecordingSignalPublisher`, sólo en cada cambio de estado, con la notificación después del archivo) y un consumidor (`RecordingSignalWatcher`: lee al arrancar y con cada aviso, y comprueba la vida cada 5 s sólo mientras alguien graba). Los mismos casos que el crate `nu9ve-recording` | Stalker (`RecordingSignal.swift`), el 2026-11-27 | Stalker al volver a fijar; nove, nüün y Fractos para callar y retener avisos |
@@ -164,6 +165,43 @@ TextField("Buscar", text: $texto).textFieldStyle(Nu9veTextFieldStyle())
   ```
 
 - **`Nu9veTextFieldStyle()`:** en Windows 9x sobre `surface` (blanco en la época original) con bisel hundido; en los demás sobre `raised` (`surface` en Cristal) con 1 pt de `line`, en el radio del skin.
+
+## `Nu9veAgentOffer`: ofrecer el agente
+
+[Agente §3.2](../contracts/nu9ve-agent-v1.md#32-ofrecerlo-al-primer-uso-versión-menor-del-2026-12-14). La app trae `nu9ve` en su bundle, firmado con su mismo Team ID, y pasa su nombre y lo que habilita en ella. Sólo macOS.
+
+```swift
+// Una vez, fuera de las vistas.
+let offer = AgentOffer(
+    app: "notes", binary: Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/nu9ve"),
+    text: AgentOfferText(appName: "Notas", enables: String(localized: "Ajustes › Cuenta y Otras máquinas.")))
+Task { await offer.start() }
+
+// En la raíz de la ventana principal, dentro del entorno del skin.
+ContentView()
+    .agentOfferSheet(offer)
+    .environment(\.skinControls, SkinControlColors(skin: skin, roles: roles))
+
+// Donde algo necesita el agente: una sección de Ajustes…
+AgentOfferInline(offer: offer)
+// … o una acción.
+guard await offer.requireAgent() else { return }
+```
+
+- **`start()`** corre `nu9ve agent install --by <app> --auto` una vez por arranque: pone al día un agente viejo y, si no hay, muestra la hoja si la persona no ha respondido en esta app. Si falla, calla. `updatedVersion` queda puesto tras una actualización: Ajustes lo dice una vez con `text.updated(to:)` y lo pone en `nil`.
+- **`phase`:** `offered`, `unavailable` (esta copia no puede instalarlo, con el motivo de §3.1), `installing`, `activated`, `failed` y `present`. `present` es que hay agente, no que corra: eso lo dice `nu9ve agent state` (§5).
+- **La respuesta** (`answer`) va en `nu9ve.agentOffer.answer` de las preferencias de la app: `declined` con «Ahora no» o Escape, `accepted` al terminar de instalar. Sin respuesta, la hoja vuelve en el siguiente arranque. La oferta en contexto no la mira.
+- **`requireAgent()`** da `true` si hay agente; si no, abre la hoja. `AgentOfferInline` no dibuja nada cuando hay agente, y sirve también para «Instalar el agente» en Ajustes.
+- **QA:** con `NU9VE_AGENT_DIR`, la hoja no sale sola, y lo que se activa en contexto va a esa carpeta.
+- **Un agente anterior a 0.15.0** no comprueba la app ni las firmas antes de `ask_install`: `AgentEligibility` lo hace aquí, con las mismas reglas.
+- **Idioma:** español, o inglés si la app se muestra en inglés (`AgentOfferText.Language.of(.main)`); `enables` llega ya traducida.
+- **Teclado y VoiceOver:** Return es «Activar» y Escape «Ahora no»; los títulos son encabezados, y el resultado o el fallo se anuncia.
+
+**Pruebas.** `Nu9veAgentOfferTests`: la decisión con un `AgentRunner` falso, `AgentEligibility` contra `data/agent-examples-v1.json`, Return y Escape sobre la hoja en una ventana y su dibujo en cada skin (`NU9VE_OFFER_SHOTS=<carpeta>` guarda las capturas). Con el binario real, sólo en una carpeta de QA vacía:
+
+```bash
+NU9VE_AGENT_DIR="$(mktemp -d)/agent" NU9VE_OFFER_BINARY="$PWD/rust/target/debug/nu9ve" swift test --package-path swift --filter theRealBinary
+```
 
 ## `Nu9veSound`: sonidos de interfaz
 
