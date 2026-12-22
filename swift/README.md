@@ -256,12 +256,12 @@ SoundSettingsRows(sounds: sounds, appName: "Mi app")
 - **El momento** se lee en cada sonido: la app al frente, los efectos de interfaz del sistema, VoiceOver, `PlaybackRegistry` y la señal de grabación. `recording = true` dice que graba la propia app, sin esperar al archivo de la señal. `play(_:adjusting:)` cambia el momento de un solo sonido, para un panel flotante que está al frente aunque la app no.
 - **Ajustes:** `settings` es observable y `change { $0.volume = 0.4 }` guarda al momento sobre lo que haya guardado ahora. `toggleMuted()` es el del menú y `mute()` el del aviso. `quietWhilePlaying` pasa solo a `PlaybackRegistry`, así que la háptica lo sigue aunque nadie llame a `attach()`.
 - **Primer aviso:** `showNotice` pasa a `true` una vez por instalación (`noticeKey`, en `defaults`); `onFirstSound` es para la app que lo muestra a su manera.
-- **`SoundSettingsRows`** son filas sin título ni contenedor: van en un `VStack` o en la `Section` de un formulario. `channels:` elige los canales y suma los de la app; `rows:` quita «Mientras se graba» si la app lo pone en otra página con `SoundRecordingPicker`, o suma la háptica. Los textos son claves en español que una app en otro idioma traduce en su catálogo, y los colores salen de `\.skinControls`.
+- **`SoundSettingsRows`** son filas sin título ni contenedor: van en un `VStack` o en la `Section` de un formulario. Las etiquetas miden lo que la más larga, así que los controles se alinean también fuera de un `Form`. `channels:` elige los canales y suma los de la app; `rows:` quita «Mientras se graba» si la app lo pone en otra página con `SoundRecordingPicker`, o suma la háptica. Los textos son claves en español que una app en otro idioma traduce en su catálogo, y los colores salen de `\.skinControls`.
 - **En las pruebas de una app:** `attach(output:context:)` toma un `SoundSink` que no toca y un momento fijo, sin leer nada del sistema. `onDecision` da cada señal con su decisión, para el informe de QA.
 
 ## `Nu9veAccount`: la pantalla «Cuenta»
 
-`SuiteAccountStore` es el modelo de esa pantalla sobre `AccountClient`; la vista es de cada app. Sin un agente que anuncie `cloud_v1`, `isAvailable` es falso y la app no muestra la página.
+`SuiteAccountStore` es el modelo de esa pantalla sobre `AccountClient`; la vista es de cada app. **Al fijar esta versión, una app con su propio `SuiteAccountStore` no compila** donde importa `Nu9veAccount` («ambiguous for type lookup»): reemplázalo por éste en el mismo commit que sube el core o, mientras tanto, califica el tipo con el módulo de la app. Sin un agente que anuncie `cloud_v1`, `isAvailable` es falso y la app no muestra la página.
 
 ```swift
 @State var cuenta = SuiteAccountStore(client: SuiteAccountStore.defaultClient(isQA: esQA))
