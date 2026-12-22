@@ -28,6 +28,7 @@ REAL_APP = None
 FAKE_APP = '''#!%s
 import json, os, struct, sys, zlib
 folder = sys.argv[sys.argv.index('--qa-screens') + 1]
+json.dump(dict(os.environ), open(os.environ['FAKE_ROOT'] + '/../../seen.json', 'w')) if os.environ.get('FAKE_SEEN') else None
 fail, crash = os.environ.get('FAKE_FAIL', '').split(','), os.environ.get('FAKE_CRASH')
 if os.environ.get('FAKE_DEAF'): sys.exit(0)
 assert os.path.isdir(os.environ['FAKE_ROOT'])
@@ -41,7 +42,8 @@ for shot in json.load(open(folder + '/plan.json'))['shots']:
     entry = {k: shot[k] for k in ('screen', 'theme', 'mode')}
     if shot['screen'] in fail: entry['error'] = 'no window'
     else:
-        entry.update(file='%%s--%%s-%%s.png' %% (shot['screen'], shot['theme'], shot['mode']), method='window')
+        print('drawing', shot['screen'], flush=True)
+        entry.update(file='%%s--%%s-%%s.png' %% (shot['screen'], shot['theme'], shot['mode']), method=os.environ.get('FAKE_METHOD', 'window'))
         open(folder + '/' + entry['file'], 'wb').write(png(2000, 1000, int(os.environ.get('FAKE_TONE', 20))))
     result['shots'].append(entry)
     json.dump(result, open(folder + '/result.json', 'w'))
@@ -81,6 +83,7 @@ class Command(unittest.TestCase):
         self.folder = self.repo / '.nu9ve-screens'
 
     def catalog(self, value):
+        self.current = value
         (self.repo / 'screens.json').write_text(json.dumps(value))
 
     def run_command(self, *args, **env):
@@ -97,7 +100,13 @@ class Command(unittest.TestCase):
         return code, out.getvalue()
 
     def capture(self, *args, **env):
-        return self.run_command('capture', '--app', str(self.app), *args, **env)
+        """`env` reaches the app through the catalog, the only way there is."""
+        catalog = self.current
+        self.catalog(dict(catalog, qa={'env': dict(catalog['qa']['env'], **env)}))
+        try:
+            return self.run_command('capture', '--app', str(self.app), *args)
+        finally:
+            self.catalog(catalog)
 
     def index(self):
         return json.loads((self.folder / 'macos' / 'index.json').read_text())
@@ -135,11 +144,69 @@ class Command(unittest.TestCase):
         code, out = self.capture(FAKE_CRASH='settings')
         self.assertEqual(code, 1)
         self.assertIn('la app se cerró antes de llegar (salida 9)', out)
+        self.assertIn('Lo último que dijo:\ndrawing library', out)
         code, out = self.capture(FAKE_DEAF='1')
         self.assertEqual(code, 2)
         self.assertIn('--qa-screens', out)
         self.assertEqual(self.capture()[0], 0)
         self.assertEqual(self.index()['failed'], [])
+
+    def test_the_app_gets_only_the_basics(self):
+        seen = self.base / 'seen.json'
+        self.app.write_text(FAKE_APP.replace("os.environ['FAKE_ROOT'] + '/../../seen.json'", repr(str(seen))))
+        self.catalog(dict(CATALOG, qa={'env': {'FAKE_ROOT': '{root}', 'FAKE_SEEN': '1', 'TZ': 'UTC'}}))
+        os.environ['SOMEONES_ENGINES_DIR'] = '/somewhere'
+        self.addCleanup(os.environ.pop, 'SOMEONES_ENGINES_DIR')
+        self.assertEqual(self.capture()[0], 0)
+        got = json.loads(seen.read_text())
+        self.assertNotIn('SOMEONES_ENGINES_DIR', got)
+        self.assertEqual((got['TZ'], got['PATH'], got['HOME']), ('UTC', os.environ['PATH'], os.environ['HOME']))
+
+    def test_the_view_method_is_said(self):
+        code, out = self.capture('--screens', 'library', FAKE_METHOD='view')
+        self.assertEqual(code, 0)
+        self.assertIn('(el vidrio y Metal no salen): library', out)
+        self.assertNotIn('Metal', self.capture()[1])
+
+    def test_a_build_that_is_not_of_these_sources(self):
+        self.capture()
+        source = self.repo / 'src' / 'settings.swift'
+        os.utime(str(source), (4e9, 4e9))
+        self.assertNotIn('¿La compilaste?', self.capture()[1])
+        source.write_text('changed')
+        self.assertIn('cambiaron los archivos de settings, y', self.capture('--modes', 'light')[1])
+        self.app.write_text(FAKE_APP + '# built again\n')
+        self.assertNotIn('¿La compilaste?', self.capture()[1])
+
+    def test_the_pinned_core_is_said_and_not_counted(self):
+        def pin(commit):
+            path = self.repo / 'vendor' / 'nu9ve-core' / 'SOURCE'
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('repo=nu9ve/core\ncommit=%s\n' % (commit * 40))
+        self.capture()
+        pin('a')
+        self.assertIsNone(self.status()['core_changed'])  # captured before the index said it
+        self.capture()
+        pin('b')
+        status = self.status()
+        self.assertEqual((status['core_changed'], status['to_update']), (['a' * 40, 'b' * 40], 0))
+        self.assertIn('El core fijado cambió', self.run_command('status')[1])
+        self.capture('--modes', 'light')
+        self.assertIsNotNone(self.status()['core_changed'])
+        self.capture()
+        self.assertIsNone(self.status()['core_changed'])
+
+    def test_an_index_of_before_still_reads(self):
+        self.capture()
+        index = self.index()
+        index.pop('core', None)
+        for shot in index['shots']:
+            shot.pop('build')
+        (self.folder / 'macos' / 'index.json').write_text(json.dumps(index))
+        self.assertEqual(self.status()['to_update'], 0)
+        self.assertEqual(self.run_command('view', '--static')[0], 0)
+        code, out = self.capture('--modes', 'light')
+        self.assertEqual((code, len(self.index()['shots'])), (0, 6), out)
 
     def test_a_slow_app_is_ended(self):
         self.app.write_text('#!/bin/sh\nexec sleep 30\n')
@@ -270,11 +337,17 @@ class SampleApp(unittest.TestCase):
         self.addCleanup(holder.cleanup)
         self.out = Path(holder.name)
 
-    def capture(self, *args, **env):
+    def capture(self, *args, fault=None):
+        catalog = ROOT / 'data' / 'screens-fixture-v1' / 'screens.json'
+        if fault:
+            value = json.loads(catalog.read_text('utf-8'))
+            value['qa']['env']['SCREENS_FIXTURE'] = fault
+            git(self.out, 'init', '-q')
+            catalog = self.out / 'screens.json'
+            catalog.write_text(json.dumps(value), 'utf-8')
         done = subprocess.run([sys.executable, '-I', str(ROOT / 'scripts' / 'nu9ve_screens.py'), 'capture', '--catalog',
-                               str(ROOT / 'data' / 'screens-fixture-v1' / 'screens.json'), '--app', REAL_APP, '--out',
-                               str(self.out)] + list(args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              env=dict(os.environ, **env))
+                               str(catalog), '--app', REAL_APP, '--out', str(self.out)] + list(args),
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         return done.returncode, done.stdout.decode('utf-8'), json.loads((self.out / 'macos' / 'index.json').read_text('utf-8'))
 
     def test_every_screen_in_every_theme(self):
@@ -293,10 +366,21 @@ class SampleApp(unittest.TestCase):
         self.assertEqual(len({(self.out / 'macos' / s['file']).read_bytes() for s in index['shots'] if s['screen'] == 'library'}), 6)
 
     def test_a_screen_that_no_longer_opens(self):
-        code, out, index = self.capture('--screens', 'library,settings', '--themes', 'terminal', SCREENS_FIXTURE_BROKEN='settings')
+        code, out, index = self.capture('--screens', 'library,settings', '--themes', 'terminal', fault='none:settings')
         self.assertEqual(code, 1, out)
         self.assertEqual([s['screen'] for s in index['shots']], ['library'])
         self.assertEqual(index['failed'][0]['reason'], 'the screen gave no window')
+
+    def test_a_bad_picture_is_a_failure(self):
+        for fault, reason in (('blank', 'a single color'), ('shrink', 'the capture is ')):
+            with self.subTest(fault):
+                code, out, index = self.capture('--screens', 'library', '--themes', 'terminal', fault=fault + ':library')
+                self.assertEqual((code, index['shots']), (1, []), out)
+                self.assertIn(reason, index['failed'][0]['reason'])
+
+    def test_a_bad_picture_is_taken_again(self):
+        code, out, index = self.capture('--screens', 'library', '--themes', 'terminal', fault='blank-once:library')
+        self.assertEqual((code, len(index['shots']), index['failed']), (0, 1, []), out)
 
 
 if __name__ == '__main__':
