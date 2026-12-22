@@ -43,7 +43,8 @@ for shot in json.load(open(folder + '/plan.json'))['shots']:
     if shot['screen'] in fail: entry['error'] = 'no window'
     else:
         print('drawing', shot['screen'], flush=True)
-        entry.update(file='%%s--%%s-%%s.png' %% (shot['screen'], shot['theme'], shot['mode']), method=os.environ.get('FAKE_METHOD', 'window'))
+        entry.update(file='%%s--%%s-%%s.png' %% (shot['screen'], shot['theme'], shot['mode']), method=os.environ.get('FAKE_METHOD', 'window'),
+                     method_error='no real window' if os.environ.get('FAKE_METHOD') == 'view' else None)
         open(folder + '/' + entry['file'], 'wb').write(png(2000, 1000, int(os.environ.get('FAKE_TONE', 20))))
     result['shots'].append(entry)
     json.dump(result, open(folder + '/result.json', 'w'))
@@ -166,6 +167,7 @@ class Command(unittest.TestCase):
         code, out = self.capture('--screens', 'library', FAKE_METHOD='view')
         self.assertEqual(code, 0)
         self.assertIn('(el vidrio y Metal no salen): library', out)
+        self.assertIn('Motivo: no real window', out)
         self.assertNotIn('Metal', self.capture()[1])
 
     def test_a_build_that_is_not_of_these_sources(self):

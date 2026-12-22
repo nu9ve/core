@@ -59,7 +59,7 @@ Una clave desconocida es un error: el archivo se escribe a mano, y una mal escri
 `capture` escribe `plan.json` en una carpeta temporal y abre la app con **`--qa-screens <carpeta>`**, el mismo argumento en Mac y Windows. La app recorre el plan en orden, muestra cada pantalla por su id y se cierra sola. En la carpeta queda `result.json`.
 
 - `plan.json`: `{"contract": "nu9ve-screens-plan/1", "shots": [{"screen", "theme", "mode", "width"?, "height"?, "real_window", "clip"?}]}`.
-- `result.json`: `{"contract": "nu9ve-screens-result/1", "version", "registered": [ids], "shots": [{"screen", "theme", "mode", "file", "method", "clip"?, "clip_error"?, "error"?}]}`. `method` es `window` (compuesta por el sistema) o `view` (sólo la jerarquía de vistas). Se reescribe tras cada captura, así que un cierre inesperado conserva lo hecho.
+- `result.json`: `{"contract": "nu9ve-screens-result/1", "version", "registered": [ids], "shots": [{"screen", "theme", "mode", "file", "method", "method_error"?, "clip"?, "clip_error"?, "error"?}]}`. `method` es `window` (compuesta por el sistema) o `view` (sólo la jerarquía de vistas). Se reescribe tras cada captura, así que un cierre inesperado conserva lo hecho.
 - Un id que la app no registra es un error de esa captura, nunca una imagen de otra pantalla.
 - **El entorno** de quien captura no llega a la app: sólo lo básico para abrir (`PATH`, `HOME`, idioma, carpeta temporal y, en Windows, las del sistema) y lo de `qa.env`. Lo que la app necesite de más va ahí, también `TZ`.
 - **Conviene una ventana nueva por pantalla.** Una reutilizada conserva lo que dejó la anterior (paneles, desplazamiento, foco), y el resultado depende del orden y del tema. Mostrar una pantalla dos veces debe dar lo mismo.
@@ -84,7 +84,7 @@ En Windows no hay todavía esa comprobación de la imagen.
 | `screencapture -l <ventana>` desde otro proceso | Sí | Grabación de pantalla, para quien lo lanza | Sí |
 | `CGWindowListCreateImage` | Sí | Ninguno para las propias | Sí, pero el SDK de macOS 15 ya no la ofrece |
 
-Se usa la segunda. Si falla, una pantalla con `real_window` es un error, y las demás se capturan con `cacheDisplay` y `method: view`; el comando y el visor lo dicen. Lo que hace falta:
+Se usa la segunda. Si falla, se repite una vez. Si vuelve a fallar, una pantalla con `real_window` es un error, y las demás se capturan con `cacheDisplay` y `method: view`, con el motivo en `method_error`; el comando y el visor lo dicen. Lo que hace falta:
 
 - **Una sesión gráfica.** Por SSH o sin iniciar sesión no hay ventanas que componer.
 - **La ventana, abierta y con opacidad.** Con `alphaValue` 0 sale vacía.
