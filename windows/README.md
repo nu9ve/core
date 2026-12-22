@@ -86,9 +86,9 @@ Lo que cada app copiaba de otra, sin el nombre de ninguna. Una app los fija con 
 | `trust-dev-cert.ps1` | Confía `CN=nu9ve dev (local)` en `LocalMachine\TrustedPeople`, como administrador; `-Remove` lo quita. Uno para toda la suite |
 | `make-icons.ps1` | `-App <clave> -Out <carpeta>`: corre el generador de `brand/` con `py -3 -I` y deja `<carpeta>\<clave>\<variante>\app.ico` y los logos del MSIX en `<carpeta>\<clave>\bender\msix\` ([nu9ve-icon-v1 §4](../contracts/nu9ve-icon-v1.md#4-archivos)); necesita Pillow, fontTools y `resvg-py`. `-Source <png>`: `app.ico` y logos desde otro PNG, con System.Drawing; `-KeepIco` usa el `app.ico` que haya junto al PNG |
 | `release.ps1` | La carpeta y el `.zip` que se descargan: Setup, `.msix`, `.cer`, `LEEME.txt` y `SHA256SUMS.txt` |
-| `capture-window.ps1` | Captura una ventana con `PrintWindow` (sirve con WinUI y tapada); `-Title` elige una ventana propia |
+| `capture-window.ps1` | Captura una ventana con `PrintWindow` (sirve con WinUI y tapada), sin activarla; `-Title` elige una ventana propia y `-Handle`, una exacta |
 | `ui-invoke.ps1` | Lista o invoca por UI Automation, el árbol de Narrador |
-| `qa-skins.ps1` | Cada skin por pantalla con una raíz de QA temporal (`-QaVariable`), `--skin` y `--page` de la app |
+| `qa-skins.ps1` | Con `-Run`, las capturas del catálogo de pantallas ([pantallas v1 §3](../contracts/nu9ve-screens-v1.md#3-la-corrida)): lo llama `nu9ve_screens.py`, y la app responde con `Nu9ve.Shell.ScreenRun`. Sin catálogo, cada skin por pantalla con una raíz de QA temporal (`-QaVariable`), `--skin` y `--page` de la app |
 
 ## Compilar y probar
 

@@ -2,12 +2,14 @@
 # sirve con WinUI/DirectComposition y con la ventana tapada.
 # Sin -Title toma la ventana visible más grande del proceso; con -Title, la visible cuyo título contiene ese texto
 # (Ajustes o Acerca de, que son ventanas propias). Con -Width/-Height la redimensiona antes de capturar (píxeles).
+# Con -Handle captura esa ventana, sin buscarla. Nunca la activa ni la pasa al frente.
 # Uso: powershell -NoProfile -File scripts\windows\capture-window.ps1 -ProcessId 1234 -Out shot.png [-Width 1240 -Height 820] [-Title "Ajustes"]
 param(
     [Parameter(Mandatory = $true)][int]$ProcessId,
     [Parameter(Mandatory = $true)][string]$Out,
     [int]$Width = 0, [int]$Height = 0,
-    [string]$Title = ''
+    [string]$Title = '',
+    [long]$Handle = 0
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -42,18 +44,24 @@ public static class Nu9veWin {
 }
 # The window may take a moment to appear after the process starts.
 $deadline = (Get-Date).AddSeconds(10)
-do {
+$h = [IntPtr]$Handle
+while ($h -eq [IntPtr]::Zero) {
     $h = [Nu9veWin]::Find([uint32]$ProcessId, $Title)
-    if ($h -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 200 }
-} while ($h -eq [IntPtr]::Zero -and (Get-Date) -lt $deadline)
+    if ($h -ne [IntPtr]::Zero -or (Get-Date) -ge $deadline) { break }
+    Start-Sleep -Milliseconds 200
+}
 if ($h -eq [IntPtr]::Zero) {
     if ($Title) { throw "No hay una ventana visible con '*$Title*' en el título para el PID $ProcessId" }
     throw "No hay una ventana visible para el PID $ProcessId"
 }
-if ($Width -gt 0 -and $Height -gt 0) { [Nu9veWin]::SetWindowPos($h, [IntPtr]::Zero, 40, 40, $Width, $Height, 0x0004) | Out-Null; Start-Sleep -Milliseconds 600 }
+# SWP_NOZORDER | SWP_NOACTIVATE.
+if ($Width -gt 0 -and $Height -gt 0) { [Nu9veWin]::SetWindowPos($h, [IntPtr]::Zero, 40, 40, $Width, $Height, 0x0014) | Out-Null; Start-Sleep -Milliseconds 600 }
 $r = New-Object Nu9veWin+RECT; [Nu9veWin]::GetWindowRect($h, [ref]$r) | Out-Null
 $bmp = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
 $g = [System.Drawing.Graphics]::FromImage($bmp); $dc = $g.GetHdc()
-[Nu9veWin]::PrintWindow($h, $dc, 2) | Out-Null
-$g.ReleaseHdc($dc); $g.Dispose(); $bmp.Save($Out, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+$drawn = [Nu9veWin]::PrintWindow($h, $dc, 2)
+$g.ReleaseHdc($dc); $g.Dispose()
+# Quien da la ventana exacta necesita saber que la imagen vale.
+if ($Handle -ne 0 -and -not $drawn) { $bmp.Dispose(); throw "PrintWindow no dibujó la ventana del PID $ProcessId" }
+$bmp.Save($Out, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
 Write-Output $Out
