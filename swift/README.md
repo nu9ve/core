@@ -185,7 +185,7 @@ Task { await offer.start() }
 
 // En la raíz de la ventana principal, dentro del entorno del skin.
 ContentView()
-    .agentOfferSheet(offer)
+    .agentOfferSheet(offer, when: !grabando)
     .environment(\.skinControls, SkinControlColors(skin: skin, roles: roles))
 
 // Donde algo necesita el agente: una sección de Ajustes…
@@ -197,10 +197,17 @@ guard await offer.requireAgent() else { return }
 - **`start()`** corre `nu9ve agent install --by <app> --auto` una vez por arranque: pone al día un agente viejo y, si no hay, muestra la hoja si la persona no ha respondido en esta app. Si falla, calla. `updatedVersion` queda puesto tras una actualización: Ajustes lo dice una vez con `text.updated(to:)` y lo pone en `nil`.
 - **`phase`:** `offered`, `unavailable` (esta copia no puede instalarlo, con el motivo de §3.1), `installing`, `activated`, `failed` y `present`. `present` es que hay agente, no que corra: eso lo dice `nu9ve agent state` (§5).
 - **La respuesta** (`answer`) va en `nu9ve.agentOffer.answer` de las preferencias de la app: `declined` con «Ahora no» o Escape, `accepted` al terminar de instalar. Sin respuesta, la hoja vuelve en el siguiente arranque. La oferta en contexto no la mira.
-- **`requireAgent()`** da `true` si hay agente; si no, abre la hoja. `AgentOfferInline` no dibuja nada cuando hay agente, y sirve también para «Instalar el agente» en Ajustes.
-- **QA:** con `NU9VE_AGENT_DIR`, la hoja no sale sola, y lo que se activa en contexto va a esa carpeta.
+- **`agentOfferSheet(_:when:)`:** mientras `when` es falso (al grabar, con la ventana cerrada), la hoja espera. Si estaba abierta se quita sin contar como respuesta, y vuelve cuando se cumple. Justo antes de abrirse pregunta `agent state`, por si otra app ya instaló el agente, y no se abre durante una instalación. Sin `when`, siempre puede salir.
+- **`requireAgent()`** da `true` si hay agente; si no, abre la hoja. `AgentOfferInline` no dibuja nada cuando hay agente, y sirve también para «Instalar el agente» en Ajustes. Los dos sólo miran (`look()`, con `agent state`): no actualizan un agente viejo, que es cosa de `start()`. El «Listo» de «Activar» se queda aunque la vista desaparezca y vuelva.
+- **QA:** con `NU9VE_AGENT_DIR`, la hoja no sale sola, y lo que se activa en contexto va a esa carpeta. Una app que aísla su QA con otras variables **debe** dar el entorno entero en `environment:` (de `AgentOffer` o de `AgentRunner.process`); si no, llega al agente de la persona:
+
+  ```swift
+  let entorno = ProcessInfo.processInfo.environment.merging(
+      ["NU9VE_AGENT_DIR": raiz + "/agent", "NU9VE_ENGINES_DIR": raiz + "/engines"]) { $1 }
+  AgentOffer(app: "notes", binary: binario, text: texto, environment: esQA ? entorno : nil)
+  ```
 - **Un agente anterior a 0.15.0** no comprueba la app ni las firmas antes de `ask_install`: `AgentEligibility` lo hace aquí, con las mismas reglas.
-- **Idioma:** español, o inglés si la app se muestra en inglés (`AgentOfferText.Language.of(.main)`); `enables` llega ya traducida.
+- **Idioma:** español, o inglés si la app se muestra en inglés (`AgentOfferText.Language.of(.main)`). Una build sin empaquetar no declara idiomas y sale en español, como sus claves; `enables` llega ya traducida.
 - **Teclado y VoiceOver:** Return es «Activar» y Escape «Ahora no»; los títulos son encabezados, y el resultado o el fallo se anuncia.
 
 **Pruebas.** `Nu9veAgentOfferTests`: la decisión con un `AgentRunner` falso, `AgentEligibility` contra `data/agent-examples-v1.json`, Return y Escape sobre la hoja en una ventana y su dibujo en cada skin (`NU9VE_OFFER_SHOTS=<carpeta>` guarda las capturas). Con el binario real, sólo en una carpeta de QA vacía:
