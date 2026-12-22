@@ -40,6 +40,8 @@ def engines_dir(platform, env):
     if override is not None:
         absolute = override.startswith('/') if platform == 'macos' else re.match(r'[A-Za-z]:\\', override)
         return override if absolute else None
+    if 'NU9VE_AGENT_DIR' in env:
+        return None  # a QA agent never sees the person's folder
     if platform == 'macos' and env.get('HOME', '').startswith('/'):
         return env['HOME'].rstrip('/') + '/Library/Application Support/nu9ve/engines'
     if platform == 'windows' and env.get('LOCALAPPDATA'):
@@ -315,6 +317,10 @@ def build():
         ('macos', {'HOME': '/Users/ana', 'NU9VE_ENGINES_DIR': 'qa/engines'}, None),
         ('windows', {'LOCALAPPDATA': 'C:\\Users\\ana\\AppData\\Local', 'NU9VE_ENGINES_DIR': 'D:\\qa\\engines'}, 'D:\\qa\\engines'),
         ('windows', {}, None),
+        ('macos', {'HOME': '/Users/ana', 'NU9VE_AGENT_DIR': '/tmp/qa/agent'}, None),
+        ('macos', {'HOME': '/Users/ana', 'NU9VE_AGENT_DIR': 'qa/agent'}, None),
+        ('macos', {'HOME': '/Users/ana', 'NU9VE_AGENT_DIR': '/tmp/qa/agent', 'NU9VE_ENGINES_DIR': '/tmp/qa/engines'}, '/tmp/qa/engines'),
+        ('windows', {'LOCALAPPDATA': 'C:\\Users\\ana\\AppData\\Local', 'NU9VE_AGENT_DIR': 'D:\\qa\\agent'}, None),
     ]
     folder_cases = []
     for platform, env, want in folders:
