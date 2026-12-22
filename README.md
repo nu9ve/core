@@ -22,7 +22,7 @@ El remoto es `git@github.com:nu9ve/core.git`, privado por ahora: se abrirá.
 | [rust/](rust/README.md) | Workspace de crates `nu9ve-*` |
 | [swift/](swift/README.md) | Paquete de Swift: shell de Mac, tema, sonido |
 | [windows/](windows/README.md) | `Nu9ve.Core.Portable` (`net10.0`), `Nu9ve.Core` (Windows) y `Nu9ve.WinUI`, con sus pruebas, y el tema de instalador NSIS |
-| [kotlin/](kotlin/README.md) | Kotlin puro de JVM, para las apps de Android: JSON, elementos y transcripción |
+| [kotlin/](kotlin/README.md) | Kotlin puro de JVM, para las apps de Android: JSON, elementos, transcripción, sellado y palabras |
 | [python/](python/README.md) | Programas de Python que una app corre como proceso aparte, con sus pruebas: el trabajador de separación de stems |
 | [scripts/](scripts/) | `sync-core.sh` y su prueba, `check-boundary.sh`, `check-swift.sh`, los generadores y validadores de ejemplos (`*-examples.py`, `py-vectors.py`), los ayudantes de Python y `nu9ve_screens.py`, el catálogo de pantallas con sus capturas y su visor ([pantallas v1](contracts/nu9ve-screens-v1.md)) |
 

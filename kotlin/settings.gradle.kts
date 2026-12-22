@@ -16,3 +16,5 @@ rootProject.name = "nu9ve-kotlin"
 include(":nu9ve-json")
 include(":nu9ve-items")
 include(":nu9ve-transcript")
+include(":nu9ve-sealed")
+include(":nu9ve-words")

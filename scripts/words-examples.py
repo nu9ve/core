@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / 'data' / 'bip39-es.txt'
 OUT = ROOT / 'data' / 'words-examples-v1.json'
 SWIFT_LIST = ROOT / 'swift' / 'Sources' / 'Nu9veWords' / 'List.swift'
+KOTLIN_LIST = ROOT.joinpath('kotlin', 'nu9ve-words', 'src', 'main', 'kotlin', 'nu9ve', 'words', 'List.kt')
 LIST_SHA256 = '0c639b0d58b6e56c18dcf418017ff341418a129e45fbf303361e8569edb02efe'
 COUNTS = (12, 15, 18, 21, 24)
 
@@ -181,21 +182,40 @@ def swift_list():
     return '\n'.join(lines + ['    ]', '}', ''])
 
 
+def kotlin_list():
+    """The list inside nu9ve-words: one constant, because an array literal this long is slow to load."""
+    lines = ['package nu9ve.words', '',
+             '// Written by scripts/words-examples.py from data/bip39-es.txt (nu9ve-words-v1 §1). Do not edit.', '',
+             '/** The 2048 words of the Spanish BIP-39 list, in order, in NFC, separated by spaces and newlines. */',
+             'internal const val LIST = """']
+    row = ''
+    for word in WORDS:
+        if len(row) + 1 + len(word) > 110:
+            lines.append(row)
+            row = ''
+        row = row + ' ' + word if row else word
+    return '\n'.join(lines + [row, '"""', ''])
+
+
 def main():
     text = json.dumps(build(), ensure_ascii=False, indent=2) + '\n'
     swift = swift_list()
+    kotlin = kotlin_list()
     if sys.argv[1:] == ['--check']:
         if not OUT.exists() or OUT.read_text(encoding='utf-8') != text:
             sys.exit('data/words-examples-v1.json is not what scripts/words-examples.py writes: run it')
         if not SWIFT_LIST.exists() or SWIFT_LIST.read_text(encoding='utf-8') != swift:
             sys.exit('swift/Sources/Nu9veWords/List.swift is not what scripts/words-examples.py writes: run it')
+        if not KOTLIN_LIST.exists() or KOTLIN_LIST.read_text(encoding='utf-8') != kotlin:
+            sys.exit('kotlin/nu9ve-words List.kt is not what scripts/words-examples.py writes: run it')
         print('words-examples-v1.json ok')
         return
     if sys.argv[1:]:
         sys.exit(__doc__)
     OUT.write_text(text, encoding='utf-8')
     SWIFT_LIST.write_text(swift, encoding='utf-8')
-    print('wrote', OUT.relative_to(ROOT), 'and', SWIFT_LIST.relative_to(ROOT))
+    KOTLIN_LIST.write_text(kotlin, encoding='utf-8')
+    print('wrote', ', '.join(str(p.relative_to(ROOT)) for p in (OUT, SWIFT_LIST, KOTLIN_LIST)))
 
 
 if __name__ == '__main__':

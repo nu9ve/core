@@ -7,6 +7,8 @@ Kotlin puro de JVM, sin Android, para las apps de Android de la suite. Es una co
 | `nu9ve-json` | `JsonValue`, el lector estricto (`parseJson`), los bytes canónicos (`canonicalBytes`), `digest`, los ids y el sobre de errores | [JSON v1](../contracts/nu9ve-json-v1.md) |
 | `nu9ve-items` | `Items` (validar, leer carpetas y réplicas, juntar y resolver anotaciones), `ItemsWriter` (crear, actualizar, borrar con purga) y `PrivateFiles` (escritura atómica) | [Elementos v1](../contracts/nu9ve-items-v1.md) |
 | `nu9ve-transcript` | `Transcript` (validar, forma normal y subtítulos) y `CaptionsView` | [Transcripción v1](../contracts/nu9ve-transcript-v1.md) |
+| `nu9ve-sealed` | `Sealed` (sellar y abrir objetos en memoria, su cabecera y su id) y `Hkdf` | [Sellado v1](../contracts/nu9ve-sealed-v1.md) |
+| `nu9ve-words` | `Words` (una llave en 12 a 24 palabras, leer lo que alguien teclea y la huella de seis) | [Palabras v1](../contracts/nu9ve-words-v1.md) |
 
 Estado: escritos el 2026-12-22, **sin compilar ni probar todavía**. Falta de elementos 1.1: escribir réplicas (§3.2) y la fuente (§10).
 
