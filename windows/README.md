@@ -78,7 +78,7 @@ Las reglas puras se prueban en `Nu9ve.Setup.Tests` (`net10.0`, compila esos cuat
 
 ## Scripts de Windows (`scripts/windows/`)
 
-Lo que cada app copiaba de otra, sin el nombre de ninguna. Una app los fija con `scripts/windows` en `vendor/nu9ve-core.paths` y los llama desde sus propios scripts, que sólo pasan sus rutas. Los `.ps1` van en UTF-8 con BOM: Windows PowerShell 5.1 lee un archivo sin BOM con la página de códigos del sistema y rompe los acentos.
+Lo que cada app copiaba de otra, sin el nombre de ninguna. Una app los fija con `scripts/windows` en `vendor/nu9ve-core.paths` y los llama desde sus propios scripts, que sólo pasan sus rutas. Los `.ps1` van con LF, para que la copia fijada tenga los mismos bytes en cualquier app, y en UTF-8 con BOM: Windows PowerShell 5.1 lee un archivo sin BOM con la página de códigos del sistema y rompe los acentos.
 
 | Script | Para qué |
 | --- | --- |

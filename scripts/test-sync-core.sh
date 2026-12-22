@@ -94,6 +94,35 @@ expect ok "pin from an autocrlf checkout" "${sync[@]}"
 expect ok "and the copy is LF" test -z "$(LC_ALL=C tr -cd '\r' < "${app}/vendor/nu9ve-core/contracts/macos-app-v1.md")"
 git -C "${core}" config --unset core.autocrlf
 
+# PowerShell scripts, with their BOM, under this repo's own .gitattributes. An app that keeps LF everywhere commits the
+# copy as LF, so the manifest must be of LF bytes, or a fresh clone fails.
+cp "${script_dir}/../.gitattributes" "${core}/.gitattributes"
+mkdir -p "${core}/scripts/windows"
+printf '\357\273\277# Año\nWrite-Output 1\n' > "${core}/scripts/windows/qa.ps1"
+echo "scripts/windows" >> "${app}/vendor/nu9ve-core.paths"
+# What an app that pinned before has: CRLF bytes, kept by its -text rule.
+echo '*.ps1 text eol=crlf' >> "${core}/.gitattributes"
+commit_core "scripts with CRLF"
+echo 'vendor/nu9ve-core/** -text' > "${app}/.gitattributes"
+"${sync[@]}" > /dev/null
+expect fail "the old rule pinned CRLF" test -z "$(LC_ALL=C tr -cd '\r' < "${app}/vendor/nu9ve-core/scripts/windows/qa.ps1")"
+git -C "${app}" add -A && git -C "${app}" commit -qm "pinned before"
+cp "${script_dir}/../.gitattributes" "${core}/.gitattributes"
+commit_core "scripts with LF"
+expect ok "that app pins again" "${vsync[@]}"
+expect ok "the scripts come as LF, with their BOM" cmp "${core}/scripts/windows/qa.ps1" "${app}/vendor/nu9ve-core/scripts/windows/qa.ps1"
+for rule in 'vendor/nu9ve-core/** -text' '* text=auto eol=lf'; do
+    echo "${rule}" > "${app}/.gitattributes"
+    git -C "${app}" add -A && git -C "${app}" commit -qm "pin with ${rule}"
+    rm -rf "${work}/clone"
+    git clone -q "${app}" "${work}/clone"
+    expect ok "a fresh clone passes with ${rule}" "${work}/clone/vendor/nu9ve-core/scripts/sync-core.sh" --app "${work}/clone" --source "${work}/missing" --check
+done
+
+# The rest of the tests go back to commits without that folder.
+sed -i.bak '/^scripts\/windows$/d' "${app}/vendor/nu9ve-core.paths" && rm "${app}/vendor/nu9ve-core.paths.bak"
+"${sync[@]}" > /dev/null
+
 echo "extra" > "${app}/vendor/nu9ve-core/contracts/extra.md"
 expect fail "undeclared file fails --check" says:"outside its manifest" "${vsync[@]}" --check
 rm "${app}/vendor/nu9ve-core/contracts/extra.md"
