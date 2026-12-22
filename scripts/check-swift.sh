@@ -32,6 +32,10 @@ export NU9VE_PROFILES_RUST_WRITER="${root}/rust/target/debug/examples/writer"
 echo "Testing swift/"
 swift test --package-path "${root}/swift"
 
+echo "Capturing the sample app's screens"
+python3 -I "${root}/scripts/screens-examples.py" --check
+python3 -I "${root}/scripts/test-nu9ve-screens.py" --app "${root}/swift/.build/debug/NuMacShellFixture"
+
 echo "Building swift/ in Release"
 swift build --package-path "${root}/swift" -c release
 

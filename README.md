@@ -15,7 +15,7 @@ El remoto es `git@github.com:nu9ve/core.git`, privado por ahora: se abrirá.
 
 | Carpeta | Qué guarda |
 | --- | --- |
-| [contracts/](contracts/README.md) | Contratos de toda la suite: ventana de Mac y de Windows, tema, interacción, controles, MCP, sonido, avisos, JSON, archivos, motor, registro, datos, artefactos, benchmarks, acciones, grabación, perfiles, dispositivo, volumen, agente, intercambio y exportar |
+| [contracts/](contracts/README.md) | Contratos de toda la suite: ventana de Mac y de Windows, tema, interacción, controles, MCP, sonido, avisos, JSON, archivos, motor, registro, datos, artefactos, benchmarks, acciones, grabación, perfiles, dispositivo, volumen, agente, intercambio, exportar y pantallas |
 | [brand/](brand/README.md) | Íconos de cada app en sus dos variantes (Bender y original), las marcas de nu9ve y de los Benders, su generador, y lo que toma una página web: los logos de Fractos y de nu9ve en SVG y los roles del tema en CSS |
 | [data/](data/README.md) | Datos que varias apps prueban igual: vectores de tema y controles, ejemplos de cada contrato, vectores de audio, música y MIDI, y los de CPython |
 | [docs/](docs/README.md) | Guías: cómo se hace lo común |
@@ -23,7 +23,7 @@ El remoto es `git@github.com:nu9ve/core.git`, privado por ahora: se abrirá.
 | [swift/](swift/README.md) | Paquete de Swift: shell de Mac, tema, sonido |
 | [windows/](windows/README.md) | `Nu9ve.Core.Portable` (`net10.0`), `Nu9ve.Core` (Windows) y `Nu9ve.WinUI`, con sus pruebas, y el tema de instalador NSIS |
 | [python/](python/README.md) | Programas de Python que una app corre como proceso aparte, con sus pruebas: el trabajador de separación de stems |
-| [scripts/](scripts/) | `sync-core.sh` y su prueba, `check-boundary.sh`, `check-swift.sh`, los generadores y validadores de ejemplos (`*-examples.py`, `py-vectors.py`) y los ayudantes de Python |
+| [scripts/](scripts/) | `sync-core.sh` y su prueba, `check-boundary.sh`, `check-swift.sh`, los generadores y validadores de ejemplos (`*-examples.py`, `py-vectors.py`), los ayudantes de Python y `nu9ve_screens.py`, el catálogo de pantallas con sus capturas y su visor ([pantallas v1](contracts/nu9ve-screens-v1.md)) |
 
 **Qué no entra:** nada con el nombre o los tipos de una app (`nuun-*`, el motor de curado, el editor de SoundBender), y ninguna pieza con una sola copia que siga cambiando. Una pieza entra cuando dos apps la usan igual, o cuando nació genérica.
 
