@@ -119,7 +119,8 @@ Si los `files` de una pantalla cambiaron y `build` es el mismo, `capture` avisa:
 ## 5. Dónde viven
 
 - **Rama principal:** sólo las de referencia, de 6 a 10, en un tema (`reference` las copia a `docs/screens/<plataforma>/`).
-- **Rama `capturas`:** el catálogo completo de las dos plataformas, en **un solo commit que se reemplaza**. `branch` la prepara en local, sin tocar la copia de trabajo: pone las de aquí y conserva las de la otra plataforma. `bring` baja las de la otra.
+- **El catálogo completo se queda en la máquina**, en `.nu9ve-screens/`, fuera de git: son varios MB. Sólo está el último juego.
+- **Rama `capturas`, sólo si la persona la pide:** el catálogo completo de las dos plataformas, en **un solo commit que se reemplaza**. `branch` la prepara en local, sin tocar la copia de trabajo: pone las de aquí y conserva las de la otra plataforma. `bring` baja las de la otra. Se borra al terminar de comparar.
 - **Subirla** es un paso aparte que pide la persona. `branch` escribe la orden, con `--force-with-lease`: si la otra plataforma subió entretanto, git la rechaza; se corre `git fetch` y `branch` otra vez.
 - Un clon normal baja también esa rama. Donde estorbe: `git clone --single-branch`.
 
