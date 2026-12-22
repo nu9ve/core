@@ -223,8 +223,12 @@ fn installed(dir: &Path) -> Option<Value> {
         .then(|| serde_json::from_slice(&bytes).ok())?
 }
 
-/// The `suite` record is live in the engine registry (registry §6).
+/// The `suite` record of this agent is live in the engine registry (registry §6). In QA without its own
+/// `NU9VE_ENGINES_DIR` there is no registry: the default folder is the person's, with the record of their agent.
 fn registry_live() -> bool {
+    if qa() && std::env::var_os(nu9ve_ipc::ENV_DIR).is_none() {
+        return false;
+    }
     nu9ve_ipc::default_dir()
         .and_then(|d| nu9ve_ipc::read_entry(&d, "suite").ok().flatten())
         .is_some_and(|e| matches!(e.state, nu9ve_ipc::State::Live(_)))
