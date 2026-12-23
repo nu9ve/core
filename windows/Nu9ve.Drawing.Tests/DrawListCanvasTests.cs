@@ -102,7 +102,8 @@ public sealed class DrawListCanvasTests(ITestOutputHelper output)
         using var session = target.CreateDrawingSession();
         var before = Matrix3x2.CreateScale(2, 3);
         session.Transform = before;
-        session.Draw(ListOf(Example("state")));
+        using var player = new DrawListCanvas();
+        player.Draw(session, ListOf(Example("state")));
         Assert.Equal(before, session.Transform);
         // Nor does a clip stay.
         session.Transform = Matrix3x2.Identity;
@@ -124,14 +125,36 @@ public sealed class DrawListCanvasTests(ITestOutputHelper output)
         using (var image = DrawListCanvas.Image(new DrawList(values.ToArray()), device, 8, 8))
             Assert.Equal(new byte[] { 3999 & 255, 3999 >> 8, 0, 255 }, image.GetPixelBytes()[..4]);
 
-        var example = Example("fills");
-        using var frame = new CanvasRenderTarget(device, example.GetProperty("width").GetInt32(), example.GetProperty("height").GetInt32(), 96);
-        for (var n = 0; n < 20; n++)
+        // The brushes it keeps from one drawing do not reach another.
+        using var player = new DrawListCanvas();
+        foreach (var name in new[] { "linear-gradients", "radial-gradients", "state", "linear-gradients", "radial-gradients", "radial-gradients" })
         {
-            using var session = frame.CreateDrawingSession();
-            session.Clear(Color.FromArgb(0, 0, 0, 0));
-            session.Draw(ListOf(example));
+            var example = Example(name);
+            using var frame = new CanvasRenderTarget(device, example.GetProperty("width").GetInt32(), example.GetProperty("height").GetInt32(), 96);
+            using (var session = frame.CreateDrawingSession())
+            {
+                session.Clear(Color.FromArgb(0, 0, 0, 0));
+                player.Draw(session, ListOf(example));
+            }
+            await Close(frame, name, "WARP, after others");
         }
-        await Close(frame, "fills", "WARP, after others");
+    }
+
+    /// <summary>A swap chain has the density of its screen, and the list, pixels.</summary>
+    [Theory, InlineData("radial-gradients"), InlineData("strokes"), InlineData("nested-clips")]
+    public async Task Another_density_paints_the_same_pixels(string name)
+    {
+        var example = Example(name);
+        var (width, height) = (example.GetProperty("width").GetInt32(), example.GetProperty("height").GetInt32());
+        using var device = new CanvasDevice(true);
+        using var frame = new CanvasRenderTarget(device, width / 1.5f, height / 1.5f, 144);
+        using (var session = frame.CreateDrawingSession())
+        {
+            session.Clear(Color.FromArgb(0, 0, 0, 0));
+            session.Units = CanvasUnits.Pixels;
+            using var player = new DrawListCanvas();
+            player.Draw(session, ListOf(example));
+        }
+        await Close(frame, name, "WARP at 144 DPI");
     }
 }

@@ -13,18 +13,47 @@ namespace Nu9ve.Drawing;
 // chico y lo grande (suaviza cada figura con su cobertura, no con muestras), así que aquí hay un solo reproductor: el que
 // pide la imagen elige el dispositivo, con GPU o sin ella.
 
-/// <summary>Paints a <see cref="DrawList"/> with Direct2D (Win2D), on a swap chain or on an image.</summary>
-public static class DrawListCanvas
+/// <summary>
+/// Paints a <see cref="DrawList"/> with Direct2D (Win2D), on a swap chain or on an image. Keep one for a drawing that
+/// moves: making the brush of a gradient costs more than painting with it, and from one frame to the next most of them only
+/// change place. From one thread at a time.
+/// </summary>
+public sealed class DrawListCanvas : IDisposable
 {
+    readonly Dictionary<float[], Shade> shades = new(new SameNumbers());
+    CanvasDevice? device;
+    int turn;
+
     /// <summary>
     /// Paints the list on <paramref name="session"/>, over what it has. The session's units are the pixels of the list: a
     /// target at 96 DPI, or <see cref="CanvasUnits.Pixels"/>. Its transform is kept.
     /// </summary>
-    public static void Draw(this CanvasDrawingSession session, DrawList list)
+    public void Draw(CanvasDrawingSession session, DrawList list)
     {
+        if (session.Device != device)
+        {
+            Dispose();
+            device = session.Device;
+        }
+        turn++;
         var before = session.Transform;
-        using (var player = new Player(session, list, before)) player.Play();
+        using (var player = new Player(this, session, list, before)) player.Play();
         session.Transform = before;
+        // A gradient that changes its colors makes a brush each time: the old ones go.
+        foreach (var (key, shade) in shades)
+            if (shade.Turn < turn - 1)
+            {
+                shade.Dispose();
+                shades.Remove(key);
+            }
+    }
+
+    /// <summary>Lets go of the brushes. It may paint again.</summary>
+    public void Dispose()
+    {
+        foreach (var shade in shades.Values) shade.Dispose();
+        shades.Clear();
+        device = null;
     }
 
     /// <summary>The list on a transparent image, premultiplied, in the sRGB values of the list.</summary>
@@ -33,7 +62,8 @@ public static class DrawListCanvas
         var image = new CanvasRenderTarget(device, width, height, 96, DirectXPixelFormat.B8G8R8A8UIntNormalized, CanvasAlphaMode.Premultiplied);
         using var session = image.CreateDrawingSession();
         session.Clear(Color.FromArgb(0, 0, 0, 0));
-        session.Draw(list);
+        using var player = new DrawListCanvas();
+        player.Draw(session, list);
         return image;
     }
 
@@ -57,23 +87,36 @@ public static class DrawListCanvas
         public CanvasGeometry? Winding, EvenOdd;
     }
 
-    /// <summary>A gradient is a brush, unless Direct2D has no brush for it: then <see cref="Cone"/> paints it.</summary>
-    sealed class Gradient(int at)
+    /// <summary>The brush of some stops, anywhere.</summary>
+    sealed class Shade(ICanvasBrush brush) : IDisposable
     {
-        public readonly int At = at;
-        public ICanvasBrush? Brush;
-        public Cone? Cone;
-        /// <summary>Nothing to paint: two equal points, or two equal circles.</summary>
-        public bool Empty;
-        public bool Made;
+        public readonly ICanvasBrush Brush = brush;
+        /// <summary>The last drawing that used it.</summary>
+        public int Turn;
+        public void Dispose() => (Brush as IDisposable)?.Dispose();
+    }
+
+    sealed class SameNumbers : IEqualityComparer<float[]>, IAlternateEqualityComparer<ReadOnlySpan<float>, float[]>
+    {
+        public bool Equals(float[]? a, float[]? b) => a.AsSpan().SequenceEqual(b);
+        public int GetHashCode(float[] numbers) => GetHashCode(numbers.AsSpan());
+        public bool Equals(ReadOnlySpan<float> a, float[] b) => a.SequenceEqual(b);
+        public int GetHashCode(ReadOnlySpan<float> numbers)
+        {
+            var hash = new HashCode();
+            hash.AddBytes(MemoryMarshal.AsBytes(numbers));
+            return hash.ToHashCode();
+        }
+        public float[] Create(ReadOnlySpan<float> numbers) => numbers.ToArray();
     }
 
     // The list was checked: codes, counts and numbers are good.
-    sealed class Player(CanvasDrawingSession session, DrawList list, Matrix3x2 before) : IDisposable
+    sealed class Player(DrawListCanvas canvas, CanvasDrawingSession session, DrawList list, Matrix3x2 before) : IDisposable
     {
         readonly CanvasSolidColorBrush solid = new(session, Color.FromArgb(255, 0, 0, 0));
         readonly List<Path> paths = new(list.PathCount);
-        readonly List<Gradient> gradients = new(list.GradientCount);
+        /// <summary>Where each gradient starts in the list.</summary>
+        readonly List<int> gradients = new(list.GradientCount);
         readonly Stack<State> saved = new();
         readonly Stack<CanvasActiveLayer> layers = new();
         State state = new();
@@ -116,19 +159,19 @@ public static class DrawListCanvas
                     break;
                 case DrawOrder.Linear:
                 case DrawOrder.Radial:
-                    gradients.Add(new Gradient(at));
+                    gradients.Add(at);
                     break;
                 case DrawOrder.Fill:
                     session.FillGeometry(Geometry((int)v[1], evenOdd: v[4] == 1), Solid(v[2], v[3]));
                     break;
                 case DrawOrder.FillGradient:
-                    Shade(Geometry((int)v[1], evenOdd: v[3] == 1), gradients[(int)v[2]], stroke: false);
+                    Paint(Geometry((int)v[1], evenOdd: v[3] == 1), gradients[(int)v[2]], stroke: false);
                     break;
                 case DrawOrder.Stroke:
                     session.DrawGeometry(Geometry((int)v[1], evenOdd: false), Solid(v[2], v[3]), state.Width, Line());
                     break;
                 case DrawOrder.StrokeGradient:
-                    Shade(Geometry((int)v[1], evenOdd: false), gradients[(int)v[2]], stroke: true);
+                    Paint(Geometry((int)v[1], evenOdd: false), gradients[(int)v[2]], stroke: true);
                     break;
                 case DrawOrder.Line:
                     state.Width = v[1];
@@ -221,65 +264,75 @@ public static class DrawListCanvas
             return solid;
         }
 
-        void Shade(CanvasGeometry shape, Gradient gradient, bool stroke)
+        void Paint(CanvasGeometry shape, int gradient, bool stroke)
         {
-            if (!gradient.Made) Make(gradient);
-            if (gradient.Empty) return;
-            using var painted = gradient.Cone?.Paint(session, state.Matrix, stroke
-                ? shape.ComputeStrokeBounds(state.Width, Line(), state.Matrix, CanvasGeometry.DefaultFlatteningTolerance)
-                : shape.ComputeBounds(state.Matrix));
-            if (gradient.Cone is not null && painted is null) return;
-            var brush = painted ?? gradient.Brush!;
+            var values = list.Values;
+            var v = values.Slice(gradient, DrawList.SizeOf(values, gradient));
+            if ((DrawOrder)(int)v[0] == DrawOrder.Linear)
+            {
+                var (start, end) = (new Vector2(v[1], v[2]), new Vector2(v[3], v[4]));
+                if (start == end) return;
+                var linear = (CanvasLinearGradientBrush)Brush(v[6..], from: 0, to: 1, linear: true);
+                (linear.StartPoint, linear.EndPoint) = (start, end);
+                Paint(shape, linear, stroke);
+                return;
+            }
+            var (c0, r0, c1, r1) = (new Vector2(v[1], v[2]), v[3], new Vector2(v[4], v[5]), v[6]);
+            if (c0 == c1 && r0 == r1) return;
+            // Direct2D knows one circle and the point its rays leave from. When one of the two circles holds the other,
+            // every point has a single circle, and following them down to radius zero gives that point; the position in
+            // the gradient is then the radius over that of the large circle.
+            if (Vector2.Distance(c0, c1) > Math.Abs(r1 - r0) * 0.98f)
+            {
+                using var cone = new Cone(v).Paint(session, state.Matrix, stroke
+                    ? shape.ComputeStrokeBounds(state.Width, Line(), state.Matrix, CanvasGeometry.DefaultFlatteningTolerance)
+                    : shape.ComputeBounds(state.Matrix));
+                if (cone is not null) Paint(shape, cone, stroke);
+                return;
+            }
+            var (center, radius) = r1 > r0 ? (c1, r1) : (c0, r0);
+            var radial = (CanvasRadialGradientBrush)Brush(v[8..], from: r0 / radius, to: r1 / radius, linear: false);
+            (radial.Center, radial.RadiusX, radial.RadiusY) = (center, radius, radius);
+            radial.OriginOffset = c0 + (c1 - c0) * (r0 / (r0 - r1)) - center;
+            Paint(shape, radial, stroke);
+        }
+
+        void Paint(CanvasGeometry shape, ICanvasBrush brush, bool stroke)
+        {
             brush.Opacity = state.Alpha;
             if (stroke) session.DrawGeometry(shape, brush, state.Width, Line());
             else session.FillGeometry(shape, brush);
         }
 
-        void Make(Gradient gradient)
+        /// <summary>The brush of these stops, set between two positions of its own: the one of the last frame, if they are
+        /// the same. Its place is still to be given.</summary>
+        ICanvasBrush Brush(ReadOnlySpan<float> stops, float from, float to, bool linear)
         {
-            gradient.Made = true;
-            var values = list.Values;
-            var v = values.Slice(gradient.At, DrawList.SizeOf(values, gradient.At));
-            if ((DrawOrder)(int)v[0] == DrawOrder.Linear)
+            var length = stops.Length + 3;
+            Span<float> key = length <= 128 ? stackalloc float[length] : new float[length];
+            (key[0], key[1], key[2]) = (linear ? 1 : 0, from, to);
+            stops.CopyTo(key[3..]);
+            var known = canvas.shades.GetAlternateLookup<ReadOnlySpan<float>>();
+            if (!known.TryGetValue(key, out var shade))
             {
-                var (start, end) = (new Vector2(v[1], v[2]), new Vector2(v[3], v[4]));
-                gradient.Empty = start == end;
-                if (!gradient.Empty)
-                    gradient.Brush = new CanvasLinearGradientBrush(session, Stops(v[6..], at => at), CanvasEdgeBehavior.Clamp, CanvasAlphaMode.Straight)
-                    {
-                        StartPoint = start, EndPoint = end,
-                    };
-                return;
+                var made = Stops(stops, from, to);
+                shade = new Shade(linear
+                    ? new CanvasLinearGradientBrush(session, made, CanvasEdgeBehavior.Clamp, CanvasAlphaMode.Straight)
+                    : new CanvasRadialGradientBrush(session, made, CanvasEdgeBehavior.Clamp, CanvasAlphaMode.Straight));
+                known[key] = shade;
             }
-            var (c0, r0, c1, r1) = (new Vector2(v[1], v[2]), v[3], new Vector2(v[4], v[5]), v[6]);
-            gradient.Empty = c0 == c1 && r0 == r1;
-            if (gradient.Empty) return;
-            // Direct2D knows one circle and the point its rays leave from. When one of the two circles holds the other,
-            // every point has a single circle, and following them down to radius zero gives that point; the position in
-            // the gradient is then the radius over that of the large circle.
-            var distance = Vector2.Distance(c0, c1);
-            if (distance > Math.Abs(r1 - r0) * 0.98f)
-            {
-                gradient.Cone = new Cone(v);
-                return;
-            }
-            var (center, radius) = r1 > r0 ? (c1, r1) : (c0, r0);
-            var apex = c0 + (c1 - c0) * (r0 / (r0 - r1));
-            gradient.Brush = new CanvasRadialGradientBrush(session, Stops(v[8..], at => (r0 + at * (r1 - r0)) / radius), CanvasEdgeBehavior.Clamp,
-                CanvasAlphaMode.Straight)
-            {
-                Center = center, RadiusX = radius, RadiusY = radius, OriginOffset = apex - center,
-            };
+            shade.Turn = canvas.turn;
+            return shade.Brush;
         }
 
-        static CanvasGradientStop[] Stops(ReadOnlySpan<float> v, Func<float, float> place)
+        static CanvasGradientStop[] Stops(ReadOnlySpan<float> v, float from, float to)
         {
             var stops = new CanvasGradientStop[v.Length / 3];
             for (var n = 0; n < stops.Length; n++)
             {
                 var color = Opaque((int)v[n * 3 + 1]);
                 color.A = (byte)MathF.Round(v[n * 3 + 2] * 255);
-                stops[n] = new CanvasGradientStop { Position = place(v[n * 3]), Color = color };
+                stops[n] = new CanvasGradientStop { Position = from + v[n * 3] * (to - from), Color = color };
             }
             // From the large circle to the small one the radii go down, and Direct2D wants them going up.
             if (stops.Length > 1 && stops[0].Position > stops[^1].Position) Array.Reverse(stops);
@@ -302,7 +355,6 @@ public static class DrawListCanvas
                 path.Winding?.Dispose();
                 path.EvenOdd?.Dispose();
             }
-            foreach (var gradient in gradients) (gradient.Brush as IDisposable)?.Dispose();
             Forget(ref line);
             solid.Dispose();
         }

@@ -12,7 +12,7 @@ La base de Windows de la suite ([windows-app-v1](../contracts/windows-app-v1.md)
 | `Nu9ve.Core.Testing` | `net10.0`, sólo para proyectos de pruebas: `FakeAccount`, la cuenta de la suite en memoria | `Nu9ve.Core.Portable` |
 | `Nu9ve.Core.Portable.Tests` | `net10.0`. Lo que se rechaza y se acepta de una lista de dibujo (`DrawListTests`). La marca de la barra (`MarkRasterTests`). Matriz de contraste por skin y modo, vectores de [`data/theme-vectors-v1.json`](../data/theme-vectors-v1.json), contraste por superficie (también la navegación y los avisos, `BannerAndNavigationTests`), preferencias, atajos, ventana e instalador; vectores de controles de [`data/ui-format-vectors-v1.json`](../data/ui-format-vectors-v1.json) (`FormatVectorsTests`); el sobre, los ids y los errores con [`data/engine-examples-v1.json`](../data/engine-examples-v1.json) (`EngineEnvelopeTests`); el marco contra un motor falso por pipe y los registros de [`data/registry-examples-v1.json`](../data/registry-examples-v1.json) (`EngineFrameTests`); el catálogo de comandos con [`data/commands-examples-v1.json`](../data/commands-examples-v1.json) (`CommandCatalogRulesTests`); el mosaico con los casos de Swift y [`data/workspace-examples-v1.json`](../data/workspace-examples-v1.json) (`WorkspaceTests`) y sobre un layout propio sin `kind` (`MosaicLayoutTests`); el JSON canónico con [`data/json-vectors-v1.json`](../data/json-vectors-v1.json) (`CanonicalJsonTests`); las teclas en Windows, el progreso y el sonido con los casos de Swift y los ejemplos de `data/` (`CommandKeysTests`, `ActionProgressTests`, `SoundRulesTests`); la cuenta y la oferta del agente con los casos de Swift (`SuiteAccountTests`, `AgentOfferTests`) | `Nu9ve.Core.Portable`, `Nu9ve.Core.Testing`, xUnit |
 | `Nu9ve.Core.Tests` | El trabajador de una vez con trabajadores falsos (`OneShotWorkerTests`: `sh` en macOS y Linux, PowerShell en Windows); el endpoint del pipe y, sólo en Windows, las comprobaciones del servidor (`EnginePipeClientTests`); el enlace al agente por un registro y un pipe de verdad (`AgentLinkTests`, también con el agente real en QA) | `Nu9ve.Core`, xUnit |
-| `Nu9ve.Drawing.Tests` | Las 12 imágenes de [`data/draw-list-examples-v1/`](../data/draw-list-examples-v1) dentro de su tolerancia, con la tarjeta de video y con WARP; una lista larga y muchos cuadros. Sin ventana | `Nu9ve.Drawing`, xUnit |
+| `Nu9ve.Drawing.Tests` | Las 12 imágenes de [`data/draw-list-examples-v1/`](../data/draw-list-examples-v1) dentro de su tolerancia, con la tarjeta de video y con WARP; a otra densidad, una lista larga y varias seguidas con los mismos pinceles. Sin ventana | `Nu9ve.Drawing`, xUnit |
 
 ## Dibujos
 
@@ -21,8 +21,10 @@ Un dibujo que calcula otro lenguaje llega como una [lista de números](../contra
 ```csharp
 var list = new DrawList(numbers);                                // DrawListException con el problema y su posición
 using var image = DrawListCanvas.Image(list, device, 256, 256);   // píxeles de la lista, premultiplicada
-session.Draw(list);                                              // en una sesión a 96 DPI: respeta su transformación
+player.Draw(session, list);                                      // uno por dibujo que se mueve: new DrawListCanvas()
 ```
+
+La sesión va en píxeles de la lista: a 96 DPI, o con `session.Units = CanvasUnits.Pixels`; su transformación se respeta. Un `DrawListCanvas` guarda los pinceles de los degradados de un cuadro al siguiente y sólo los mueve: hacerlos cuesta más que pintar con ellos. Se usa desde un hilo a la vez.
 
 `new CanvasDevice(forceSoftwareRenderer: true)` pinta sin tarjeta de video (WARP). Un degradado entre dos círculos que no se contienen no tiene pincel en Direct2D: sus píxeles se calculan en el procesador, así que cuesta más.
 
