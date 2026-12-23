@@ -22,10 +22,10 @@ El remoto es `git@github.com:nu9ve/core.git`, privado por ahora: se abrirá.
 | [rust/](rust/README.md) | Workspace de crates `nu9ve-*` |
 | [swift/](swift/README.md) | Paquete de Swift: shell de Mac, tema, sonido |
 | [windows/](windows/README.md) | `Nu9ve.Core.Portable` (`net10.0`), `Nu9ve.Core` (Windows), `Nu9ve.WinUI` y `Nu9ve.Drawing` (dibujos con Direct2D), con sus pruebas, y el tema de instalador NSIS |
-| [kotlin/](kotlin/README.md) | Kotlin puro de JVM, para las apps de Android: JSON, elementos, transcripción, sellado y palabras |
+| [kotlin/](kotlin/README.md) | Para las apps de Android, casi todo Kotlin puro de JVM: JSON, elementos, transcripción, sellado, palabras y listas de dibujo, con su reproductor de `Canvas` |
 | [ts/](ts/README.md) | Paquetes de TypeScript: la grabadora de listas de dibujo |
 | [python/](python/README.md) | Programas de Python que una app corre como proceso aparte, con sus pruebas: el trabajador de separación de stems |
-| [scripts/](scripts/) | `sync-core.sh` y su prueba, `check-boundary.sh`, `check-swift.sh`, `check-ts.sh`, los generadores y validadores de ejemplos (`*-examples.py`, `py-vectors.py`), los ayudantes de Python y `nu9ve_screens.py`, el catálogo de pantallas con sus capturas y su visor ([pantallas v1](contracts/nu9ve-screens-v1.md)) |
+| [scripts/](scripts/) | `sync-core.sh` y su prueba, `check-boundary.sh`, `check-swift.sh`, `check-ts.sh`, `check-android.sh`, los generadores y validadores de ejemplos (`*-examples.py`, `py-vectors.py`), los ayudantes de Python y `nu9ve_screens.py`, el catálogo de pantallas con sus capturas y su visor ([pantallas v1](contracts/nu9ve-screens-v1.md)) |
 
 **Qué no entra:** nada con el nombre o los tipos de una app (`nuun-*`, el motor de curado, el editor de SoundBender), y ninguna pieza con una sola copia que siga cambiando. Una pieza entra cuando dos apps la usan igual, o cuando nació genérica.
 
