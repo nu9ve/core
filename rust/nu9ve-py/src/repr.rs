@@ -17,8 +17,7 @@ pub fn float_repr(value: f64) -> Option<String> {
             .into(),
         );
     }
-    // Rust prints the shortest round-trip digits, as CPython's repr does.
-    let scientific = format!("{:e}", value.abs());
+    let scientific = shortest_scientific(value.abs());
     let (mantissa, exponent) = scientific.split_once('e')?;
     let exponent: i32 = exponent.parse().ok()?;
     let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
@@ -43,6 +42,21 @@ pub fn float_repr(value: f64) -> Option<String> {
         format!("{whole}.{fraction}")
     };
     Some(format!("{sign}{text}"))
+}
+
+/// The shortest round-trip digits of a finite float, as CPython picks them: "1.2345e-7", "1e16".
+fn shortest_scientific(value: f64) -> String {
+    let shortest = format!("{value:e}");
+    let mantissa = shortest.split('e').next().unwrap_or_default();
+    let digits = mantissa.bytes().filter(u8::is_ascii_digit).count();
+    // `{:e}` finds how many digits are enough, but between two texts of that length at the same distance it may take
+    // the odd one. A fixed number of digits rounds the exact value, ties to even. Next to a power of two that rounding
+    // may read back as another float: there `{:e}` is right.
+    let nearest = format!("{value:.*e}", digits.saturating_sub(1));
+    match nearest.parse::<f64>() {
+        Ok(back) if back.to_bits() == value.to_bits() => nearest,
+        _ => shortest,
+    }
 }
 
 /// `format(value, "g")`: six significant digits, trailing zeros removed.

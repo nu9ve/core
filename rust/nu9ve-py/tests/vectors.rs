@@ -53,6 +53,13 @@ fn floats() {
             str_of(&case["repr"]),
             "{case}"
         );
+        // The JSON number of a float is that same float.
+        let number = nu9ve_py::json::float_value(float(&case["bits"])).unwrap();
+        assert_eq!(
+            hex(number.as_f64().unwrap()),
+            str_of(&case["bits"]),
+            "{case}"
+        );
     }
     for case in cases(&v, &["float", "format_g"]) {
         assert_eq!(
