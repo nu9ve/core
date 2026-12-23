@@ -1,0 +1,17 @@
+{
+  "name": "nu9ve-draw-list",
+  "version": "1.0.0",
+  "description": "A 2D canvas context that writes a nu9ve-draw-list-v1 instead of painting",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "check": "tsc --noEmit && bun test",
+    "examples": "bun examples/write.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.0",
+    "typescript": "6.0.3"
+  }
+}

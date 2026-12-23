@@ -4,6 +4,7 @@ target/
 bin/
 obj/
 __pycache__/
+node_modules/
 # nu9ve-icon-v1 §4: lo generado no se guarda en ningún repo; cada app lo genera al empaquetar
 brand/icons/
 
