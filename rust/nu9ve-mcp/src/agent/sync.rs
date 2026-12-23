@@ -95,9 +95,27 @@ fn in_use() -> bool {
     idle.is_none_or(|ns| Duration::from_nanos(ns) < EVERY) && !low_power
 }
 
-#[cfg(not(target_os = "macos"))]
+/// Whether the person is using the PC: input in the last [`EVERY`], and not in Battery Saver.
+#[cfg(windows)]
+fn in_use() -> bool {
+    super::winsys::idle().is_none_or(|t| t < EVERY) && !super::winsys::battery_saver()
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
 fn in_use() -> bool {
     true
+}
+
+/// A clock that stops while the machine sleeps: `Instant` does on macOS and Linux, and not on Windows.
+#[cfg(windows)]
+fn awake() -> Duration {
+    super::winsys::awake()
+}
+
+#[cfg(not(windows))]
+fn awake() -> Duration {
+    static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    START.get_or_init(Instant::now).elapsed()
 }
 
 /// Posts [`NOTICE`] by the distributed notification center, without object or data.
@@ -277,7 +295,7 @@ fn run(
 ) {
     let mut reason = Some(Reason::Start);
     let mut wall = SystemTime::now();
-    let mut mono = Instant::now();
+    let mut mono = awake();
     let mut net = addresses();
     let mut due = Instant::now() + EVERY;
     loop {
@@ -335,9 +353,9 @@ fn run(
                 s.doc_due = Some(s.doc_due.map_or(next, |d| d.min(next)));
             }
         }
-        let (now_wall, now_mono) = (SystemTime::now(), Instant::now());
+        let (now_wall, now_mono) = (SystemTime::now(), awake());
         let gap_wall = now_wall.duration_since(wall).unwrap_or_default();
-        let gap_mono = now_mono.duration_since(mono);
+        let gap_mono = now_mono.saturating_sub(mono);
         (wall, mono) = (now_wall, now_mono);
         let now_net = addresses();
         let back = network_back(&net, &now_net);
@@ -348,12 +366,12 @@ fn run(
             Some(Reason::Wake)
         } else if back {
             Some(Reason::Network)
-        } else if now_mono >= due {
+        } else if Instant::now() >= due {
             // Not in use: look again in a while without a pass.
             if in_use() {
                 Some(Reason::Timer)
             } else {
-                due = now_mono + TICK * 2;
+                due = Instant::now() + TICK * 2;
                 None
             }
         } else {

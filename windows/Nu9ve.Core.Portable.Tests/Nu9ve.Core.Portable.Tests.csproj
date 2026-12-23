@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Nu9ve.Core.Portable\Nu9ve.Core.Portable.csproj" />
+    <ProjectReference Include="..\Nu9ve.Core.Testing\Nu9ve.Core.Testing.csproj" />
   </ItemGroup>
 </Project>

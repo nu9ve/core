@@ -130,8 +130,18 @@ fn trusted(module: &Path) -> Result<(), String> {
             }
         }
     }
-    #[cfg(not(any(unix, target_os = "macos")))]
-    let _ = module;
+    #[cfg(windows)]
+    {
+        let folder = module.parent().unwrap_or(module);
+        for (path, what) in [(module, "the module"), (folder, "the module's folder")] {
+            if !super::winsys::only_this_user(path).map_err(|e| format!("{what}: {e}"))? {
+                return Err(format!("{what} is not this user's only"));
+            }
+        }
+        if !module.is_file() {
+            return Err("the module is not an executable file".into());
+        }
+    }
     Ok(())
 }
 
@@ -468,6 +478,12 @@ impl Service {
     fn command(&self, args: &[&str]) -> Command {
         let mut c = Command::new(&self.module);
         c.arg("--json").args(args).stdin(Stdio::null());
+        // An agent without a console would open one for each request.
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(
+            &mut c,
+            windows_sys::Win32::System::Threading::CREATE_NO_WINDOW,
+        );
         if let Some(dir) = &self.qa_dir
             && std::env::var_os("NU9VE_CLOUD_DIR").is_none()
         {

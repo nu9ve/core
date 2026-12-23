@@ -30,6 +30,8 @@ mod watch;
 // The keychain's pair on Windows.
 #[cfg(windows)]
 mod wincred;
+#[cfg(windows)]
+mod winsys;
 
 use nu9ve_exchange::{Key, State};
 use serde_json::{Map, Value, json};

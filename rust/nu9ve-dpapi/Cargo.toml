@@ -1,0 +1,18 @@
+[package]
+name = "nu9ve-dpapi"
+description = "Windows Data Protection: seal bytes so that only this user on this machine opens them, for secrets that do not fit in the Credential Manager. Empty on other systems"
+edition = "2024"
+rust-version = "1.89"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[target.'cfg(windows)'.dependencies]
+# CryptProtectData and CryptUnprotectData. Already locked by nu9ve-fs and nu9ve-json. MIT or Apache-2.0.
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

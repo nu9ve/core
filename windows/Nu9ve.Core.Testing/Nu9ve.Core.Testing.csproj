@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Piezas falsas para las pruebas de una app, el par de Nu9veAccountTesting en Swift: la cuenta de la suite en memoria
+       (nu9ve-agent-v1 §5.2 a §5.4), sin agente, módulo, navegador ni red. Sólo la referencian proyectos de pruebas. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <TargetPlatformMinVersion></TargetPlatformMinVersion>
+    <RootNamespace>Nu9ve.Testing</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nu9ve.Core.Portable\Nu9ve.Core.Portable.csproj" />
+  </ItemGroup>
+</Project>

@@ -90,5 +90,5 @@ Desde 0.3.0, en macOS, `serve` también es el único dueño del controlador ([`n
 **QA:** `NU9VE_AGENT_DIR` cambia la carpeta del agente y obliga a dar también `NU9VE_DEVICE_FILE`. Con eso, la clave va en un archivo de la carpeta y no en el llavero. `NU9VE_ENGINES_DIR`, `NU9VE_INSTALLED_DIR` y `NU9VE_VOLUMES_DIR` cambian el registro, las apps instaladas y la carpeta de montajes. Sin las dos primeras no hay registro ni apps instaladas: ninguna orden usa los de la persona (desde 0.15.1; la regla está en `nu9ve_ipc::default_dir`, y `tests/qa_folders.rs` la prueba orden por orden). `tests/agent.rs` corre dos máquinas así, con una carpeta compartida.
 
 **Falta** para cerrar F1:
-- en Windows: la superficie, `link.sock` como named pipe, `DnsService`, los discos con marcador fuera de QA y `nu9ve-cloud`;
+- en Windows: la superficie, `link.sock` como named pipe, `DnsService`, los discos con marcador fuera de QA y el aviso local de réplicas (`app.nu9ve.items.changed`);
 - el canal propio entre agentes.
