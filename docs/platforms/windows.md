@@ -116,6 +116,7 @@ flowchart TB
 | `capture-window.ps1` | Captura con `PrintWindow` (sirve con WinUI y ventanas tapadas) | nove |
 | `ui-invoke.ps1` | Recorrer e invocar por UI Automation, el árbol de Narrador | nove |
 | `make-icons.ps1` | `-App <clave>`: corre el generador de `brand/` en el PC (`py -3 -I`) y deja `app.ico` por variante y los logos del MSIX; `-Source <png>`: lo mismo desde otro PNG, con System.Drawing | nove (escritor de .ico) |
+| `index-assets.ps1` | Registra los logos en `resources.pri`: sin eso la barra de tareas achica el ícono y le pone una placa del color de acento | — |
 | `package-msix.ps1` | `-NoSign` empaqueta en `dist\windows\unsigned\` y valida el manifiesto; `-Identity` sube la revisión sobre la instalada; comprueba los `Assets\…` del manifiesto antes de `makeappx` | nove |
 
 ## 9. Paquete e instalador con identidad

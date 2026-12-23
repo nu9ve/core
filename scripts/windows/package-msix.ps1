@@ -11,7 +11,8 @@
 #   3. Lo que va junto al ejecutable: -Include «origen=destino» (el motor, una DLL), -Assets (logos del MSIX que deja
 #      make-icons.ps1) en Assets\ y -Icons (<variante>\app.ico de nu9ve-icon-v1 §6) en Assets\icons\<variante>\. Lo que
 #      falta se avisa; el paquete sale igual.
-#   4. Manifiesto: -Manifest con {{VERSION}} y {{PUBLISHER}} llenos; <Executable>.pri pasa a resources.pri. Cada
+#   4. Manifiesto: -Manifest con {{VERSION}} y {{PUBLISHER}} llenos; <Executable>.pri pasa a resources.pri con los
+#      logos de Assets\ registrados (index-assets.ps1). Cada
 #      Assets\… que nombra el manifiesto debe estar en stage (tal cual o con calificador, .scale-200, .targetsize-24…):
 #      si falta alguno se detiene y dice cuáles, antes de que makeappx lo rechace con un error opaco.
 #   5. makeappx: <Dist>\<Name>-<versión>-x64.msix con -Sign, <Dist>\unsigned\… con -NoSign, para que nada que tome
@@ -146,9 +147,8 @@ if ($Icons -ne '') {
 $text = (Get-Content $Manifest -Raw -Encoding UTF8).Replace('{{VERSION}}', $full).Replace('{{PUBLISHER}}', $Subject)
 if ($text -match '\{\{') { throw 'El manifiesto todavía tiene marcadores {{…}} sin llenar.' }
 [System.IO.File]::WriteAllText((Join-Path $stage 'AppxManifest.xml'), $text, (New-Object System.Text.UTF8Encoding $false))
-$pri = Join-Path $stage "$Executable.pri"
-if (Test-Path $pri) { Copy-Item $pri (Join-Path $stage 'resources.pri') -Force }
-else { throw "No hay $Executable.pri en ${stage}: el publish de WinUI lo genera; sin él la ventana no encuentra sus recursos." }
+# Los logos con sus variantes, en el índice de recursos: sin eso la barra de tareas les pone una placa.
+& (Join-Path $PSScriptRoot 'index-assets.ps1') -Stage $stage -Executable $Executable
 
 # Every Assets\… the manifest names, present in stage: as is, or with a resource qualifier (Name.scale-200.png,
 # Name.targetsize-24_altform-unplated.png) that Windows resolves from the plain name.

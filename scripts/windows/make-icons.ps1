@@ -8,12 +8,14 @@
 #   -Source <png> -Out <carpeta>: desde un PNG cuadrado grande (otro arte, o la salida copiada de una Mac), con
 #     System.Drawing: un app.ico de varias resoluciones (entradas PNG) y los mismos logos del MSIX, en <carpeta>.
 #     Si en la carpeta del PNG ya hay un app.ico del generador, -KeepIco lo usa tal cual en vez de rehacerlo.
+#     Con -MacTile, el PNG es un icon-1024.png de la suite: se recorta a su loseta, sin el margen ni la sombra que macOS
+#     reserva y Windows no (nu9ve-icon-v1 §4). Sin eso, el ícono se ve más chico que los demás en la barra de tareas.
 #
 # Determinista y sin arte binario guardado: lo generado va a una carpeta fuera de git.
 #
 # Uso:
 #   powershell -NoProfile -File scripts\windows\make-icons.ps1 -App app -Out build\icons
-#   powershell -NoProfile -File scripts\windows\make-icons.ps1 -Source build\icons\app\bender\icon-1024.png -Out build\icons\app\windows
+#   powershell -NoProfile -File scripts\windows\make-icons.ps1 -Source build\icons\app\bender\icon-1024.png -MacTile -Out build\icons\app\windows
 #   ... -Background '#0B0F12'   (fondo de la loseta ancha y la pantalla de inicio; transparente por omisión)
 [CmdletBinding(DefaultParameterSetName = 'Source')]
 param(
@@ -21,7 +23,8 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = 'Source')][string]$Source,
     [Parameter(Mandatory = $true)][string]$Out,
     [string]$Background = '',
-    [Parameter(ParameterSetName = 'Source')][switch]$KeepIco
+    [Parameter(ParameterSetName = 'Source')][switch]$KeepIco,
+    [Parameter(ParameterSetName = 'Source')][switch]$MacTile
 )
 $ErrorActionPreference = 'Stop'
 
@@ -51,6 +54,26 @@ New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $original = [System.Drawing.Image]::FromFile((Resolve-Path $Source).Path)
 if ($original.Width -ne $original.Height) { $original.Dispose(); throw "$Source no es cuadrado ($($original.Width)×$($original.Height))." }
 
+if ($MacTile) {
+    # La loseta de macOS: 824 sobre 1024, con margen 100 y radio 186.
+    $unit = $original.Width / 1024.0; $side = [int][Math]::Round(824 * $unit); $corner = [single](372 * $unit)
+    $tile = New-Object System.Drawing.Bitmap $side, $side, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $crop = New-Object System.Drawing.Bitmap $side, $side, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [System.Drawing.Graphics]::FromImage($crop)
+    $from = New-Object System.Drawing.RectangleF ([single](100 * $unit)), ([single](100 * $unit)), ([single](824 * $unit)), ([single](824 * $unit))
+    $g.DrawImage($original, (New-Object System.Drawing.RectangleF 0, 0, $side, $side), $from, [System.Drawing.GraphicsUnit]::Pixel)
+    $g.Dispose()
+    $shape = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $far = [single]($side - $corner)
+    $shape.AddArc(0, 0, $corner, $corner, 180, 90); $shape.AddArc($far, 0, $corner, $corner, 270, 90)
+    $shape.AddArc($far, $far, $corner, $corner, 0, 90); $shape.AddArc(0, $far, $corner, $corner, 90, 90); $shape.CloseFigure()
+    $brush = New-Object System.Drawing.TextureBrush $crop
+    $g = [System.Drawing.Graphics]::FromImage($tile); $g.SmoothingMode = 'AntiAlias'; $g.PixelOffsetMode = 'HighQuality'
+    $g.FillPath($brush, $shape)
+    $g.Dispose(); $brush.Dispose(); $shape.Dispose(); $crop.Dispose(); $original.Dispose()
+    $original = $tile
+}
+
 function New-Scaled([int]$Size) {
     $bmp = New-Object System.Drawing.Bitmap $Size, $Size, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -76,13 +99,19 @@ function Save-Wide([int]$W, [int]$H, [string]$Path) {
 }
 
 try {
-    # MSIX logos (scale-100 and scale-200 where Windows asks for them; the unplated ones for the taskbar).
+    # Los mismos logos del MSIX que el generador (MSIX_LOGOS en make-icons.py). Sin los «unplated» Windows achica el
+    # ícono y le pone detrás una placa del color de acento de la persona.
     Save-Png (New-Scaled 44) (Join-Path $Out 'Square44x44Logo.png')
     Save-Png (New-Scaled 88) (Join-Path $Out 'Square44x44Logo.scale-200.png')
-    Save-Png (New-Scaled 24) (Join-Path $Out 'Square44x44Logo.targetsize-24_altform-unplated.png')
-    Save-Png (New-Scaled 48) (Join-Path $Out 'Square44x44Logo.targetsize-48_altform-unplated.png')
+    Save-Png (New-Scaled 176) (Join-Path $Out 'Square44x44Logo.scale-400.png')
+    foreach ($size in 16, 20, 24, 30, 32, 36, 40, 44, 48, 60, 64, 72, 80, 96, 256) {
+        foreach ($form in '', '_altform-unplated', '_altform-lightunplated') {
+            Save-Png (New-Scaled $size) (Join-Path $Out "Square44x44Logo.targetsize-$size$form.png")
+        }
+    }
     Save-Png (New-Scaled 150) (Join-Path $Out 'Square150x150Logo.png')
     Save-Png (New-Scaled 300) (Join-Path $Out 'Square150x150Logo.scale-200.png')
+    Save-Png (New-Scaled 600) (Join-Path $Out 'Square150x150Logo.scale-400.png')
     Save-Png (New-Scaled 50) (Join-Path $Out 'StoreLogo.png')
     Save-Wide 310 150 (Join-Path $Out 'Wide310x150Logo.png')
     Save-Wide 620 300 (Join-Path $Out 'Wide310x150Logo.scale-200.png')
