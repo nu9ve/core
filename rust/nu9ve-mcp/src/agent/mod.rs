@@ -205,6 +205,10 @@ mod keystore {
     }
 }
 
+fn state_in(dir: &Path) -> io::Result<Value> {
+    Ok(read_json(&dir.join("state.json"))?.unwrap_or_else(|| json!({"seq": 0, "accepted": {}})))
+}
+
 struct Agent {
     dir: PathBuf,
     device_file: PathBuf,
@@ -242,8 +246,7 @@ impl Agent {
     }
 
     fn state(&self) -> io::Result<Value> {
-        Ok(read_json(&self.dir.join("state.json"))?
-            .unwrap_or_else(|| json!({"seq": 0, "accepted": {}})))
+        state_in(&self.dir)
     }
 
     fn paired(&self) -> io::Result<HashMap<String, [u8; 32]>> {
@@ -882,10 +885,13 @@ fn pair(agent: &Agent, device_id: &str, given: &str) -> io::Result<Value> {
             "its device.json is not signed by the key it publishes",
         ));
     }
-    let path = agent.dir.join("paired.json");
-    let mut paired = read_json(&path)?.unwrap_or_else(|| json!({}));
-    paired[device_id] = json!(nu9ve_exchange::encode(&public));
-    write_json(&path, &paired)?;
+    locked(&agent.dir, || {
+        link::account::paired_by_hand(&agent.dir, device_id)?;
+        let path = agent.dir.join("paired.json");
+        let mut paired = read_json(&path)?.unwrap_or_else(|| json!({}));
+        paired[device_id] = json!(nu9ve_exchange::encode(&public));
+        write_json(&path, &paired)
+    })?;
     forget(agent, device_id)?;
     Ok(
         json!({"paired": device_id, "name": record["body"]["name"], "fingerprint": nu9ve_exchange::shown(&fingerprint)}),
@@ -894,16 +900,20 @@ fn pair(agent: &Agent, device_id: &str, given: &str) -> io::Result<Value> {
 
 /// What was accepted from a device, forgotten when it is paired again or unpaired: a new key starts over.
 fn forget(agent: &Agent, device_id: &str) -> io::Result<()> {
+    forget_in(&agent.dir, device_id)
+}
+
+fn forget_in(dir: &Path, device_id: &str) -> io::Result<()> {
     if !device_like(device_id) {
         return Ok(());
     }
-    locked(&agent.dir, || {
-        let mut state = agent.state()?;
+    locked(dir, || {
+        let mut state = state_in(dir)?;
         if let Some(accepted) = state["accepted"].as_object_mut() {
             accepted.retain(|k, _| !k.starts_with(&format!("{device_id}/")));
         }
-        write_json(&agent.dir.join("state.json"), &state)?;
-        match fs::remove_dir_all(agent.dir.join("seen").join(device_id)) {
+        write_json(&dir.join("state.json"), &state)?;
+        match fs::remove_dir_all(dir.join("seen").join(device_id)) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
             _ => Ok(()),
         }
@@ -911,13 +921,17 @@ fn forget(agent: &Agent, device_id: &str) -> io::Result<()> {
 }
 
 fn unpair(agent: &Agent, device_id: &str) -> io::Result<Value> {
-    let path = agent.dir.join("paired.json");
-    let mut paired = read_json(&path)?.unwrap_or_else(|| json!({}));
-    let removed = paired
-        .as_object_mut()
-        .and_then(|m| m.remove(device_id))
-        .is_some();
-    write_json(&path, &paired)?;
+    let removed = locked(&agent.dir, || {
+        let path = agent.dir.join("paired.json");
+        let mut paired = read_json(&path)?.unwrap_or_else(|| json!({}));
+        let removed = paired
+            .as_object_mut()
+            .and_then(|m| m.remove(device_id))
+            .is_some();
+        write_json(&path, &paired)?;
+        link::account::unpaired(&agent.dir, device_id)?;
+        Ok(removed)
+    })?;
     forget(agent, device_id)?;
     trade::forget_device(agent, device_id)?;
     Ok(json!({"unpaired": device_id, "was_paired": removed}))

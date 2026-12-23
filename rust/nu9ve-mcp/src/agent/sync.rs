@@ -22,7 +22,6 @@ pub const EVERY: Duration = Duration::from_secs(15 * 60);
 /// More than this between the wall clock and the monotonic one is a sleep.
 const SLEEP_GAP: Duration = Duration::from_secs(60);
 /// The notice an app listens to: a replica changed; reread. No object, no data.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // Sólo lo publica macOS.
 pub const NOTICE: &str = "app.nu9ve.items.changed";
 
 /// Why a pass runs, for the log and for `cloud_sync_state`.
@@ -119,8 +118,13 @@ fn awake() -> Duration {
 }
 
 /// Posts [`NOTICE`] by the distributed notification center, without object or data.
-#[cfg(target_os = "macos")]
 pub fn notify() {
+    post(NOTICE);
+}
+
+/// Posts a notice by its name, without object or data.
+#[cfg(target_os = "macos")]
+pub fn post(name: &str) {
     use std::ffi::{CString, c_void};
     #[link(name = "CoreFoundation", kind = "framework")]
     unsafe extern "C" {
@@ -140,7 +144,7 @@ pub fn notify() {
         fn CFRelease(cf: *const c_void);
     }
     const UTF8: u32 = 0x0800_0100;
-    let Ok(name) = CString::new(NOTICE) else {
+    let Ok(name) = CString::new(name) else {
         return;
     };
     // SAFETY: a CF string we create and release; the center is a process-wide singleton not to be released.
@@ -161,7 +165,7 @@ pub fn notify() {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn notify() {}
+pub fn post(_: &str) {}
 
 #[derive(Default)]
 struct State {

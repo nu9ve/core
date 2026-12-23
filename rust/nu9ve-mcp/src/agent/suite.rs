@@ -440,7 +440,9 @@ pub(super) fn run(a: &Agent, method: &str, args: &Map<String, Value>) -> Result<
         }
     } else if super::cloud::owns(method) {
         match super::cloud::Service::find(&a.dir, a.device_id()) {
-            Some(cloud) => cloud.method(method, args),
+            Some(cloud) => cloud
+                .with_link(super::link::Link::of(a))
+                .method(method, args),
             None => Err(RpcError::new(
                 "unknown_method",
                 "This agent has no cloud module.",
@@ -481,6 +483,13 @@ fn dispatch(
             ));
         };
         let out = super::link::method(link, request.method, request.params)?;
+        // Connected again: the next pass takes its key from the account.
+        if request.method == "link_account"
+            && request.params.contains_key("enabled")
+            && let Some(cloud) = cloud
+        {
+            cloud.ask();
+        }
         if request.method == "link_sync" {
             let a = agent
                 .lock()

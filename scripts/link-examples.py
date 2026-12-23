@@ -27,6 +27,7 @@ MAX_FILES = 10000
 MAX_PATH = 1024
 METHODS = {
     'hello': (set(), set()),
+    'changed': (set(), set()),
     'exchange': ({'since'}, set()),
     'offers': (set(), {'app'}),
     'fetch': ({'offer_id', 'path', 'offset'}, {'length'}),
@@ -219,6 +220,8 @@ def build():
     requests = [
         ('hello', {'v': 1, 'method': 'hello'}, None),
         ('exchange', {'v': 1, 'method': 'exchange', 'since': 12}, None),
+        ('changed', {'v': 1, 'method': 'changed'}, None),
+        ('changed says nothing else', {'v': 1, 'method': 'changed', 'app': 'media'}, 'invalid_params'),
         ('offers', {'v': 1, 'method': 'offers'}, None),
         ('offers of an app', {'v': 1, 'method': 'offers', 'app': 'media'}, None),
         ('fetch to the end', {'v': 1, 'method': 'fetch', 'offer_id': offer['offer_id'], 'path': offer['files'][0]['path'], 'offset': 0}, None),

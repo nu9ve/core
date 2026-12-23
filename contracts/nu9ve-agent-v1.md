@@ -207,7 +207,7 @@ Versión menor del 2026-12-16 (agente 0.12.0). La llave de los archivos de la pe
 
 ### 5.4 Lo que publica esta máquina (`cloud_v1` 0.13)
 
-Versión menor del 2026-12-18 (agente 0.14.0). Lo que esta máquina sube al espacio para sus otros dispositivos: la carpeta de [elementos](nu9ve-items-v1.md#1-dónde) de cada app que la persona activa, como una fuente más (un escritor por app y máquina), y documentos JSON que se reemplazan, uno por nombre y máquina, como la foto de [proyectos](nu9ve-projects-v1.md). **Nada se publica por omisión:** la persona lo activa por app y por documento. Como en §5.3, el trabajo lo hace el módulo; el agente valida, lo corre y decide **cuándo**. Un agente anterior responde `unknown_method`.
+Versión menor del 2026-12-18 (agente 0.14.0). Lo que esta máquina sube al espacio para sus otros dispositivos: la carpeta de [elementos](nu9ve-items-v1.md#1-dónde) de cada app que la persona activa, como una fuente más (un escritor por app y máquina), y documentos JSON que se reemplazan, uno por nombre y máquina, como la foto de [proyectos](nu9ve-projects-v1.md). **Nada se publica por omisión:** la persona lo activa por app y por documento. La única excepción es la clave del canal entre agentes ([link §2.1](nu9ve-link-v1.md#21-pares-por-la-cuenta)), sin datos de la persona más que el nombre de la máquina. Como en §5.3, el trabajo lo hace el módulo; el agente valida, lo corre y decide **cuándo**. Un agente anterior responde `unknown_method`.
 
 | Método | Recibe | Responde | Orden del módulo |
 | --- | --- | --- | --- |

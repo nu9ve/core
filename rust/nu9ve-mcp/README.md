@@ -61,6 +61,8 @@ Desde 0.6.0 ([agente §5.1](../../contracts/nu9ve-agent-v1.md#51-modelos-models_
 
 ### El canal entre agentes (`link_v1`)
 
+Desde 0.17.0, las máquinas aprobadas en la cuenta son pares sin emparejarlas ([link §2.1](../../contracts/nu9ve-link-v1.md#21-pares-por-la-cuenta), `link/account.rs`), y un cambio de ofertas avisa a los pares (`changed`).
+
 Desde 0.13.0 ([canal entre agentes](../../contracts/nu9ve-link-v1.md)), en `src/agent/link/`. Mientras sirve, el agente escucha en el puerto 47100 (otro libre si está ocupado), anuncia `_nu9ve-link._tcp` por Bonjour en macOS y busca a sus pares emparejados, y sirve el socket local `link.sock` junto a `suite.sock`; `engine_info.link` da los dos. TLS 1.3 con la clave del dispositivo como clave cruda (`tls.rs`, rustls con ring), aceptando sólo pares de `paired.json`. Métodos sólo para apps, sin herramientas MCP y sin el candado del agente: `link_offer`, `link_withdraw`, `link_offers`, `link_peers`, `link_address`, `link_remote` y `link_sync`. Antes de cada lectura del intercambio trae por el canal los registros de los pares alcanzables. Sus archivos van en `<agente>/link/` (`offers.json`, `addresses.json`, `seen.json`, `since.json`, `listen.json`). En QA escucha sólo en `127.0.0.1` en un puerto libre y sin Bonjour; `NU9VE_LINK_BIND` y `NU9VE_LINK_BONJOUR` lo cambian. `tests/link.rs` lo prueba con tres agentes en carpetas temporales: emparejados y no, una dirección que responde con otra clave, rutas fuera de la oferta y de la raíz, archivos cambiados, corte y reanudación por rango, el SHA-256 del cierre, el intercambio por el canal y quitar el emparejado. Bonjour no tiene prueba automática.
 
 ### La cuenta (`cloud_v1`)

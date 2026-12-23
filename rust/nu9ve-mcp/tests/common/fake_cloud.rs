@@ -68,6 +68,10 @@ fn main() {
     let doc_file = |doc: &str| format!("doc-on-{}", doc.replace('/', "_"));
     let on = |i: usize| arg(i) == "on";
 
+    // The channel key of nu9ve-link-v1 §2.1 goes out by itself: tests/link_account.rs. Here, what the person turns on.
+    if args.get(1).is_some_and(|doc| doc == "nu9ve-link-key/1") {
+        return ok(r#"{"published":false,"docs":[],"refused":0}"#);
+    }
     match args[0].as_str() {
         "status" => {
             logged_in();
