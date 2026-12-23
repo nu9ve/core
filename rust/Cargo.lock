@@ -662,7 +662,7 @@ dependencies = [
 
 [[package]]
 name = "nu9ve-mcp"
-version = "0.15.1"
+version = "0.16.0"
 dependencies = [
  "base64",
  "if-addrs",
@@ -688,6 +688,7 @@ dependencies = [
  "security-framework",
  "serde_json",
  "tempfile",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

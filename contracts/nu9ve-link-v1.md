@@ -133,7 +133,7 @@ Los bytes no caben en un marco del motor (1 MiB), así que **la entrega va por u
 ## 9. Sistemas
 
 - **macOS:** Bonjour con `DNSServiceRegister` y `DNSServiceBrowse` del sistema. Al anunciar y conectar, macOS pide una vez el permiso de **Red local**; al aceptar conexiones entrantes, el cortafuegos puede preguntar una vez si el agente está firmado.
-- **Windows:** el mismo canal y el mismo puerto; Bonjour con `DnsServiceRegister` y `DnsServiceBrowse` de Windows 10 o más nuevo, y el cortafuegos de Windows pide permiso para el puerto la primera vez. El socket local del §6 es un named pipe. **Sin probar:** espera a tener el PC.
+- **Windows:** el mismo canal y el mismo puerto; Bonjour con `DnsServiceRegister` y `DnsServiceBrowse` de Windows 10 o más nuevo, y el cortafuegos de Windows pide permiso para el puerto la primera vez. El socket local del §6 es un named pipe. **Sin implementar:** el named pipe y `DnsService`.
 
 ## 10. Ejemplos
 
@@ -142,4 +142,4 @@ Los bytes no caben en un marco del motor (1 MiB), así que **la entrega va por u
 ## 11. Decisiones abiertas
 
 1. **Emparejar por el canal.** Hoy se empareja leyendo `device.json` del otro en la carpeta de intercambio. Sin carpeta compartida hace falta otra vía (escribir la huella y aceptar la primera conexión que la presente, o la cuenta de la suite).
-2. **Windows** (§9): por probar.
+2. **Windows** (§9): el agente escucha y ofrece por el motor `suite`; faltan el named pipe del §6 (`engine_info.link.socket` es `null`), `DnsService` y probarlo entre máquinas.

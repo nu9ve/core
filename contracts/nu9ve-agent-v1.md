@@ -20,6 +20,7 @@ Estado: **vigente** desde el 2026-12-04. Cambia sólo por versión. Con la versi
 En la carpeta: el binario (`nu9ve` o `nu9ve.exe`) y `agent.json` (§2). Es hermana de `engines/` ([registro §1](nu9ve-registry-v1.md#1-dónde)) y de `device.json` ([dispositivo §1](nu9ve-device-v1.md#1-dónde)).
 
 - **Debe:** en macOS, el LaunchAgent declara `ProcessType` `Interactive`: el agente atiende entrada en vivo (pads MIDI) y abre apps al frente, y la política de fondo de `Background` lo frena. El plist se vuelve a escribir y cargar en cada instalación o actualización (§3, §4) y en «Arrancar» (§5); uno viejo se corrige al actualizar el agente.
+- **Debe:** en Windows, la tarea corre sin administrador, sin ventana, también con batería y sin límite de tiempo (el que pone Windows por omisión la para a las 72 horas). Se vuelve a escribir en los mismos casos que el plist.
 - **Debe:** `NU9VE_AGENT_DIR` (ruta absoluta) reemplaza la carpeta. En QA se usa **siempre**, y un instalador en QA **no** registra el arranque en el sistema: sólo copia y escribe `agent.json`. Si la variable no es absoluta, no hay agente.
 - **Debe:** un instalador con sandbox o en un paquete MSIX escribe la carpeta real, sin virtualizar. Si no puede, no instala: un agente en el contenedor de una app sería otro agente.
 
@@ -99,7 +100,7 @@ Decisión del usuario del 2026-12-14 (§8, punto 5): da igual qué app de la sui
 - **Debe:** si otra app ya lo instaló, no hay hoja: `--auto` da `keep` o `update`. Pudo instalarlo después de esa respuesta, así que la app pregunta `nu9ve agent state` justo antes de mostrarla. Una vista que ofrece el agente en contexto también sólo mira: aparecer no lo instala ni lo actualiza.
 - **La cuenta:** el agente que traen las apps es `public` y no lleva el módulo `nu9ve-cloud` (§5.2). Mientras no haya una compilación `cloud` que se distribuya, la sección Cuenta dice que falta y cómo tenerla; cuando la haya, la hoja la instala con el agente.
 - **Conviene:** la pieza común, `Nu9veAgentOffer` en [Swift](../swift/README.md#nu9veagentoffer-ofrecer-el-agente) (su par en WinUI está por implementar), con la hoja, el texto común en español e inglés, el recuerdo de «Ahora no» y la oferta en contexto. Cada app sólo pasa su nombre y su línea de «qué habilita aquí». Con un agente `public`, la línea de la cuenta dice que su módulo se instala aparte. Así todas se ven y se comportan igual.
-- **En Windows,** lo mismo, con la tarea programada en lugar del LaunchAgent, en cuanto `install` sea compatible allá: por implementar.
+- **En Windows,** lo mismo, con la tarea programada en lugar del LaunchAgent, y la hoja de WinUI está por implementar.
 
 ## 4. Instalar, actualizar, quitar
 
