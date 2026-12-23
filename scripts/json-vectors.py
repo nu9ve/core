@@ -64,6 +64,15 @@ ACCEPTED = [
     ('float_many_digits', '0.12345678901234568'),
     ('float_rounds_to_shortest', '0.1000000000000000055511151231257827'),
     ('float_exponent_upper', '2E-3'),
+    # A reader that does not round to the nearest double changes the last digit of about one in ten of these.
+    ('float_reads_nearest', '10.478027277614267'),
+    ('float_reads_nearest_list', '[14.613973572684927, 1789812859.1615043, 9037.137137137137, -7.609666419769839e-160]'),
+    # Halfway between two doubles: the even one.
+    ('float_tie_more_digits', '9007199254740993.0'),
+    ('float_tie_sci', '12345678901234567.0'),
+    # Two shortest texts at the same distance from the double: the even last digit.
+    ('float_shortest_tie', '0.59140777587890625'),
+    ('float_shortest_tie_list', '[-1737136758.31640625, 800238925.69140625, 1272089542691403.25, 5.6843418860808015e-14]'),
     # Strings: Python's escapes with ensure_ascii=False.
     ('string_escapes', '"a\\"b\\\\c\\n\\r\\t\\b\\f"'),
     ('string_controls', '"\\u0000\\u0001\\u001f"'),
@@ -95,8 +104,6 @@ REJECTED = [
 LIMITS = [
     ('int_negative_zero', '-0', 'serde_json lo lee como el float -0.0 y escribe -0.0'),
     ('int_beyond_u64', '18446744073709551616', 'serde_json lo lee como float y escribe 1.8446744073709552e+19'),
-    ('float_tie_more_digits', '9007199254740993.0', 'Empate exacto entre dos doubles: Python redondea al par; serde_json sin float_roundtrip no siempre'),
-    ('float_tie_sci', '12345678901234567.0', 'Empate exacto entre dos doubles: Python redondea al par; serde_json sin float_roundtrip no siempre'),
     ('int_below_i64', '-9223372036854775809', 'serde_json lo lee como float y escribe -9.223372036854776e+18'),
 ]
 

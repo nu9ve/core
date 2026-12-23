@@ -21,7 +21,7 @@ class VectorTest {
     @Test
     fun vectorsAreTheContractsOwn() {
         assertEquals("nu9ve-json-v1", root.text("contract"))
-        assertEquals(listOf(48, 6, 5, 5), listOf("accepted", "rejected", "limits", "uuid5").map { cases(it).size })
+        assertEquals(listOf(54, 6, 3, 5), listOf("accepted", "rejected", "limits", "uuid5").map { cases(it).size })
     }
 
     @Test
