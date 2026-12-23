@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- El reproductor de nu9ve-draw-list-v1 en Windows, con Direct2D por medio de Win2D. Va aparte de Nu9ve.WinUI porque
+       sólo lo quiere una app que recibe dibujos de otro lenguaje: así ninguna otra carga Win2D. Quien lee y comprueba la
+       lista está en Nu9ve.Core.Portable (Drawing/). -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Nu9ve.Drawing</RootNamespace>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.3.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nu9ve.Core.Portable\Nu9ve.Core.Portable.csproj" />
+  </ItemGroup>
+</Project>
