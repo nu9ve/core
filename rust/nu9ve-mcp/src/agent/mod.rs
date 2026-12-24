@@ -14,19 +14,27 @@ mod models;
 // cloud_v1 0.13 (nu9ve-agent-v1 §5.4): the turn of each document this machine publishes.
 mod publish;
 // nu9ve-surface-v1 §12: the suite page opens apps and sends their shortcuts.
+#[cfg(any(target_os = "macos", windows))]
+mod front;
 #[cfg(target_os = "macos")]
 mod launch;
+#[cfg(windows)]
+#[path = "launch_windows.rs"]
+mod launch;
 mod serve;
-// nu9ve-surface-v1: the controller of the whole suite. CoreMIDI, so macOS only for now (§10.4).
-#[cfg(target_os = "macos")]
+// nu9ve-surface-v1: the controller of the whole suite, where there is a MIDI system: CoreMIDI and WinMM.
+#[cfg(any(target_os = "macos", windows))]
 pub mod surface;
 // The suite engine: a Unix socket, or a named pipe on Windows.
 mod suite;
 mod sync;
 mod trade;
-// Folder changes by kqueue, for the surface and the lights' recording trigger.
+// Folder changes, for the surface and the lights' recording trigger: by kqueue, or by the change
+// notifications of Windows.
 #[cfg(target_os = "macos")]
 mod watch;
+#[cfg(windows)]
+use nu9ve_ipc::watch;
 // The keychain's pair on Windows.
 #[cfg(windows)]
 mod wincred;

@@ -775,7 +775,7 @@ fn listen(_: &Path, _: Arc<Served>) -> io::Result<(nu9ve_ipc::Transport, Listeni
 pub(super) fn start(
     agent: Arc<Mutex<Agent>>,
     stopper: Stopper,
-    surface: Option<PathBuf>,
+    surface: Option<String>,
     lights: Option<Arc<super::lights::Service>>,
     models: Option<Arc<super::models::Service>>,
     cloud: Option<Arc<super::cloud::Service>>,
@@ -794,10 +794,7 @@ pub(super) fn start(
     let mut extra = Map::new();
     if let Some(socket) = &surface {
         capabilities.push(SURFACE);
-        extra.insert(
-            "surface".into(),
-            serde_json::json!({"socket": socket.to_string_lossy()}),
-        );
+        extra.insert("surface".into(), serde_json::json!({"socket": socket}));
     }
     if lights.is_some() {
         capabilities.push(super::lights::CAPABILITY);

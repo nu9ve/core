@@ -75,7 +75,7 @@ Desde 0.14.0 ([agente §5.4](../../contracts/nu9ve-agent-v1.md#54-lo-que-publica
 
 ### El controlador de la suite (`surface_v1`)
 
-Desde 0.3.0, en macOS, `serve` también es el único dueño del controlador ([`nu9ve-surface-v1`](../../contracts/nu9ve-surface-v1.md)), con `nu9ve-midi` para el perfil, las luces y CoreMIDI:
+Desde 0.3.0 en macOS y desde 0.19.0 en Windows, `serve` también es el único dueño del controlador ([`nu9ve-surface-v1`](../../contracts/nu9ve-surface-v1.md)), con `nu9ve-midi` para el perfil, las luces y CoreMIDI o WinMM. Lo que sigue vale en los dos sistemas; [lo propio de Windows](#la-superficie-en-windows) va al final:
 
 - Sirve `runtime/surface` en la carpeta del agente (carpeta `0700`, socket `0600`, sólo el mismo usuario por `getpeereid`), marcos de 4 bytes más JSON de hasta 64 KiB. Mientras lo sirve, el motor `suite` dice `surface_v1` y la ruta en `engine_info.surface.socket`.
 - Lee los mapas de `controllers/<perfil>/<app>.json` y `controllers/suite.json`, y la señal de grabación de `recording/`, carpetas hermanas de la del agente (`NU9VE_CONTROLLERS_DIR` y `NU9VE_RECORDING_DIR` las cambian). Las vigila con kqueue.
@@ -91,8 +91,18 @@ Desde 0.3.0, en macOS, `serve` también es el único dueño del controlador ([`n
 - **`install` y launchd, desde 0.5.1:** tras `bootout` espera a que launchd suelte el servicio; `bootstrap` en `gui/<uid>` se reintenta unos segundos, luego `kickstart -k` si sigue cargado, y si nada funciona es un error (antes quedaba un agente instalado y parado sin aviso). El agente corre con el entorno de launchd, no con el de la app que corrió `install --auto`.
 - `surface::Server` y `surface::Surface` son públicos para las pruebas: `tests/surface.rs` conecta apps falsas al socket real con un MIDI falso (acciones, luces, mapa que cambia en disco, página por foco, zona mientras se graba, control de página, `released`, `hello` inválido y, desde 0.5.0, efectos que corren, se reemplazan y se paran, capas contra una zona de grabación, el aparato que se va y vuelve, el agente que se reinicia, la salida de Programmer, el reloj que se apaga y una salida lenta; desde 0.5.1, el vigilante con una apertura que no vuelve; desde 0.6.1, los argumentos objeto y el cliente en Rust de `nu9ve-surface` contra el agente real, de `hello` a `leave` con todos los pads apagados; desde 0.8.0, la página de la suite sin apps, sus acciones, la acción guardada hasta el `hello`, su plazo de 20 s y el recorrido con Session; desde 0.9.0, la app que se esconde y devuelve la página de la suite, la que arranca escondida y el color propio de `installed/`).
 
+#### La superficie en Windows
+
+- **La puerta** (`src/agent/surface/listen.rs`): un named pipe de `nu9ve_ipc::pipe::StreamServer`, y `runtime\surface` es el archivo que lo nombra, escrito cuando el pipe ya contesta y borrado al parar ([surface §2.1](../../contracts/nu9ve-surface-v1.md#21-en-windows)).
+- **Las carpetas** se vigilan con `nu9ve_ipc::watch`, sin temporizador. También el disparo de las luces al grabar.
+- **Un puerto ocupado** no abre: queda anotado y se intenta otra vez con el `hello` o la salida de una app y con un cambio de archivos. El registro lo dice una vez.
+- **Abrir apps** (`src/agent/launch_windows.rs`): sólo paquetes MSIX. Lee su `AppxManifest.xml` y activa su primera aplicación por COM (`IApplicationActivationManager`), con `--background` si va oculta. Windows sólo deja cambiar la ventana del frente a quien recibió la última entrada, y un pad no cuenta: el agente manda antes un movimiento de ratón vacío. Los atajos van por `SendInput`, sólo si la app sigue al frente.
+- **Se arranca de nuevo** lanzándose a sí mismo y terminando con 75: el nuevo espera hasta 10 s el candado del anterior (`NU9VE_AGENT_AFTER`).
+- **Pruebas:** `tests/surface.rs` corre entera sobre pipes reales con un MIDI falso, y `tests/agent.rs` abre la superficie con el programa real y prueba el relevo. A mano, porque toma la pantalla: `brings_a_real_package_to_the_front`, con `NU9VE_TEST_BUNDLE`. En el PC, Paint quedó al frente al primer intento, cerrado (1,6 s) y detrás de otra ventana (0,6 s).
+- **Sin probar:** un controlador real por WinMM, una ventana minimizada, un atajo mandado a una app, abrir oculta o con `url`, y el arranque de nuevo tras un MIDI trabado.
+
 **QA:** `NU9VE_AGENT_DIR` cambia la carpeta del agente y obliga a dar también `NU9VE_DEVICE_FILE`. Con eso, la clave va en un archivo de la carpeta y no en el llavero. `NU9VE_ENGINES_DIR`, `NU9VE_INSTALLED_DIR` y `NU9VE_VOLUMES_DIR` cambian el registro, las apps instaladas y la carpeta de montajes. Sin las dos primeras no hay registro ni apps instaladas: ninguna orden usa los de la persona (desde 0.15.1; la regla está en `nu9ve_ipc::default_dir`, y `tests/qa_folders.rs` la prueba orden por orden). `tests/agent.rs` corre dos máquinas así, con una carpeta compartida.
 
 **Falta** para cerrar F1:
-- en Windows: la superficie, `link.sock` como named pipe, `DnsService`, los discos con marcador fuera de QA y el aviso local de réplicas (`app.nu9ve.items.changed`);
+- en Windows: `link.sock` como named pipe, `DnsService`, los discos con marcador fuera de QA y el aviso local de réplicas (`app.nu9ve.items.changed`);
 - el canal propio entre agentes.

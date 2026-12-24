@@ -19,8 +19,8 @@ const ORPHAN_CHECK: Duration = Duration::from_secs(2);
 /// A change is published once things settle for this long: an engine writes its record, a disk mounts.
 const SETTLE: Duration = Duration::from_millis(800);
 
-/// The surface loop on one event longer than this is stuck (a call into CoreMIDI that never returns).
-#[cfg(target_os = "macos")]
+/// The surface loop on one event longer than this is stuck (a call into the MIDI system that never returns).
+#[cfg(any(target_os = "macos", windows))]
 const STUCK: Duration = Duration::from_secs(20);
 /// After this many refused CoreMIDI clients the agent starts again.
 #[cfg(target_os = "macos")]
@@ -89,6 +89,35 @@ pub(super) fn restart(reason: &str) -> ! {
     unsafe { libc::_exit(75) }
 }
 
+/// Windows has no `exec`, and its task starts the agent only at login: the agent starts another like itself and
+/// ends. The new one waits for the serve lock, which goes with this process ([`ServeLock::take`]).
+#[cfg(windows)]
+pub(super) fn restart(reason: &str) -> ! {
+    log(&format!("starting again: {reason}"));
+    let next = std::env::current_exe().and_then(|exe| {
+        std::process::Command::new(exe)
+            .args(std::env::args_os().skip(1))
+            .env(AFTER, std::process::id().to_string())
+            .spawn()
+    });
+    if let Err(e) = next {
+        log(&format!("could not run again: {e}"));
+    }
+    // SAFETY: this process, with no destructors: a thread stuck in a driver must not hold its end.
+    unsafe {
+        use windows_sys::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+        TerminateProcess(GetCurrentProcess(), 75);
+    }
+    std::process::exit(75)
+}
+
+/// In the environment of an agent that takes over from the one that started it: its pid.
+#[cfg(windows)]
+const AFTER: &str = "NU9VE_AGENT_AFTER";
+/// How long the new agent waits for the old one to let the serve lock go.
+#[cfg(windows)]
+const TAKE_OVER: Duration = Duration::from_secs(10);
+
 /// The lock that makes this the only agent serving from its folder. Its text says who holds it.
 pub(super) struct ServeLock {
     file: fs::File,
@@ -119,6 +148,17 @@ impl ServeLock {
             .create(true)
             .truncate(false)
             .open(lock_path(dir))?;
+        #[cfg(windows)]
+        if std::env::var_os(AFTER).is_some() {
+            let deadline = Instant::now() + TAKE_OVER;
+            while matches!(file.try_lock(), Err(fs::TryLockError::WouldBlock))
+                && Instant::now() < deadline
+            {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            // Taken again below, once for both ways in.
+            let _ = file.unlock();
+        }
         match file.try_lock() {
             Ok(()) => {}
             Err(fs::TryLockError::WouldBlock) => {
@@ -536,38 +576,51 @@ fn cycle(agent: &Mutex<Agent>, reading: bool) {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 type SurfaceServer = Option<super::surface::Server>;
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", windows)))]
 type SurfaceServer = ();
 
-/// The surface socket, with CoreMIDI. If it cannot be served the agent goes on without it: apps then
-/// open their controller directly (surface §1).
+/// CoreMIDI. A client it refuses for a reason other than the server starting is refused for ever in this
+/// process (-2 on the M1): after a few, the agent starts again.
 #[cfg(target_os = "macos")]
+fn midi() -> super::surface::MidiFactory {
+    use nu9ve_midi::coremidi::{CoreMidi, SERVER_STARTING, client_status};
+    let mut refused = 0;
+    Box::new(move |sink| match CoreMidi::new("nu9ve agent", sink) {
+        Ok(midi) => Ok(Box::new(midi) as Box<dyn nu9ve_midi::MidiSystem>),
+        Err(e) => {
+            if client_status(&e).is_some_and(|s| !SERVER_STARTING.contains(&s)) {
+                refused += 1;
+                if refused >= CLIENT_REFUSED {
+                    restart(&format!("{e}, {refused} times in this process"));
+                }
+            }
+            Err(e)
+        }
+    })
+}
+
+/// WinMM.
+#[cfg(windows)]
+fn midi() -> super::surface::MidiFactory {
+    Box::new(|sink| {
+        let midi = nu9ve_midi::winmm::WinMidi::new("nu9ve agent", sink)?;
+        Ok(Box::new(midi) as Box<dyn nu9ve_midi::MidiSystem>)
+    })
+}
+
+/// The surface socket, with the MIDI of this system. If it cannot be served the agent goes on without it:
+/// apps then open their controller directly (surface §1).
+#[cfg(any(target_os = "macos", windows))]
 fn start_surface(dir: &Path, lights: Option<Arc<super::lights::Service>>) -> SurfaceServer {
     use super::surface::{Do, LookView};
-    use nu9ve_midi::coremidi::{SERVER_STARTING, client_status};
-    use nu9ve_midi::{MidiSystem, coremidi::CoreMidi};
     let (socket, controllers, recording) = super::surface::paths(dir);
-    // A client CoreMIDI refuses for a reason other than the server starting is refused for ever in this
-    // process (-2 on the M1): after a few, the agent starts again.
-    let mut refused = 0;
     let config = super::surface::Config {
         socket,
         controllers,
         recording,
-        midi: Box::new(move |sink| match CoreMidi::new("nu9ve agent", sink) {
-            Ok(midi) => Ok(Box::new(midi) as Box<dyn MidiSystem>),
-            Err(e) => {
-                if client_status(&e).is_some_and(|s| !SERVER_STARTING.contains(&s)) {
-                    refused += 1;
-                    if refused >= CLIENT_REFUSED {
-                        restart(&format!("{e}, {refused} times in this process"));
-                    }
-                }
-                Err(e)
-            }
-        }),
+        midi: midi(),
         stuck: Some(super::surface::Stuck {
             after: STUCK,
             then: Box::new(|why| restart(why)),
@@ -622,16 +675,17 @@ fn start_surface(dir: &Path, lights: Option<Arc<super::lights::Service>>) -> Sur
     }
 }
 
-#[cfg(target_os = "macos")]
-fn surface_socket(surface: &SurfaceServer) -> Option<PathBuf> {
-    surface.as_ref().map(|s| s.socket().to_path_buf())
+/// What the engine says as `surface.socket` (surface §2).
+#[cfg(any(target_os = "macos", windows))]
+fn surface_address(surface: &SurfaceServer) -> Option<String> {
+    surface.as_ref().map(super::surface::Server::address)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", windows)))]
 fn start_surface(_: &Path, _: Option<Arc<super::lights::Service>>) -> SurfaceServer {}
 
-#[cfg(not(target_os = "macos"))]
-fn surface_socket(_: &SurfaceServer) -> Option<PathBuf> {
+#[cfg(not(any(target_os = "macos", windows)))]
+fn surface_address(_: &SurfaceServer) -> Option<String> {
     None
 }
 
@@ -655,10 +709,10 @@ pub(super) fn serve(agent: Agent) -> io::Result<Value> {
     // because the surface's suite page sets looks (surface §12).
     let lights = super::lights::Service::start(&agent.dir);
     // nu9ve-surface-v1: dropped on every way out, which darkens the controller and tells the apps (§7).
-    // Fuera de macOS la superficie es `()`.
-    #[cfg_attr(not(target_os = "macos"), allow(clippy::let_unit_value))]
+    // En Linux la superficie es `()`.
+    #[cfg_attr(not(any(target_os = "macos", windows)), allow(clippy::let_unit_value))]
     let surface = start_surface(&agent.dir, lights.clone());
-    let socket = surface_socket(&surface);
+    let surface_at = surface_address(&surface);
     // A QA agent whose test went away without stopping it (its temporary folder deleted) stops too.
     let qa_dir = super::qa().then(|| agent.dir.clone());
     // nu9ve-usage-v1: model calls and their usage entries, served without the agent's lock.
@@ -675,7 +729,7 @@ pub(super) fn serve(agent: Agent) -> io::Result<Value> {
     let _engine = super::suite::start(
         agent.clone(),
         watcher.stopper(),
-        socket,
+        surface_at,
         lights,
         models,
         cloud,
