@@ -170,7 +170,7 @@ Encendido por defecto obliga a que silenciar sea inmediato y a que el sonido nun
 - **Debe:** silenciar es durable, sobrevive a reinstalar y también calla el sonido de tema de los avisos del sistema ([avisos §7](nu9ve-notifications-v1.md#7-sonido)).
 - **Debe:** las reglas de [§6](#6-cuándo-calla) pesan más que el valor por defecto: con el sistema en silencio, con sus efectos de sonido apagados, o al reproducir o grabar si la persona eligió callar, la app calla aunque esté «encendida».
 - **Debe:** el volumen por defecto es moderado y lo frecuente es lo más bajo, como ya fija la receta (`hover` a −37 dB de sonoridad).
-- El Setup con identidad es la excepción: sigue arrancando en silencio, porque todavía no hay preferencia de nadie ([windows-app-v1 §9](windows-app-v1.md#instalador-con-identidad)).
+- El Setup con identidad sigue la misma regla: puede sonar desde que abre, moderado y con su botón de silencio siempre a la vista ([windows-app-v1 §9](windows-app-v1.md#instalador-con-identidad)).
 
 Ajustes → Apariencia, después de Tipografía:
 

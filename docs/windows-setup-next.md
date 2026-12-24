@@ -13,7 +13,7 @@
 | `--demo` (no tomar el paquete de la carpeta) y rechazo de palabras desconocidas / opciones sin valor | sólo nove (`SetupArguments`) | En `InstallerArguments.Parse`/`Problem` | Hoy `--quiet --bogus` con un paquete al lado instalaría; y no hay forma de ver la demostración junto a un paquete |
 | `--quiet` sin escribir archivos: la salida va a la consola heredada (`AttachConsole(-1)` o los streams redirigidos) | nove; nüün escribe `last-setup.txt` | Ayudante en `Nu9ve.WinUI` | Contrato: «sin paquete no escribe nada»; un argumento inválido tampoco debería |
 | Vista previa de skins sin guardar | nove reinstala el tema apuntando `Storage` a una carpeta que no existe | `ThemeService.Preview(preferences)` que recalcula sin `Storage.Write` | `Update` guarda `theme.json`; un Setup no debe escribir preferencias. El rodeo de nove funciona pero es frágil |
-| Música opcional sintetizada (sin archivos), en silencio al abrir y con botón siempre visible | nove (`SetupTune`, `SetupSound` con `MediaPlayer`) | Quizá `Nu9ve.Core.Portable/Sound/Tune.cs` (render a WAV) si otra app la quiere | nu9ve-theme-v1 §12 aplicado a un Setup |
+| Ventana dibujada, música con efectos y páginas | Cada Setup | **Hecho:** [`Nu9ve.Stage`](../windows/README.md#escena-de-un-setup-nu9vestage) | nu9ve-theme-v1 §12 aplicado a un Setup |
 
 Formas de cada app, en `WindowShapes`: `SdCard` (nüün) y, si se acepta, `Sail(rig)` de nove (vela mayor y foque sobre el cuerpo y el casco que se estrecha abajo, del ícono de `make-icons.ps1`; hoy `Nove.Core.Setup.SetupShape`, con `IsSimple` y pruebas).
 

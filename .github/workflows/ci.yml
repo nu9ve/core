@@ -96,7 +96,9 @@ jobs:
       - run: dotnet test windows/Nu9ve.Core.Portable.Tests
       - run: dotnet test windows/Nu9ve.Core.Tests
       - run: dotnet test windows/Nu9ve.Drawing.Tests
+      - run: dotnet test windows/Nu9ve.Setup.Tests
       - run: dotnet build windows/Nu9ve.WinUI
+      - run: dotnet build windows/Nu9ve.Stage
   cargo-deny:
     # Licenses fit for a closed binary, advisories, bans and sources (rust/deny.toml).
     runs-on: ubuntu-latest

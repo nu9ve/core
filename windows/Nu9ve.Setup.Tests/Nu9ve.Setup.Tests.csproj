@@ -12,6 +12,8 @@
     <Compile Include="..\Nu9ve.WinUI\Setup\PackageIdentity.cs" Link="Setup\PackageIdentity.cs" />
     <Compile Include="..\Nu9ve.WinUI\Setup\InstallerErrors.cs" Link="Setup\InstallerErrors.cs" />
     <Compile Include="..\Nu9ve.WinUI\Setup\WindowOutline.cs" Link="Setup\WindowOutline.cs" />
+    <Compile Include="..\Nu9ve.Stage\StageFrame.cs" Link="Stage\StageFrame.cs" />
+    <Compile Include="..\Nu9ve.Stage\StagePace.cs" Link="Stage\StagePace.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

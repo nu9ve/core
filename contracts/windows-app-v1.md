@@ -134,7 +134,8 @@ Para lo que lanzan herramientas externas usa **alias MSIX con un solo rol permit
 
 El instalador nativo de MSIX (App Installer) no se puede personalizar. Para que instalar se sienta como la app, **conviene** un **Setup propio** opcional, junto al MSIX y no en su lugar.
 - **Aspecto:** sigue el original de la app o uno de sus skins. Puede tener forma propia (ventana por capas con alfa por pixel, sin el rectángulo de siempre), estética demoscene, keygen o skin de Winamp, animación y música.
-- **Música y sonido:** siguen el §12 del tema. Arrancan en silencio salvo que el usuario ya los haya encendido, siempre con un botón de silencio visible.
+- **Música y sonido:** siguen el §12 del tema. Pueden sonar desde que abre, a volumen moderado y por debajo de lo que la persona tenga puesto en Windows. **Debe** haber un botón de silencio visible en todas las páginas, a un clic, que calla al momento; con un lector de pantalla activo, el Setup arranca en silencio. `--quiet` nunca suena.
+- **Movimiento:** en reposo es lento y deja leer; crece con el progreso y llega a su máximo al terminar. **Debe** quedarse quieto si la persona apagó las animaciones de Windows, y un destello es un velo breve, nunca la ventana entera en blanco.
 - **Debe seguir siendo un instalador honesto:**
   - Firmado.
   - Instala con la API de paquetes (`PackageManager`), igual que `Add-AppxPackage`.
