@@ -279,6 +279,16 @@ def release_cases(root):
             pass
         check(name + ': nothing ran', runner.calls, [])
 
+    # Reading the window leaves no __pycache__ beside the pinned scripts: sync-core.sh --check would refuse it.
+    pinned = Path(root) / 'pinned'
+    pinned.mkdir()
+    for script in ('nu9ve_sign.py', 'nu9ve_dmg.py'):
+        (pinned / script).write_bytes((Path(sign.__file__).resolve().parent / script).read_bytes())
+    code = 'import runpy, sys; runpy.run_path(sys.argv[1])["window_tool"]()'
+    ran = subprocess.run([sys.executable, '-I', '-c', code, str(pinned / 'nu9ve_sign.py')], capture_output=True, text=True)
+    check('the window tool leaves nothing behind', (ran.stderr, sorted(p.name for p in pinned.iterdir())),
+          ('', ['nu9ve_dmg.py', 'nu9ve_sign.py']))
+
     for name, args in (('ad hoc', dict(identity='-')), ('a product with capitals', dict(product='QA')),
                        ('a format that is not dmg or zip', dict(fmt='pkg')),
                        ('an app without Developer ID', dict(run=Packer(authority='Authority=Apple Development: x\n')))):

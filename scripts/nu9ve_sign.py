@@ -295,7 +295,11 @@ def window_tool():
         raise SignError('--window needs scripts/nu9ve_dmg.py: add it to vendor/nu9ve-core.paths and pin the core again')
     spec = importlib.util.spec_from_file_location('nu9ve_dmg', str(path))
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    before, sys.dont_write_bytecode = sys.dont_write_bytecode, True  # a __pycache__ in vendor/ fails sync-core.sh --check
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = before
     return module
 
 
