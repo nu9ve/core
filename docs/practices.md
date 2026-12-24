@@ -77,10 +77,10 @@ Cómo firma cada app de Mac hoy (releído el 2026-12-14):
 | kyu | `nu9ve_sign.py` en `package-app.sh` | `KYU_SIGN_IDENTITY` | No | Sí | No |
 | jiu | `nu9ve_sign.py` en `package-app.sh` | `JIU_SIGN_IDENTITY` | No | Sí | No |
 | neuf | `nu9ve_sign.py` en `install.sh` | — (`NU9VE_SIGN_IDENTITY`) | No | No | No |
-| curado | `nu9ve_sign.py` en `sign-local.ts` (Tauri) | `CURADO_SIGNING_IDENTITY` | No | No | No en la Mac; Windows tiene el suyo |
+| curado | `nu9ve_sign.py` en `sign-local.ts` (Tauri) | `CURADO_SIGNING_IDENTITY` | `Contents/Helpers/nu9ve` | Sí, con `Nu9veBuildID` | `bun run desktop:release` sobre `nu9ve_sign.py release`, publicada con `nu9ve_release.py`; Windows tiene el suyo |
 | Fractos | Xcode, firma manual con Apple Development | — | No | Sí | No |
 
-Ninguna tiene todavía Developer ID. Las dos que traen el agente no lo ofrecen al primer uso todavía (sólo en Ajustes), y lo ponen en carpetas distintas.
+Sólo curado se ha publicado con Developer ID. De las tres que traen el agente, cada una en una carpeta distinta, curado lo ofrece al primer uso; Stalker y nüün, sólo en Ajustes.
 
 ### 2.2 Publicar una release
 
@@ -229,7 +229,7 @@ Releído en los repos el 2026-11-28. Cada práctica, con quién ya la tiene; la 
 | `vendor/nu9ve-core/** -text` en `.gitattributes` ([README](../README.md#cómo-lo-usa-una-app)) | neuf; nüün y curado fuerzan LF en todo el repo | Clipper, kyu, SoundBender, Stalker y Fractos; nove pasa de `text eol=lf` a `-text` |
 | Un gate local de un comando que corre `--check` (§3) | kyu y SoundBender (`scripts/validate.sh`), Stalker (`scripts/check.sh`), Fractos (`scripts/verify-packages.sh`) | Clipper, nove y nüün (está en su CI, no en un script); neuf (lo corre al construir); curado (repartido en varios comandos) |
 | Firmar con `scripts/nu9ve_sign.py` (§2.1) | SoundBender, Stalker, nüün, nove, kyu, jiu, neuf y curado | Fractos (firma con Xcode) |
-| Publicar con `nu9ve_sign.py release` y estampar `Nu9veBuildDate` (§2.2) | SoundBender (lista, sin publicar: espera el Developer ID); la fecha, también Stalker, nüün, kyu, jiu y Fractos | Las demás |
+| Publicar con `nu9ve_sign.py release` y estampar `Nu9veBuildDate` (§2.2) | curado; SoundBender (lista, sin publicar); la fecha, también Stalker, nüün, kyu, jiu y Fractos | Las demás |
 | Guardar la build anterior al instalar (§2) | nüün, Fractos | kyu (la borra), Stalker (copia encima), nove (a mano), Clipper (sin instalador) |
 | QA por `<APP>_QA_ROOT` (§1) | nüün, nove, Stalker, neuf | curado (sólo propuesto), kyu (un argumento), Clipper (raíces sueltas), Fractos (`MAC_QA_*`); SoundBender usa el nombre viejo `SOUNDSHOP_` |
 | Comprobar que no falte ninguna cadena traducida (`scripts/check_localization.py`) | nüün | curado, nove y SoundBender, que tienen interfaz en dos idiomas |
