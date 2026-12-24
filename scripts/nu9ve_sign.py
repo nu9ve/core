@@ -29,7 +29,7 @@ The rules (docs/practices.md §2.1):
   with a notarytool keychain profile and waits, staples the ticket and asks Gatekeeper.
 - Releasing takes an .app already built and stamped (Nu9veBuildDate in its Info.plist), signs it with --distribution,
   notarizes and staples it, packs it in a .dmg (signed, notarized and stapled too) or a .zip, and writes next to it
-  `<file>.sha256` and `<product>-<version>.json`, the manifest, last. It refuses to overwrite a release of the same
+  `<file>.sha256` and `<product>-<version>-macos.json`, the manifest, last. It refuses to overwrite a release of the same
   version, so the previous ones stay.
 """
 
@@ -50,6 +50,7 @@ MACHO_MAGICS = {
     b'\xfe\xed\xfa\xce', b'\xfe\xed\xfa\xcf', b'\xce\xfa\xed\xfe', b'\xcf\xfa\xed\xfe',  # thin, both byte orders
     b'\xca\xfe\xba\xbe', b'\xbe\xba\xfe\xca',  # universal
 }
+ARCHES = {0x0100000c: 'arm64', 0x01000007: 'x64'}  # cputype of a Mach-O
 KINDS = {'development': 'Apple Development', 'distribution': 'Developer ID Application'}
 
 
@@ -235,6 +236,7 @@ def bundle_facts(app):
         'build_date': day.group(0),
         'built_at': stamped,
         'build_id': info.get('Nu9veBuildID') or None,
+        'arch': architecture(Path(app) / 'Contents/MacOS' / str(info.get('CFBundleExecutable') or '')),
         'minimum_system': info.get('LSMinimumSystemVersion') or None,
     }
 
@@ -247,6 +249,24 @@ def valid_day(year, month, day):
         return False
 
 
+def architecture(executable):
+    """`arm64`, `x64` or `universal` (both), from the Mach-O header of the app's executable."""
+    with open(executable, 'rb') as handle:
+        header = handle.read(4096)
+    order = 'big' if header[:4] in (b'\xca\xfe\xba\xbe', b'\xfe\xed\xfa\xcf') else 'little'
+    word = lambda at: int.from_bytes(header[at:at + 4], order)
+    if header[:4] == b'\xca\xfe\xba\xbe':
+        kinds = {word(8 + 20 * index) for index in range(min(word(4), 16))}
+    elif header[:4] in MACHO_MAGICS:
+        kinds = {word(4)}
+    else:
+        raise SignError('%s is not a Mach-O executable' % Path(executable).name)
+    names = {ARCHES[kind] for kind in kinds if kind in ARCHES}
+    if not names:
+        raise SignError('%s is for neither arm64 nor x64' % Path(executable).name)
+    return 'universal' if len(names) == 2 else names.pop()
+
+
 def file_stem(app, version):
     """`<App>-<version>`, with anything but letters, digits, dot, dash and underscore made a dash."""
     return re.sub(r'[^A-Za-z0-9._-]+', '-', Path(app).stem).strip('-') + '-' + version
@@ -256,7 +276,7 @@ def release_paths(out, app, product, version, fmt):
     """(artifact, its .sha256, the manifest)."""
     out = Path(out)
     artifact = out / ('%s.%s' % (file_stem(app, version), fmt))
-    return artifact, Path(str(artifact) + '.sha256'), out / ('%s-%s.json' % (product, version))
+    return artifact, Path(str(artifact) + '.sha256'), out / ('%s-%s-macos.json' % (product, version))
 
 
 def sha256(path):
@@ -304,10 +324,13 @@ def manifest(product, facts, artifact, digest):
         'build_date': facts['build_date'],
         'built_at': facts['built_at'],
         'build_id': facts['build_id'],
+        'platform': 'macos',
+        'arch': facts['arch'],
         'minimum_system': facts['minimum_system'],
         'file': Path(artifact).name,
         'size': Path(artifact).stat().st_size,
         'sha256': digest,
+        'signature': 'public',
         'notarized': True,
     }
 

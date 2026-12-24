@@ -191,6 +191,21 @@ def facts_cases(root):
             failures.append('accepted: ' + name)
         except sign.SignError:
             pass
+    def macho(name, data):
+        path = Path(root) / name
+        path.write_bytes(data)
+        return path
+    thin = lambda kind: b'\xcf\xfa\xed\xfe' + kind.to_bytes(4, 'little')
+    fat = lambda *kinds: b'\xca\xfe\xba\xbe' + len(kinds).to_bytes(4, 'big') + b''.join(
+        kind.to_bytes(4, 'big') + bytes(16) for kind in kinds)
+    check('arm64', sign.architecture(macho('arm', thin(0x0100000c))), 'arm64')
+    check('x64', sign.architecture(macho('intel', thin(0x01000007))), 'x64')
+    check('universal', sign.architecture(macho('both', fat(0x01000007, 0x0100000c))), 'universal')
+    try:
+        sign.architecture(macho('script', b'#!/bin/sh\n'))
+        failures.append('a script has an architecture')
+    except sign.SignError:
+        pass
     check('file stem', sign.file_stem('/x/Sound Bender QA.app', '1.2.0'), 'Sound-Bender-QA-1.2.0')
 
 
@@ -219,9 +234,10 @@ def release_cases(root):
     check('manifest', shown, {
         'manifest': 1, 'product': 'qa', 'version': '1.2.0', 'build': '42', 'bundle_id': 'xyz.nu9ve.qa.sign',
         'build_date': '2026-12-14', 'built_at': '2026-12-14T09:30:00Z', 'build_id': 'abc1234',
-        'minimum_system': '14.0', 'file': 'QA-1.2.0.dmg', 'size': artifact.stat().st_size, 'sha256': digest,
+        'platform': 'macos', 'arch': sign.architecture('/usr/bin/true'), 'minimum_system': '14.0',
+        'file': 'QA-1.2.0.dmg', 'size': artifact.stat().st_size, 'sha256': digest, 'signature': 'public',
         'notarized': True})
-    check('manifest name', described.name, 'qa-1.2.0.json')
+    check('manifest name', described.name, 'qa-1.2.0-macos.json')
 
     runner = Packer()
     try:

@@ -108,9 +108,9 @@ Una release es la `.app` que la persona descarga: firmada con Developer ID, nota
        --inner Contents/Helpers/app-engine --inner Contents/MacOS/nu9ve \
        --team-requirement Contents/MacOS/nu9ve --entitlements packaging/App.entitlements
    ```
-   Elige la única «Developer ID Application» del llavero si la app no pasa `--identity`, y se niega con ad hoc. Firma con sello de tiempo, notariza y engrapa la app; la empaqueta en `App-<versión>.dmg` con un enlace a Aplicaciones, firma ese `.dmg`, lo notariza y lo engrapa también (es lo que se descarga). Con `--format zip`, un `.zip` de `ditto` de la app engrapada. Al lado deja `App-<versión>.dmg.sha256` y, al final, el manifiesto `<producto>-<versión>.json`.
+   Elige la única «Developer ID Application» del llavero si la app no pasa `--identity`, y se niega con ad hoc. Firma con sello de tiempo, notariza y engrapa la app; la empaqueta en `App-<versión>.dmg` con un enlace a Aplicaciones, firma ese `.dmg`, lo notariza y lo engrapa también (es lo que se descarga). Con `--format zip`, un `.zip` de `ditto` de la app engrapada. Al lado deja `App-<versión>.dmg.sha256` y, al final, el manifiesto `<producto>-<versión>-macos.json`.
 4. **Probar la descarga** en otra cuenta o Mac: abrir el `.dmg`, arrastrar la app y abrirla sin aviso de Gatekeeper.
-5. **Subir el archivo, su `sha256` y el manifiesto** al sitio de descargas, y anotar la release en la bitácora de la app.
+5. **Subir el archivo, su `sha256` y el manifiesto** ([abajo](#publicar-una-app-abierta)), y anotar la release en la bitácora de la app.
 
 Nunca sobrescribe: si en `--out` ya está esa versión (el archivo, su `sha256` o el manifiesto), se niega antes de firmar. Las releases anteriores se quedan donde estaban; `--out` vive fuera de git (`releases/` en el `.gitignore` de la app). Si algo falla al empaquetar o notarizar el `.dmg`, lo borra y no escribe el manifiesto: un manifiesto presente quiere decir una release completa.
 
@@ -126,10 +126,13 @@ El manifiesto:
   "build_date": "2026-12-14",
   "built_at": "2026-12-14T09:30:00Z",
   "build_id": "abc1234",
+  "platform": "macos",
+  "arch": "arm64",
   "minimum_system": "14.0",
   "file": "App-1.2.0.dmg",
   "size": 48123904,
   "sha256": "…",
+  "signature": "public",
   "notarized": true
 }
 ```
@@ -137,7 +140,31 @@ El manifiesto:
 - `product` es la clave del producto con que se emiten sus licencias (minúsculas, cifras y guiones).
 - `build_date` es el día de `Nu9veBuildDate`, `AAAA-MM-DD`: una licencia cubre esta build si su `updates_until` es ese día o posterior. La página de descargas lo usa para decir qué licencias la abren.
 - `built_at` y `build_id` son los de `Info.plist` sin tocar; `build_id` y `minimum_system` son `null` si la app no los trae.
+- `platform` es `macos` o `windows`, y `arch`, `arm64`, `x64` o `universal` (en la Mac, leída del ejecutable).
+- `signature` es `public` (Developer ID, o una autoridad que Windows reconoce), `development` (un certificado propio) o `none`. `notarized` es sólo de la Mac.
 - `manifest` sube si un campo cambia de sentido; uno nuevo no lo sube.
+
+**En Windows,** el `release.ps1` común arma `<App>-<versión>-windows-x64.zip` con su `sha256` y su manifiesto ([scripts de Windows](../windows/README.md#scripts-de-windows-scriptswindows)). La versión es la de la Mac: la cuarta cifra del MSIX sólo va en `build`. Una app con otro instalador escribe los dos con `nu9ve_release.py windows <archivo> --product app --version 1.2.0 --signature …`.
+
+#### Publicar una app abierta
+
+Sus releases viven en GitHub, en su repo público, con el tag `v<versión>`. Las sube [`nu9ve_release.py`](../scripts/nu9ve_release.py) con `gh`, que cada máquina deja con sesión una vez (`gh auth login`, a mano). Cada máquina construye desde el mismo commit, ya subido, y suma lo suyo a un solo borrador, que nadie más ve:
+
+```bash
+python3 -I vendor/nu9ve-core/scripts/nu9ve_release.py upload --repo owner/app releases/app-1.2.0-macos.json --notes-file notas.md
+```
+
+En el PC es lo mismo con `py -3 -I` y el manifiesto de `dist\windows\release\`. Después, en la Mac, `check` baja lo que GitHub guarda y lo comprueba, y `publish` hace lo mismo y lo vuelve público:
+
+```bash
+python3 -I vendor/nu9ve-core/scripts/nu9ve_release.py publish --repo owner/app --version 1.2.0 --platform macos --platform windows
+```
+
+- Se nombran las plataformas que debe traer, ni una más ni una menos: así no sale una a medias por olvido.
+- Se niega si el repo es privado, si faltan notas, si un archivo no es el de su manifiesto, si la build es de otro commit, si Gatekeeper no acepta el de la Mac o si el de Windows no lleva firma pública.
+- Una release ya pública sólo recibe otra plataforma con `upload --published`, porque sus archivos quedan públicos al momento. Un archivo que ya está no se cambia sin `--replace`.
+
+Publicar es un paso aparte y siempre a pedido de quien publica la app. Una app de pago no pasa por aquí.
 
 ## 3. El gate local
 
