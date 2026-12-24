@@ -153,7 +153,6 @@ mod windows {
     use std::fs;
     use std::io;
     use std::path::{Path, PathBuf};
-    use std::time::Duration;
 
     /// Ends the reads and writes of every clone.
     pub fn close(stream: &Stream) {
@@ -186,7 +185,12 @@ mod windows {
                 "pid": std::process::id(),
                 "process_start_us": me.start_us,
             });
-            write(file, text.to_string().as_bytes())?;
+            nu9ve_fs::atomic_write_with(
+                file,
+                text.to_string().as_bytes(),
+                nu9ve_fs::SyncMode::Plain,
+            )
+            .map_err(io::Error::from)?;
             Ok(Self {
                 file: file.to_path_buf(),
                 name,
@@ -212,24 +216,11 @@ mod windows {
         }
     }
 
-    /// Windows does not replace a file while another program reads it, and an app may be reading the one of an
-    /// agent that crashed: tried for a second.
-    fn write(file: &Path, text: &[u8]) -> io::Result<()> {
-        let mut left = 20;
-        loop {
-            match nu9ve_fs::atomic_write_with(file, text, nu9ve_fs::SyncMode::Plain) {
-                Ok(()) => return Ok(()),
-                Err(_) if left > 0 => left -= 1,
-                Err(e) => return Err(e.into()),
-            }
-            std::thread::sleep(Duration::from_millis(50));
-        }
-    }
-
     #[cfg(test)]
     mod tests {
         use super::*;
         use std::os::windows::fs::OpenOptionsExt;
+        use std::time::Duration;
 
         #[test]
         fn a_file_left_behind_is_replaced_once_its_reader_is_done() {
