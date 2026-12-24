@@ -23,7 +23,7 @@ RFC3339_UTC = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z')
 RFC3339_UTC_MS = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z')
 STATES = ('idle', 'preparing', 'recording', 'finalizing')
 CAPTURES = ('screen', 'system_audio', 'microphone', 'camera')
-CLOCKS = ('coremedia-host-clock',)
+CLOCKS = ('coremedia-host-clock', 'qpc')
 MAX_BYTES = 4 * 1024
 MAX_SAFE = 2 ** 53 - 1
 REQUIRED = ('contract', 'app', 'app_version', 'pid', 'process_start_us', 'seq', 'state', 'session_id', 'epoch',
@@ -178,6 +178,8 @@ def session_time_us(epoch, now_ns):
 
 SESSION = 'ded6fcd1-7019-42e1-835e-c25896147a7f'
 EPOCH = {'clock': 'coremedia-host-clock', 'value': 123456789000, 'timescale': 1000000000}
+# Windows: QueryPerformanceCounter, in units of 100 ns.
+QPC = {'clock': 'qpc', 'value': 987654321012, 'timescale': 10000000}
 
 
 def doc(**changes):
@@ -225,6 +227,8 @@ def build():
     case('unknown fields are ignored', text(doc(library='personal')), None)
     case('another producer', text(doc(app='escenario')), None, 'escenario.json')
     case('epoch with another timescale', text(doc(epoch={**EPOCH, 'value': 123456789, 'timescale': 1000})), None)
+    case('recording on Windows', text(doc(epoch=QPC)), None)
+    case('finalizing on Windows', text(doc(**FINALIZING, epoch=QPC)), None)
     case('not JSON', '{"contract":', 'not_json')
     case('NaN is not JSON', text(doc()).replace('5120', 'NaN'), 'not_json')
     case('too large', text(doc(note='x' * MAX_BYTES)), 'too_large')
@@ -244,6 +248,7 @@ def build():
     case('recording without epoch', text(doc(epoch=None)), 'bad_epoch')
     case('epoch timescale zero', text(doc(epoch={**EPOCH, 'timescale': 0})), 'bad_epoch')
     case('epoch from another clock', text(doc(epoch={**EPOCH, 'clock': 'wall-clock'})), 'bad_epoch')
+    case('clock names are exact', text(doc(epoch={**QPC, 'clock': 'QPC'})), 'bad_epoch')
     case('preparing with an epoch', text(doc(**{**PREPARING, 'epoch': EPOCH})), 'bad_epoch')
     case('wall clock without milliseconds', text(doc(epoch_wall_clock='2026-11-27T18:00:00Z')),
          'bad_epoch_wall_clock')
@@ -278,6 +283,7 @@ def build():
     for name, files, procs in [
         ('empty folder', {}, live),
         ('recording', {'stalker.json': text(doc())}, live),
+        ('recording on Windows', {'stalker.json': text(doc(epoch=QPC))}, live),
         ('preparing: quiet, not capturing yet', {'stalker.json': text(doc(**PREPARING))}, live),
         ('finalizing: neither quiet nor capturing', {'stalker.json': text(doc(**FINALIZING))}, live),
         ('idle', {'stalker.json': text(doc(**IDLE))}, live),
@@ -289,6 +295,8 @@ def build():
         derive_cases.append({'name': name, 'files': files, 'processes': procs, 'derived': derive(files, procs)})
     by_name = {c['name']: c['derived'] for c in derive_cases}
     assert by_name['recording']['capturing'] and by_name['recording']['quiet']
+    assert by_name['recording on Windows'] == {**by_name['recording'], 'sessions': [
+        {**by_name['recording']['sessions'][0], 'epoch': QPC}]}
     assert by_name['preparing: quiet, not capturing yet'] == {
         'capturing': False, 'quiet': True,
         'sessions': [{'app': 'stalker', 'session_id': SESSION, 'state': 'preparing',
@@ -312,6 +320,7 @@ def build():
                             'act': want})
 
     epoch_ns = 123456789000
+    qpc_ns = 98_765_432_101_200
     time_cases = []
     for name, epoch, now_ns, want in [
         ('at the epoch', EPOCH, epoch_ns, 0),
@@ -319,6 +328,10 @@ def build():
         ('sub-microsecond is truncated', EPOCH, epoch_ns + 1_999, 1),
         ('before the epoch: no event', EPOCH, epoch_ns - 1, None),
         ('epoch in milliseconds', {**EPOCH, 'value': 123456, 'timescale': 1000}, 123_456_000_000 + 1_000_000, 1000),
+        ('qpc: at the epoch', QPC, qpc_ns, 0),
+        ('qpc: 12.5 s later', QPC, qpc_ns + 12_500_000_000, 12_500_000),
+        ('qpc: nine units are not a microsecond', QPC, qpc_ns + 900, 0),
+        ('qpc: one unit before the epoch', QPC, qpc_ns - 100, None),
         ('timescale that does not divide', {**EPOCH, 'value': 1, 'timescale': 3}, 333_333_334, 0),
     ]:
         got = session_time_us(epoch, now_ns)
