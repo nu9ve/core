@@ -36,6 +36,7 @@ The rules (docs/practices.md §2.1):
 import argparse
 import datetime
 import hashlib
+import importlib.util
 import json
 import os
 import plistlib
@@ -287,20 +288,35 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def pack(app, artifact, fmt, identity, run=subprocess.run):
+def window_tool():
+    """nu9ve_dmg.py, next to this file: only an app with its own window needs it."""
+    path = Path(__file__).resolve().parent / 'nu9ve_dmg.py'
+    if not path.is_file():
+        raise SignError('--window needs scripts/nu9ve_dmg.py: add it to vendor/nu9ve-core.paths and pin the core again')
+    spec = importlib.util.spec_from_file_location('nu9ve_dmg', str(path))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def pack(app, artifact, fmt, identity, run=subprocess.run, window=None):
     """The stapled app in a .zip (ditto, as Finder makes it) or a .dmg with a link to /Applications, the .dmg
-    signed with the same identity (not when ad hoc)."""
+    signed with the same identity (not when ad hoc). `window` is the folder nu9ve_dmg.py reads: the .dmg opens with
+    the app's own picture."""
     app, artifact = Path(app), Path(artifact)
     if fmt == 'zip':
         run(['/usr/bin/ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', str(app), str(artifact)], check=True)
         return
-    with tempfile.TemporaryDirectory(prefix='nu9ve-dmg-') as folder:
-        staging = Path(folder) / app.stem
-        staging.mkdir()
-        run(['/usr/bin/ditto', str(app), str(staging / app.name)], check=True)
-        os.symlink('/Applications', str(staging / 'Applications'))
-        run(['/usr/bin/hdiutil', 'create', '-quiet', '-volname', app.stem, '-srcfolder', str(staging), '-ov',
-             '-format', 'UDZO', str(artifact)], check=True)
+    if window:
+        window_tool().build(app, artifact, window, run)
+    else:
+        with tempfile.TemporaryDirectory(prefix='nu9ve-dmg-') as folder:
+            staging = Path(folder) / app.stem
+            staging.mkdir()
+            run(['/usr/bin/ditto', str(app), str(staging / app.name)], check=True)
+            os.symlink('/Applications', str(staging / 'Applications'))
+            run(['/usr/bin/hdiutil', 'create', '-quiet', '-volname', app.stem, '-srcfolder', str(staging), '-ov',
+                 '-format', 'UDZO', str(artifact)], check=True)
     if identity != AD_HOC:
         run(['/usr/bin/codesign', '--force', '--sign', identity, '--timestamp', str(artifact)], check=True)
 
@@ -336,7 +352,7 @@ def manifest(product, facts, artifact, digest):
 
 
 def release(app, product, profile, out, identity, fmt='dmg', inner=(), nested=(), entitlements=None,
-            team_requirement_paths=(), run=subprocess.run):
+            team_requirement_paths=(), run=subprocess.run, window=None):
     """Sign with Developer ID, notarize, staple, pack, hash and write the manifest. Returns (artifact, manifest)."""
     if not PRODUCT.match(product or ''):
         raise SignError('the product key is lowercase letters, digits and dashes: %r' % product)
@@ -345,6 +361,10 @@ def release(app, product, profile, out, identity, fmt='dmg', inner=(), nested=()
     if identity == AD_HOC:
         raise SignError('a release needs a Developer ID Application identity, not ad hoc')
     app = Path(app)
+    if window:
+        if fmt != 'dmg':
+            raise SignError('only a dmg has a window')
+        window_tool().check(window, app.stem)  # before signing and before Apple sees anything
     facts = bundle_facts(app)
     artifact, checksum, described = release_paths(out, app, product, facts['version'], fmt)
     taken = [p.name for p in (artifact, checksum, described) if p.exists()]
@@ -355,7 +375,7 @@ def release(app, product, profile, out, identity, fmt='dmg', inner=(), nested=()
     sign(app, identity, inner, nested, entitlements, True, team_requirement_paths, run)
     notarize(app, profile, run)
     try:
-        pack(app, artifact, fmt, identity, run)
+        pack(app, artifact, fmt, identity, run, window)
         if fmt == 'dmg':
             notarize_disk_image(artifact, profile, run)
         digest = sha256(artifact)
@@ -409,6 +429,7 @@ def main(argv=None):
     profile_option(releaser)
     releaser.add_argument('--out', required=True, help='the folder for the .dmg or .zip, its .sha256 and the manifest')
     releaser.add_argument('--format', choices=FORMATS, default='dmg')
+    releaser.add_argument('--window', help='a folder with window.json and its picture, for the .dmg (nu9ve_dmg.py)')
     args = parser.parse_args(argv)
 
     try:
@@ -420,7 +441,8 @@ def main(argv=None):
             identity, note = choose_identity(args.identity, distribution=True)
             print('Signing: ' + note, file=sys.stderr)
             artifact, described = release(args.app, args.product, args.profile, args.out, identity, args.format,
-                                          args.inner, args.nested, args.entitlements, args.team_requirement)
+                                          args.inner, args.nested, args.entitlements, args.team_requirement,
+                                          window=args.window)
             print('Released: %s\nManifest: %s' % (artifact, described))
             return 0
         identity, note = choose_identity(args.identity, ad_hoc=args.ad_hoc, distribution=args.distribution)
@@ -434,7 +456,7 @@ def main(argv=None):
         sign(args.app, identity, args.inner, args.nested, args.entitlements, args.distribution, args.team_requirement)
         print('Signed and verified: ' + args.app)
         return 0
-    except (SignError, subprocess.CalledProcessError) as error:
+    except (ValueError, OSError, subprocess.CalledProcessError) as error:
         print('nu9ve_sign: %s' % error, file=sys.stderr)
         return 1
 

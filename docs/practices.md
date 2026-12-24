@@ -146,6 +146,19 @@ El manifiesto:
 
 **En Windows,** el `release.ps1` común arma `<App>-<versión>-windows-x64.zip` con su `sha256` y su manifiesto ([scripts de Windows](../windows/README.md#scripts-de-windows-scriptswindows)). La versión es la de la Mac: la cuarta cifra del MSIX sólo va en `build`. Una app con otro instalador escribe los dos con `nu9ve_release.py windows <archivo> --product app --version 1.2.0 --signature …`.
 
+#### La ventana del `.dmg`
+
+Sin más, el `.dmg` abre una ventana blanca con la app y Aplicaciones. Con `--window <carpeta>`, `release` le pone la imagen de la app: es lo que en la Mac corresponde al Setup con identidad de Windows ([`Nu9ve.Stage`](../windows/README.md#escena-de-un-setup-nu9vestage)). macOS sólo admite ahí una imagen quieta y los dos íconos: sin animación, música ni botones, así que la identidad va en el dibujo.
+
+La carpeta lleva `window.json` y su PNG al doble de tamaño; [`nu9ve_dmg.py`](../scripts/nu9ve_dmg.py) dice los campos. La app fija ese script junto a `nu9ve_sign.py`.
+
+- **Los dos lugares se entienden solos:** dónde está la app, dónde se suelta y el camino entre los dos, con una línea que lo diga.
+- **Los nombres los escribe el Finder,** en negro o en blanco según la apariencia de la persona. Debajo de cada uno va un tono medio liso; se niega por debajo de 3:1 con cualquiera de los dos.
+- **Nada importante en los últimos 64 puntos:** quien tiene visibles las barras de pestañas y de estado del Finder no los ve.
+- **El dibujo sale de un script** de la app, con sus colores y su letra, como los íconos.
+
+Para verla sin firmar ni notarizar: `nu9ve_dmg.py App.app prueba.dmg --window carpeta`. No abre el Finder ni pide permisos.
+
 #### Publicar una app abierta
 
 Sus releases viven en GitHub, en su repo público, con el tag `v<versión>`. Las sube [`nu9ve_release.py`](../scripts/nu9ve_release.py) con `gh`, que cada máquina deja con sesión una vez (`gh auth login`, a mano). Cada máquina construye desde el mismo commit, ya subido, y suma lo suyo a un solo borrador, que nadie más ve:

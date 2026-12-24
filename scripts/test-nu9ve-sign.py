@@ -267,6 +267,18 @@ def release_cases(root):
         pass
     check('a failed pack leaves nothing', sorted(p.name for p in failing.iterdir()), [])
 
+    # --window: the folder is read before anything is signed or sent, and only a .dmg has one.
+    for name, args in (('a window that does not exist', {}), ('a window in a zip', dict(fmt='zip'))):
+        runner = Packer()
+        try:
+            sign.release(app, 'qa', 'p', Path(root) / 'refused', DIST, run=runner, window=str(Path(root) / 'none'), **args)
+            failures.append('released: ' + name)
+        except ValueError:
+            pass
+        except sign.SignError:
+            pass
+        check(name + ': nothing ran', runner.calls, [])
+
     for name, args in (('ad hoc', dict(identity='-')), ('a product with capitals', dict(product='QA')),
                        ('a format that is not dmg or zip', dict(fmt='pkg')),
                        ('an app without Developer ID', dict(run=Packer(authority='Authority=Apple Development: x\n')))):
