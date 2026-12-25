@@ -1,12 +1,13 @@
 //! nu9ve-surface-v1 §12 on Windows: the agent opens an installed app for the suite page, in front or hidden, with a
-//! URL of its own and a keyboard shortcut once it is in front. The app is an MSIX package, whose folder is the bundle
-//! of its installed record (registry §10): its manifest says which application to activate, and the system activates
-//! that one and no other. Always off the surface loop: each open runs on its own thread.
+//! URL of its own and a keyboard shortcut once it is in front. An app in an MSIX package, whose folder is the bundle
+//! of its installed record (registry §10), says in its manifest which application to activate, and the system
+//! activates that one and no other. One outside a package says in its record the program that opens it. Always off the surface loop: each open runs on its own thread.
 
 use super::front::{Opened, bring_to_front};
 use super::surface::keys::{self, Chord};
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::ptr;
 use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM};
@@ -123,6 +124,45 @@ pub fn application(bundle: &Path) -> Option<String> {
     }
     let family = String::from_utf16_lossy(&family[..(len as usize).saturating_sub(1)]);
     Some(format!("{family}!{}", app.id))
+}
+
+/// How an app is opened.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Target {
+    /// The name of [`application`].
+    Package(String),
+    /// The program its record says, checked (registry §10.1, `open`).
+    Program(PathBuf),
+}
+
+/// `None` for a folder that is not a package, of an app whose record in `installed` says no program or one that does
+/// not pass: it cannot be opened from here.
+pub fn target(installed: Option<&Path>, app: &str, bundle: &Path) -> Option<Target> {
+    application(bundle)
+        .map(Target::Package)
+        .or_else(|| nu9ve_ipc::installed::opener(installed?, app).map(Target::Program))
+}
+
+impl Target {
+    /// With a URL, or with `arguments`. The URL goes to a program as its only argument, which is how the system gives
+    /// it one of its own scheme.
+    fn start(&self, url: Option<&str>, arguments: &str) -> Result<(), String> {
+        match self {
+            Self::Package(application) => activate(application, url, arguments),
+            Self::Program(program) => {
+                let argument = url.unwrap_or(arguments);
+                Command::new(program)
+                    .args((!argument.is_empty()).then_some(argument))
+                    .current_dir(program.parent().unwrap_or(program))
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .spawn()
+                    .map(drop)
+                    .map_err(|e| format!("its program: {e}"))
+            }
+        }
+    }
 }
 
 /// The start of every COM table.
@@ -347,12 +387,13 @@ fn raise(window: HWND) {
 /// leaves a line in the agent's log with what it came to.
 pub fn open(app: &str, bundle: &Path, url: Option<&str>, keys: Option<&str>, hidden: bool) {
     let log = |m: String| super::serve::log(&format!("suite page: open {app}: {m}"));
-    let Some(application) = application(bundle) else {
-        log("its folder is not a package".into());
+    let installed = nu9ve_ipc::installed::default_dir();
+    let Some(target) = target(installed.as_deref(), app, bundle) else {
+        log("its folder is not a package, and its record says no program to open".into());
         return;
     };
     if hidden {
-        match activate(&application, url, HIDDEN) {
+        match target.start(url, HIDDEN) {
             Ok(()) => log("opened hidden".into()),
             Err(e) => log(e),
         }
@@ -369,7 +410,7 @@ pub fn open(app: &str, bundle: &Path, url: Option<&str>, keys: Option<&str>, hid
                     raise(window);
                     Ok(())
                 }
-                (url, _) => activate(&application, url, ""),
+                (url, _) => target.start(url, ""),
             }
         },
         || in_front(bundle),
@@ -484,6 +525,36 @@ mod tests {
             application(tmp.path()).as_deref(),
             Some("Demo.App_8wekyb3d8bbwe!App")
         );
+    }
+
+    #[test]
+    fn an_app_outside_a_package_opens_with_the_program_of_its_record() {
+        use nu9ve_ipc::installed::{Installed, Serve, publish_with};
+        let (apps, root) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let bundle = root.path().join("Demo");
+        std::fs::create_dir(&bundle).unwrap();
+        let system = std::env::var_os("SystemRoot").unwrap();
+        let command = Path::new(&system).join("System32").join("where.exe");
+        std::fs::copy(command, bundle.join("demo.exe")).unwrap();
+        let record = Installed {
+            app: "demo".into(),
+            app_version: "1.0.0".into(),
+            bundle: bundle.clone(),
+            engine: "demo.exe".into(),
+            serve: Serve::Lines,
+            profile_arg: false,
+            team_id: None,
+            written_at: "2026-12-24T18:00:00Z".into(),
+        };
+        publish_with(apps.path(), &record, None, None).unwrap();
+        assert_eq!(target(Some(apps.path()), "demo", &bundle), None);
+        publish_with(apps.path(), &record, None, Some("demo.exe")).unwrap();
+        let found = target(Some(apps.path()), "demo", &bundle).unwrap();
+        assert!(matches!(&found, Target::Program(p) if p.ends_with(r"Demo\demo.exe")));
+        found.start(None, "").unwrap();
+        found.start(Some("demo://open"), "").unwrap();
+        let gone = Target::Program(bundle.join("gone.exe"));
+        assert!(gone.start(None, HIDDEN).is_err());
     }
 
     #[test]

@@ -382,17 +382,69 @@ fn publish_record(
     Ok(true)
 }
 
+/// Where the volumes of this machine are mounted. QA lists its own mounts: never the person's disks.
+fn mounts() -> Vec<PathBuf> {
+    let over = std::env::var("NU9VE_VOLUMES_DIR").ok();
+    #[cfg(windows)]
+    if over.is_none() {
+        return if qa() { Vec::new() } else { drives() };
+    }
+    let Ok(entries) = fs::read_dir(over.as_deref().unwrap_or("/Volumes")) else {
+        return Vec::new();
+    };
+    entries.flatten().map(|e| e.path()).collect()
+}
+
+/// The disks with a letter. Not those of the network, which may take long to say they are not there, nor optical.
+#[cfg(windows)]
+fn drives() -> Vec<PathBuf> {
+    use nu9ve_volumes::DriveKind;
+    use windows_sys::Win32::System::Diagnostics::Debug::{
+        SEM_FAILCRITICALERRORS, SetThreadErrorMode,
+    };
+    // A card reader with no card is an error here, not a window of the system on the person's screen.
+    // SAFETY: only this thread's mode, and no pointer back.
+    unsafe { SetThreadErrorMode(SEM_FAILCRITICALERRORS, std::ptr::null_mut()) };
+    nu9ve_volumes::mounted_roots()
+        .into_iter()
+        .filter(|root| {
+            matches!(
+                nu9ve_volumes::drive_kind(root),
+                DriveKind::Fixed | DriveKind::Removable
+            )
+        })
+        .collect()
+}
+
+/// The serial and the name the system gives a volume (volume §3).
+fn serial_and_label(mount: &Path) -> (Option<String>, Option<String>) {
+    #[cfg(windows)]
+    if nu9ve_volumes::is_drive_root(mount) {
+        let info = nu9ve_volumes::describe(mount).ok();
+        return (
+            info.as_ref()
+                .map(|i| nu9ve_volumes::marker::windows_serial(i.serial_number)),
+            info.map(|i| i.label).filter(|l| !l.is_empty()),
+        );
+    }
+    #[cfg(target_os = "macos")]
+    let serial = nu9ve_volumes::macos::diskutil(
+        &["info", "-plist", &mount.to_string_lossy()],
+        std::time::Duration::from_secs(10),
+    )
+    .ok()
+    .and_then(|info| info["VolumeUUID"].as_str().map(str::to_owned));
+    #[cfg(not(target_os = "macos"))]
+    let serial = None;
+    let label = mount.file_name().map(|n| n.to_string_lossy().into_owned());
+    (serial, label)
+}
+
 /// nu9ve-volume-v1 §4 as seen from here: every mounted volume with a valid marker.
 fn sightings(previous: &Value) -> Vec<Value> {
     let mut out = Vec::new();
     let now = nu9ve_device::now_utc();
-    // QA lists its own mounts: never the person's disks.
-    let mounts = std::env::var("NU9VE_VOLUMES_DIR").unwrap_or_else(|_| "/Volumes".into());
-    let Ok(entries) = fs::read_dir(mounts) else {
-        return out;
-    };
-    for entry in entries.flatten() {
-        let mount = entry.path();
+    for mount in mounts() {
         let Ok(bytes) = fs::read(mount.join(".nu9ve/volume.json")) else {
             continue;
         };
@@ -400,15 +452,7 @@ fn sightings(previous: &Value) -> Vec<Value> {
             continue;
         };
         let volume_id = marker["volume_id"].as_str().unwrap_or_default().to_owned();
-        #[cfg(target_os = "macos")]
-        let serial = nu9ve_volumes::macos::diskutil(
-            &["info", "-plist", &mount.to_string_lossy()],
-            std::time::Duration::from_secs(10),
-        )
-        .ok()
-        .and_then(|info| info["VolumeUUID"].as_str().map(str::to_owned));
-        #[cfg(not(target_os = "macos"))]
-        let serial: Option<String> = None;
+        let (serial, label) = serial_and_label(&mount);
         let first_seen = previous["sightings"]
             .as_array()
             .and_then(|list| list.iter().find(|s| s["volume_id"] == volume_id.as_str()))
@@ -416,7 +460,7 @@ fn sightings(previous: &Value) -> Vec<Value> {
             .unwrap_or_else(|| now.clone());
         out.push(
             json!({"volume_id": volume_id, "os": nu9ve_device::this_os(), "serial": serial,
-            "label": mount.file_name().map(|n| n.to_string_lossy().into_owned()), "mounted": true,
+            "label": label, "mounted": true,
             "first_seen": first_seen, "last_seen": now}),
         );
     }
@@ -1069,5 +1113,26 @@ pub fn run(args: &[&str]) -> io::Result<Value> {
         ["start"] => install::start(),
         ["state"] => install::state_of(Some((install::VERSION, install::BUILD))),
         _ => Err(io::Error::new(io::ErrorKind::InvalidInput, USAGE)),
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_disk_of_windows_has_its_letter_and_its_serial() {
+        let system = PathBuf::from(format!("{}\\", std::env::var("SystemDrive").unwrap()));
+        assert!(drives().contains(&system), "{:?}", drives());
+        let (serial, _) = serial_and_label(&system);
+        let serial = serial.unwrap();
+        assert!(
+            serial.len() == 9
+                && serial.as_bytes()[4] == b'-'
+                && serial
+                    .bytes()
+                    .all(|b| b == b'-' || b.is_ascii_digit() || (b'A'..=b'F').contains(&b)),
+            "{serial}"
+        );
     }
 }

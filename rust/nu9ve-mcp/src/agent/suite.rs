@@ -14,7 +14,9 @@ use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(unix)]
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 pub const APP: &str = "suite";
@@ -471,7 +473,7 @@ fn dispatch(
     models: Option<&super::models::Service>,
     cloud: Option<&super::cloud::Service>,
     link: Option<&super::link::Link>,
-    stopper: Stopper,
+    stopper: &Stopper,
     request: Request<'_>,
 ) -> nu9ve_engine::Result {
     // The link waits on the other machine: never under the agent's lock. `link_sync` reads what it pulled.
@@ -692,7 +694,7 @@ impl Served {
             self.models.as_deref(),
             self.cloud.as_deref(),
             self.link.as_deref(),
-            self.stopper,
+            &self.stopper,
             request,
         )
     }
@@ -779,7 +781,7 @@ pub(super) fn start(
     lights: Option<Arc<super::lights::Service>>,
     models: Option<Arc<super::models::Service>>,
     cloud: Option<Arc<super::cloud::Service>>,
-    link: Option<(Arc<super::link::Link>, Option<PathBuf>, u16)>,
+    link: Option<(Arc<super::link::Link>, Option<String>, u16)>,
 ) -> io::Result<Option<Engine>> {
     let Some(registry) = nu9ve_ipc::default_dir() else {
         log("no engine registry folder: the suite engine is not served");
@@ -810,7 +812,7 @@ pub(super) fn start(
         capabilities.push(super::link::CAPABILITY);
         extra.insert(
             "link".into(),
-            serde_json::json!({"socket": socket.as_ref().map(|s| s.to_string_lossy()), "port": port}),
+            serde_json::json!({"socket": socket, "port": port}),
         );
     }
     let announced = capabilities.iter().map(|c| (*c).to_owned()).collect();

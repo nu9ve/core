@@ -130,8 +130,8 @@ pub fn read_maps(dir: &Path) -> (BTreeMap<(String, String), MapFile>, SuiteFile)
     (maps, suite)
 }
 
-/// §12: the installed apps whose record reads and whose bundle is a folder, by app. On Windows, a package: the
-/// agent opens no other (§12.2).
+/// §12: the installed apps whose record reads and whose bundle is a folder, by app. On Windows, a package or
+/// one whose record says the program that opens it: the agent opens no other (§12.2).
 pub fn read_installed(dir: Option<&Path>) -> BTreeMap<String, suite_page::InstalledApp> {
     let mut apps = BTreeMap::new();
     let Some(dir) = dir else { return apps };
@@ -141,9 +141,8 @@ pub fn read_installed(dir: Option<&Path>) -> BTreeMap<String, suite_page::Instal
             continue;
         };
         if let Ok(Some(Ok(record))) = nu9ve_ipc::installed::read(dir, app)
-            && let Ok(bundle) = fs::canonicalize(&record.bundle)
-            && bundle.is_dir()
-            && openable(&bundle)
+            && let Some(bundle) = nu9ve_ipc::installed::folder(&record)
+            && openable(dir, app, &bundle)
         {
             let color = nu9ve_ipc::installed::color(dir, app)
                 .and_then(|c| serde_json::from_value(Value::from(c)).ok());
@@ -153,12 +152,12 @@ pub fn read_installed(dir: Option<&Path>) -> BTreeMap<String, suite_page::Instal
     apps
 }
 
-fn openable(bundle: &Path) -> bool {
+fn openable(dir: &Path, app: &str, bundle: &Path) -> bool {
     #[cfg(windows)]
-    let can = super::launch::application(bundle).is_some();
+    let can = super::launch::target(Some(dir), app, bundle).is_some();
     #[cfg(not(windows))]
     let can = {
-        let _ = bundle;
+        let _ = (dir, app, bundle);
         true
     };
     can

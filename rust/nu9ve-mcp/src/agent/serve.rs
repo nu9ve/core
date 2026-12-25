@@ -431,8 +431,146 @@ mod watch {
     }
 }
 
+/// Windows tells of a change in a folder, and of a disk that comes or goes: nothing here looks by time.
+#[cfg(windows)]
+mod watch {
+    use super::{STOP, Wake};
+    use nu9ve_ipc::watch;
+    use std::ffi::c_void;
+    use std::io;
+    use std::path::PathBuf;
+    use std::ptr;
+    use std::sync::atomic::Ordering;
+    use std::time::{Duration, Instant};
+    use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
+        CM_NOTIFY_ACTION, CM_NOTIFY_EVENT_DATA, CM_NOTIFY_FILTER, CM_NOTIFY_FILTER_0,
+        CM_NOTIFY_FILTER_0_0, CM_NOTIFY_FILTER_TYPE_DEVICEINTERFACE, CM_Register_Notification,
+        CM_Unregister_Notification, CR_SUCCESS, HCMNOTIFICATION,
+    };
+    use windows_sys::core::GUID;
+
+    /// `GUID_DEVINTERFACE_VOLUME`.
+    const VOLUME: GUID = GUID::from_u128(0x53f5630d_b6bf_11d0_94f2_00a0c91efb8b);
+    /// A volume gets its letter a moment after the notice: the folders are looked at again then.
+    const MOUNTED: Duration = Duration::from_secs(3);
+
+    /// The notice of the system for volumes that come and go.
+    struct Volumes {
+        notice: HCMNOTIFICATION,
+        nudger: *mut watch::Nudger,
+    }
+
+    // SAFETY: the registration may be ended from any thread, and its context is only read by the callback.
+    unsafe impl Send for Volumes {}
+
+    unsafe extern "system" fn on_volume(
+        _: HCMNOTIFICATION,
+        context: *const c_void,
+        _: CM_NOTIFY_ACTION,
+        _: *const CM_NOTIFY_EVENT_DATA,
+        _: u32,
+    ) -> u32 {
+        // SAFETY: the context of the registration, freed only once it is over.
+        unsafe { &*context.cast::<watch::Nudger>() }.nudge();
+        0
+    }
+
+    impl Volumes {
+        fn new(nudger: watch::Nudger) -> Option<Self> {
+            let nudger = Box::into_raw(Box::new(nudger));
+            let filter = CM_NOTIFY_FILTER {
+                cbSize: size_of::<CM_NOTIFY_FILTER>() as u32,
+                FilterType: CM_NOTIFY_FILTER_TYPE_DEVICEINTERFACE,
+                u: CM_NOTIFY_FILTER_0 {
+                    DeviceInterface: CM_NOTIFY_FILTER_0_0 { ClassGuid: VOLUME },
+                },
+                ..CM_NOTIFY_FILTER::default()
+            };
+            let mut notice: HCMNOTIFICATION = ptr::null_mut();
+            // SAFETY: a filled filter and a context that lives until the registration is over.
+            let status = unsafe {
+                CM_Register_Notification(&filter, nudger.cast(), Some(on_volume), &mut notice)
+            };
+            if status != CR_SUCCESS {
+                // SAFETY: never handed to a live registration.
+                drop(unsafe { Box::from_raw(nudger) });
+                return None;
+            }
+            Some(Self { notice, nudger })
+        }
+    }
+
+    impl Drop for Volumes {
+        fn drop(&mut self) {
+            // SAFETY: our registration; ending it waits for a callback in flight, and then its context goes.
+            unsafe {
+                CM_Unregister_Notification(self.notice);
+                drop(Box::from_raw(self.nudger));
+            }
+        }
+    }
+
+    pub struct Watcher {
+        // Before the folders: its callback wakes them.
+        volumes: Option<Volumes>,
+        folders: watch::Watcher,
+        again: Option<Instant>,
+    }
+
+    #[derive(Clone)]
+    pub struct Stopper(watch::Stopper);
+
+    impl Stopper {
+        pub fn stop(&self) {
+            STOP.store(true, Ordering::SeqCst);
+            self.0.clone().stop();
+        }
+    }
+
+    impl Watcher {
+        pub fn new(paths: Vec<PathBuf>) -> io::Result<Self> {
+            let folders = watch::Watcher::new(paths)?;
+            let volumes = Volumes::new(folders.nudger());
+            if volumes.is_none() {
+                super::log("no notice of disks: they are read every so often");
+            }
+            Ok(Self {
+                volumes,
+                folders,
+                again: None,
+            })
+        }
+
+        pub fn stopper(&self) -> Stopper {
+            Stopper(self.folders.stopper())
+        }
+
+        pub fn wait(&mut self, timeout: Duration) -> Wake {
+            if STOP.load(Ordering::SeqCst) {
+                return Wake::Stop;
+            }
+            let now = Instant::now();
+            let again = self.again.map(|at| at.saturating_duration_since(now));
+            let sooner = again.filter(|left| *left <= timeout);
+            match self.folders.wait_for(Some(sooner.unwrap_or(timeout))) {
+                watch::Wait::Stopped => Wake::Stop,
+                watch::Wait::Changed => Wake::Changed,
+                watch::Wait::Nudged => {
+                    self.again = self.volumes.as_ref().map(|_| Instant::now() + MOUNTED);
+                    Wake::Changed
+                }
+                watch::Wait::Timeout if sooner.is_some() => {
+                    self.again = None;
+                    Wake::Changed
+                }
+                watch::Wait::Timeout => Wake::Timeout,
+            }
+        }
+    }
+}
+
 /// Other systems compare a listing of the folders every two seconds; [`Stopper::stop`] wakes them at once.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", windows)))]
 mod watch {
     use super::{STOP, Wake};
     use std::io;
@@ -536,9 +674,12 @@ fn watched() -> Vec<PathBuf> {
     if let Some(dir) = nu9ve_ipc::default_dir() {
         paths.push(dir);
     }
-    paths.push(PathBuf::from(
-        std::env::var("NU9VE_VOLUMES_DIR").unwrap_or_else(|_| "/Volumes".into()),
-    ));
+    match std::env::var("NU9VE_VOLUMES_DIR") {
+        Ok(over) => paths.push(over.into()),
+        // On Windows a disk has a letter, not a folder.
+        Err(_) if cfg!(windows) => {}
+        Err(_) => paths.push("/Volumes".into()),
+    }
     paths
 }
 
