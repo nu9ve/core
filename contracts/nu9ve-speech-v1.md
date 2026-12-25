@@ -51,7 +51,7 @@ Hoy trae Whisper large-v3-turbo (el de por omisión, 574 MB) y Whisper small (19
 
 `<datos>/nu9ve/models/<id>@<revisión>/`, uno para todas las apps: `%LOCALAPPDATA%` en Windows, `~/Library/Application Support` en macOS. `NU9VE_MODELS_DIR` lo cambia; en QA es `<carpeta del agente>/models`. Los corredores viven igual, al lado.
 
-- **Debe:** `installed.json` (`nu9ve-models-store/1`, con `id`, `revision` y `files`) se escribe al final. Una carpeta sin él, o con un archivo de otro tamaño, no está instalada.
+- **Debe:** `installed.json` (`nu9ve-models-store/1`, con `id`, `revision` y `files`) se escribe al final. Una carpeta sin él, o con un archivo de otro tamaño, no está instalada. De un archivo comprimido guarda además `unpacked`, con `path` y `bytes` de todo lo que salió: si un antivirus o una limpieza quita el programa, deja de estar instalado y se vuelve a bajar.
 - **Debe:** lo que se baja va a `.<id>@<revisión>.partial` y sólo entra, con un renombre, cuando su tamaño y su SHA-256 son los del catálogo. Si no lo son, se borra (`download_mismatch`). Un archivo comprimido se comprueba antes de abrirlo.
 - **Debe:** una descarga cortada o cancelada sigue donde iba la próxima vez.
 - El agente baja con el `curl` del sistema y abre con su `tar`: están en todo Windows 10 u 11 y en todo macOS.
@@ -101,7 +101,9 @@ Al pedir: `invalid_params`, `model_unknown`, `model_missing`, `runner_missing`, 
 ## 8. Probado y sin probar
 
 - **Probado en Windows** con un servidor y un corredor falsos en la misma máquina: instalar, seguir una descarga cortada, un archivo cambiado, la cola, cancelar, parar el agente a medias y la transcripción completa. El audio, con un `.m4a` de voz sintética decodificado y comparado con su original.
-- **Sin probar:** una transcripción con whisper.cpp y un modelo reales, su velocidad y su calidad en español; y macOS y Linux enteros.
+- **Con whisper.cpp y `whisper-small-q5` de verdad, en Windows:** bajar del catálogo, instalar, volver a instalar un corredor borrado y transcribir un `.m4a` de voz sintética en inglés de 22 s, sin un error en el texto. Se repite a mano con `cargo test -p nu9ve-mcp --test speech -- --ignored --nocapture`, `NU9VE_TEST_MODELS` y `NU9VE_TEST_AUDIO`.
+- **Velocidad en un procesador sin AVX2** (AMD FX-6100, 3 hilos): el modelo calcula por ventanas de 30 s, unos 35 s cada una aunque el audio sea corto, y detectar el idioma cuesta una más. Esa nota tardó 58 s con el idioma dado y el equipo casi libre, y de 109 a 132 s por el agente, detectándolo y con otras compilaciones a la vez. **Conviene** que la app pase `language` si lo sabe. El avance llega por ventanas: en una nota corta salta de 0 a casi 100, así que la app muestra una espera sin porcentaje.
+- **Sin probar:** una voz humana, la calidad en español, el modelo de por omisión y un procesador moderno; y macOS y Linux enteros.
 
 ## 9. Lo abierto
 

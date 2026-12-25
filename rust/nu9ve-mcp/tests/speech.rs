@@ -157,13 +157,16 @@ fn setup() -> Setup {
         "runners": [{"id": "whisper-cpp", "revision": "b1", "title": "whisper.cpp", "license": "MIT",
                      "program": "whisper-cli", "builds": [build]}]});
     std::fs::write(root.join("catalog.json"), catalog.to_string()).unwrap();
-    assert!(
-        command(root, &["agent", "init"])
-            .status()
-            .unwrap()
-            .success()
-    );
-    let agent = command(root, &["agent", "serve"]).spawn().unwrap();
+    start(tmp, |c| c)
+}
+
+/// The agent of `tmp`, with what a test changes of its command.
+fn start(tmp: tempfile::TempDir, change: impl Fn(&mut Command) -> &mut Command) -> Setup {
+    let root = tmp.path();
+    let mut init = command(root, &["agent", "init"]);
+    assert!(change(&mut init).status().unwrap().success());
+    let mut serve = command(root, &["agent", "serve"]);
+    let agent = change(&mut serve).spawn().unwrap();
     let engines = root.join("engines");
     let suite = || match nu9ve_ipc::read_entry(&engines, "suite").ok()?? {
         nu9ve_ipc::Entry {
@@ -411,4 +414,77 @@ fn what_goes_wrong_says_so() {
         assert_eq!(ask(params), Err(code.into()));
     }
     assert_eq!(s.progress("c")["state"], "unknown");
+}
+
+/// By hand, with the catalog of the suite: it downloads whisper.cpp and the model once to `NU9VE_TEST_MODELS`, and
+/// prints what was said in the recording `NU9VE_TEST_AUDIO`. `NU9VE_TEST_MODEL` is `whisper-small-q5` if not given.
+#[test]
+#[ignore = "downloads a real model"]
+fn a_real_model_hears_a_recording() {
+    let env = |name: &str| std::env::var(name).ok();
+    let (models, audio) = (
+        env("NU9VE_TEST_MODELS").unwrap(),
+        env("NU9VE_TEST_AUDIO").unwrap(),
+    );
+    let model = env("NU9VE_TEST_MODEL").unwrap_or("whisper-small-q5".into());
+    let tmp = tempfile::Builder::new().prefix("voz ñ ").tempdir().unwrap();
+    std::fs::create_dir_all(tmp.path().join("volumes")).unwrap();
+    let s = start(tmp, |c| {
+        c.env_remove("NU9VE_MODELS_CATALOG")
+            .env("NU9VE_MODELS_DIR", &models)
+    });
+    let follow = |id: &str| {
+        let (started, mut last) = (Instant::now(), 0);
+        let ended = eventually(1200, || {
+            let record = s.progress(id);
+            let percent = record["overall_done"].as_u64().unwrap_or(0) * 100
+                / record["overall_total"].as_u64().unwrap_or(1).max(1);
+            if percent >= last + 10 {
+                last = percent;
+                println!(
+                    "{id}: {percent} % at {:.1} s",
+                    started.elapsed().as_secs_f64()
+                );
+            }
+            record["state"] != "running"
+        });
+        assert!(ended);
+        let record = s.progress(id);
+        println!(
+            "{id}: {:.1} s, {}",
+            started.elapsed().as_secs_f64(),
+            record["outcome"]
+        );
+        assert_eq!(record["state"], "complete", "{record}");
+    };
+    println!("{}", s.state(&model));
+    s.ask(
+        "model_install",
+        json!({"model": model, "progress_id": "install"}),
+    )
+    .unwrap();
+    follow("install");
+    s.ask(
+        "transcribe",
+        json!({"model": model, "progress_id": "voice", "audio": audio}),
+    )
+    .unwrap();
+    follow("voice");
+    let result = s
+        .ask("transcribe_result", json!({"progress_id": "voice"}))
+        .unwrap();
+    let bytes = std::fs::read(result["path"].as_str().unwrap()).unwrap();
+    assert_eq!(nu9ve_transcript::problem(&bytes), None);
+    let transcript = nu9ve_transcript::parse(&bytes).unwrap();
+    println!(
+        "{} s, {}: {}",
+        transcript["duration"], transcript["language"], transcript["text"]
+    );
+    for segment in transcript["segments"].as_array().unwrap() {
+        println!("{segment}");
+    }
+    println!("{}", transcript["events"]);
+    for word in transcript["words"].as_array().unwrap() {
+        println!("{word}");
+    }
 }

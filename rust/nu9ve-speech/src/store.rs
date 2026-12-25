@@ -73,10 +73,21 @@ impl Store {
         if manifest["contract"] != CONTRACT || manifest["revision"] != item.revision.as_str() {
             return None;
         }
-        let whole = item.archive
-            || item.files.iter().all(|f| {
-                fs::metadata(folder.join(&f.path)).is_ok_and(|m| m.is_file() && m.len() == f.bytes)
-            });
+        let there = |path: &str, bytes: u64| {
+            fs::metadata(folder.join(path)).is_ok_and(|m| m.is_file() && m.len() == bytes)
+        };
+        let whole = if item.archive {
+            let unpacked = manifest["unpacked"].as_array()?;
+            !unpacked.is_empty()
+                && unpacked
+                    .iter()
+                    .all(|f| match (f["path"].as_str(), f["bytes"].as_u64()) {
+                        (Some(path), Some(bytes)) => there(path, bytes),
+                        _ => false,
+                    })
+        } else {
+            item.files.iter().all(|f| there(&f.path, f.bytes))
+        };
         whole.then_some(folder)
     }
 
@@ -120,8 +131,13 @@ impl Store {
             .iter()
             .map(|f| json!({"path": f.path, "bytes": f.bytes, "sha256": f.sha256}))
             .collect();
-        let manifest =
+        let mut manifest =
             json!({"contract": CONTRACT, "id": item.id, "revision": item.revision, "files": files});
+        if item.archive {
+            let mut unpacked = Vec::new();
+            list(&partial, "", &mut unpacked).map_err(io_failure)?;
+            manifest["unpacked"] = unpacked.into();
+        }
         fs::write(partial.join(MANIFEST), manifest.to_string()).map_err(io_failure)?;
         let folder = self.folder(item);
         // One that is not whole, from another time.
@@ -189,6 +205,20 @@ fn find(folder: &Path, name: &str, depth: u32) -> Option<PathBuf> {
         .collect();
     below.sort();
     below.iter().find_map(|f| find(f, name, depth - 1))
+}
+
+/// Every file below `folder`, with its size.
+fn list(folder: &Path, prefix: &str, into: &mut Vec<Value>) -> io::Result<()> {
+    for entry in fs::read_dir(folder)? {
+        let entry = entry?;
+        let path = format!("{prefix}{}", entry.file_name().to_string_lossy());
+        if entry.file_type()?.is_dir() {
+            list(&entry.path(), &format!("{path}/"), into)?;
+        } else if path != MANIFEST {
+            into.push(json!({"path": path, "bytes": fs::metadata(entry.path())?.len()}));
+        }
+    }
+    Ok(())
 }
 
 fn matches(file: &File, path: &Path) -> io::Result<bool> {

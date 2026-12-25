@@ -98,6 +98,51 @@ fn a_model_comes_in_once_and_goes() {
     assert_eq!(std::fs::read_dir(store.root()).unwrap().count(), 0);
 }
 
+/// An antivirus or a cleaner takes programs away and leaves the rest: it is not installed, and it comes in again.
+#[test]
+fn a_program_that_went_missing_comes_in_again() {
+    let folder = tempfile::tempdir().unwrap();
+    let packed = folder.path().join("packed");
+    std::fs::create_dir_all(packed.join("bin")).unwrap();
+    let name = format!("tool{}", std::env::consts::EXE_SUFFIX);
+    std::fs::write(packed.join("bin").join(&name), b"program").unwrap();
+    std::fs::write(packed.join("bin/library"), b"library").unwrap();
+    // The one of the system: another `tar` in the path takes `C:` for a machine.
+    let tar = if cfg!(windows) {
+        std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32/tar.exe")
+    } else {
+        "tar".into()
+    };
+    let done = std::process::Command::new(tar)
+        .args(["-czf", "tool.tar.gz", "bin"])
+        .current_dir(&packed)
+        .status()
+        .unwrap();
+    assert!(done.success());
+    let body = std::fs::read(packed.join("tool.tar.gz")).unwrap();
+    let (base, heads) = serve(body.clone(), false);
+    let mut item = item(&base, &body);
+    item.files[0].path = "tool.tar.gz".into();
+    item.archive = true;
+    let store = Store::new(folder.path().join("models"));
+    let install = || {
+        store
+            .install(&item, &Cancel::default(), &mut |_| ())
+            .unwrap()
+    };
+    let inside = install().join("bin");
+    install();
+    assert_eq!(heads.lock().unwrap().len(), 1);
+    for (times, gone) in [(2, name.as_str()), (3, "library")] {
+        std::fs::remove_file(inside.join(gone)).unwrap();
+        assert!(store.installed(&item).is_none());
+        assert!(store.program(&item, "tool").is_none());
+        install();
+        assert_eq!(heads.lock().unwrap().len(), times);
+        assert!(store.program(&item, "tool").is_some());
+    }
+}
+
 #[test]
 fn a_download_goes_on_and_another_file_never_comes_in() {
     let folder = tempfile::tempdir().unwrap();
