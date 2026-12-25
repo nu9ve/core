@@ -22,6 +22,8 @@ mod launch;
 #[path = "launch_windows.rs"]
 mod launch;
 mod serve;
+// nu9ve-speech-v1: the models of this machine and speech to text, one at a time for all the apps.
+mod speech;
 // nu9ve-surface-v1: the controller of the whole suite, where there is a MIDI system: CoreMIDI and WinMM.
 #[cfg(any(target_os = "macos", windows))]
 pub mod surface;

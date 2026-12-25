@@ -59,6 +59,10 @@ Una app llama los mismos métodos por su nombre (`devices`, `where`…), sin `gr
 
 Desde 0.6.0 ([agente §5.1](../../contracts/nu9ve-agent-v1.md#51-modelos-models_v1)): `model_call`, `model_call_status`, `model_usage`, `model_catalog`, `model_key_set` y `model_key_state`, sólo para apps (sin herramientas MCP), con [`nu9ve-models`](../nu9ve-models/). La clave de OpenRouter va al llavero (`xyz.nu9ve.models.openrouter`, cuenta `api_key`); en QA, a `models-secrets.json` (`0600`) de la carpeta del agente. Cada llamada que sale deja su asiento en `usage/<device_id>/<AAAA-MM>.jsonl`, junto a la carpeta del agente (`NU9VE_USAGE_DIR` la cambia; en QA, sin ella, `<agente>/usage`). Las llamadas se atienden sin el candado del agente. En QA, `NU9VE_MODELS_OPENROUTER_URL` manda las llamadas a un proveedor falso; fuera de QA se ignora. `tests/models.rs` llama por el motor con un OpenRouter falso en 127.0.0.1: la clave, lo que se niega antes de llamar, la llamada con su costo, `call_id_used`, un 402, `model_call_status`, `model_usage` y el archivo `0600` sin contenido.
 
+### Voz a texto (`speech_v1`)
+
+Desde 0.21.0 ([voz a texto](../../contracts/nu9ve-speech-v1.md)), en `src/agent/speech.rs` con [`nu9ve-speech`](../nu9ve-speech/): `model_local_state`, `model_install`, `model_remove`, `transcribe`, `transcribe_result`, `action_progress` y `action_cancel`, sólo para apps y sin el candado del agente. Una transcripción a la vez y una descarga a la vez, cada fila en su hilo; los registros y los resultados, en `speech/actions/` de la carpeta del agente, un día. Al parar, cancela lo que corre y cierra su programa. En QA, `NU9VE_MODELS_CATALOG` da otro catálogo y `NU9VE_WHISPER_CLI` otro programa. `tests/speech.rs` lo prueba entero con un servidor y un `whisper-cli` falsos; falta una corrida con el programa y un modelo reales, y macOS.
+
 ### El canal entre agentes (`link_v1`)
 
 Desde 0.17.0, las máquinas aprobadas en la cuenta son pares sin emparejarlas ([link §2.1](../../contracts/nu9ve-link-v1.md#21-pares-por-la-cuenta), `link/account.rs`), y un cambio de ofertas avisa a los pares (`changed`).

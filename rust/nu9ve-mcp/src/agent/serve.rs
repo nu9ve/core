@@ -830,6 +830,17 @@ fn surface_address(_: &SurfaceServer) -> Option<String> {
     None
 }
 
+/// Ends what the speech service runs when the agent stops.
+struct Stopped(Option<Arc<super::speech::Service>>);
+
+impl Drop for Stopped {
+    fn drop(&mut self) {
+        if let Some(speech) = &self.0 {
+            speech.stop();
+        }
+    }
+}
+
 /// Runs until a signal or `engine_shutdown`. Returns why it stopped.
 pub(super) fn serve(agent: Agent) -> io::Result<Value> {
     let _lock = ServeLock::take(&agent.dir)?;
@@ -858,6 +869,9 @@ pub(super) fn serve(agent: Agent) -> io::Result<Value> {
     let qa_dir = super::qa().then(|| agent.dir.clone());
     // nu9ve-usage-v1: model calls and their usage entries, served without the agent's lock.
     let models = super::models::Service::new(&agent.dir, agent.device_id()).map(Arc::new);
+    // nu9ve-speech-v1: what is heavy, one at a time. Its programs end with the agent, on every way out.
+    let speech = super::speech::Service::start(&agent.dir).map(Arc::new);
+    let _speaking = Stopped(speech.clone());
     // nu9ve-agent-v1 §5.2: the account, only when the cloud module is beside this binary and trusted.
     let cloud = super::cloud::Service::find(&agent.dir, agent.device_id())
         .map(|c| Arc::new(c.with_link(super::link::Link::of(&agent))));
@@ -871,9 +885,12 @@ pub(super) fn serve(agent: Agent) -> io::Result<Value> {
         agent.clone(),
         watcher.stopper(),
         surface_at,
-        lights,
-        models,
-        cloud,
+        super::suite::Services {
+            lights,
+            models,
+            speech,
+            cloud,
+        },
         link.as_ref()
             .map(|l| (l.link.clone(), l.socket.clone(), l.port)),
     )?;

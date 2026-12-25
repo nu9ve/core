@@ -153,6 +153,8 @@ Reglas:
 - **Debe:** una llamada que llegó a mandarse deja su asiento, bien o mal (`failed` con el código como `error`). Una que se negó antes, o cuya conexión no se abrió, no deja ninguno.
 - Las llamadas no toman el candado del agente: una espera al proveedor no detiene a los demás métodos.
 
+Los modelos **locales** (instalarlos y transcribir una grabación) son `speech_v1`, desde el agente 0.21.0: [voz a texto](nu9ve-speech-v1.md).
+
 ### 5.2 La cuenta (`cloud_v1`)
 
 La cuenta de la suite en esta máquina: entrar en el navegador del sistema, quién es, sus dispositivos y revocarlos. No vive en el agente: la lleva el módulo `nu9ve-cloud` (`nu9ve-cloud.exe` en Windows), un ejecutable aparte que guarda la llave del dispositivo y la sesión en el llavero (en Windows, en archivos sellados con DPAPI para este usuario). El agente lo corre una vez por petición, como `nu9ve-cloud --json <orden>`, y devuelve su respuesta.
