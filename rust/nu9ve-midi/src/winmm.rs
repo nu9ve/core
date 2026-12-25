@@ -8,7 +8,7 @@
 //!
 //! Ports come and go through `CM_Register_Notification` (any device interface): the dispatcher reads
 //! the list again 250 ms and 1.5 s after a notice, since WinMM sees a new device late. It also reads it
-//! every 2 s, in case the notice never comes (a driver with no interface, or a failed registration).
+//! every 15 s, for a driver with no interface, and every 2 s when the registration failed.
 //!
 //! Names are WinMM's (`szPname`, at most 31 characters). A second device with the same name is
 //! `"<name> #2"`. The destination of a source is the output with the same name; drivers that name them
@@ -45,7 +45,8 @@ use crate::port::{MAX_SYSEX, MidiSystem, Piece, PortEvent, Sink, Splitter};
 const SYSEX_BUFFERS: usize = 4;
 const SYSEX_BUFFER_BYTES: usize = 1024;
 /// How often the list is read with no notice, and after a notice.
-const RESCAN_EVERY: Duration = Duration::from_secs(2);
+const RESCAN_EVERY: Duration = Duration::from_secs(15);
+const RESCAN_WITHOUT_NOTICES: Duration = Duration::from_secs(2);
 const RESCAN_AFTER_NOTICE: [Duration; 2] =
     [Duration::from_millis(250), Duration::from_millis(1500)];
 /// A SysEx being sent may take this long before it is cut off.
@@ -481,12 +482,13 @@ struct Dispatcher {
     known: Vec<String>,
     open: BTreeMap<String, Port>,
     next_id: u64,
+    rescan_every: Duration,
 }
 
 impl Dispatcher {
     fn run(mut self, receiver: Receiver<Work>) {
         self.rescan();
-        let mut next_scan = Instant::now() + RESCAN_EVERY;
+        let mut next_scan = Instant::now() + self.rescan_every;
         let mut soon: Vec<Instant> = Vec::new();
         loop {
             let wake = soon
@@ -510,7 +512,7 @@ impl Dispatcher {
             let due = soon.iter().any(|t| *t <= now) || next_scan <= now;
             if due {
                 soon.retain(|t| *t > now);
-                next_scan = now + RESCAN_EVERY;
+                next_scan = now + self.rescan_every;
                 self.rescan();
             }
         }
@@ -706,17 +708,21 @@ impl WinMidi {
                     }
                 }
             })?;
+        let notices = Notices::register(work.clone());
         let dispatcher = Dispatcher {
             work: work.clone(),
             events,
             known: Vec::new(),
             open: BTreeMap::new(),
             next_id: 0,
+            rescan_every: match notices {
+                Some(_) => RESCAN_EVERY,
+                None => RESCAN_WITHOUT_NOTICES,
+            },
         };
         let dispatcher = thread::Builder::new()
             .name(format!("{name} midi"))
             .spawn(move || dispatcher.run(receiver))?;
-        let notices = Notices::register(work.clone());
         Ok(Self {
             work,
             notices,
