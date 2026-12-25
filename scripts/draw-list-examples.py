@@ -436,6 +436,12 @@ def pixels(canvas):
     return bytes(out)
 
 
+def same(one, other):
+    """The same image, give or take 1 in 255: the sine of another system rounds the other way."""
+    return one[:2] == other[:2] and len(one[2]) == len(other[2]) and all(
+        abs(a - b) <= 1 for a, b in zip(one[2], other[2]))
+
+
 def write_png(path, width, height, data):
     def chunk(kind, body):
         return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
@@ -487,7 +493,7 @@ def main():
         expected.add(file.name)
         if not checking:
             write_png(file, width, height, data)
-        elif not file.exists() or read_png(file) != (width, height, data):
+        elif not file.exists() or not same(read_png(file), (width, height, data)):
             failed.append(f"{file.relative_to(ROOT)} is not what the list paints")
     for file in IMAGES.glob("*.png"):
         if file.name not in expected:
