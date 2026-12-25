@@ -144,7 +144,7 @@ El manifiesto:
 - `signature` es `public` (Developer ID, o una autoridad que Windows reconoce), `development` (un certificado propio) o `none`. `notarized` es sólo de la Mac.
 - `manifest` sube si un campo cambia de sentido; uno nuevo no lo sube.
 
-**En Windows,** el `release.ps1` común arma `<App>-<versión>-windows-x64.zip` con su `sha256` y su manifiesto ([scripts de Windows](../windows/README.md#scripts-de-windows-scriptswindows)). La versión es la de la Mac: la cuarta cifra del MSIX sólo va en `build`. Una app con otro instalador escribe los dos con `nu9ve_release.py windows <archivo> --product app --version 1.2.0 --signature …`.
+**En Windows,** el `release.ps1` común deja `<App>Setup-<versión>-windows-x64.exe`, el Setup con el paquete dentro, o `<App>-<versión>-windows-x64.zip` si el Setup de la app es una carpeta, con su `sha256` y su manifiesto ([scripts de Windows](../windows/README.md#scripts-de-windows-scriptswindows)). La versión es la de la Mac: la cuarta cifra del MSIX sólo va en `build`. Una app con otro instalador escribe los dos con `nu9ve_release.py windows <archivo> --product app --version 1.2.0 --signature …`.
 
 #### La ventana del `.dmg`
 

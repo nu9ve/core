@@ -8,16 +8,22 @@
 # nombre de mapa. Comprueba el resultado: nada de lo que traía el original falta y cada variante quedó registrada. Lo
 # usa package-msix.ps1; una app con su propio empaquetado lo llama en lugar de copiar el .pri.
 #
-# Uso: powershell -NoProfile -File <core>\scripts\windows\index-assets.ps1 -Stage dist\windows\stage -Executable App
+# Una app que no es WinUI no trae .pri: con -New el índice se crea desde cero, sólo con los logos, y su mapa se llama como
+# el paquete (el Name de <Identity> de <Stage>\AppxManifest.xml). Sin -New, que falte se dice: en una app de WinUI es un
+# error del publish.
+#
+# Uso: powershell -NoProfile -File <core>\scripts\windows\index-assets.ps1 -Stage dist\windows\stage -Executable App [-New]
 param(
     [Parameter(Mandatory = $true)][string]$Stage,
-    [Parameter(Mandatory = $true)][string]$Executable
+    [Parameter(Mandatory = $true)][string]$Executable,
+    [switch]$New
 )
 $ErrorActionPreference = 'Stop'
 $Stage = (Resolve-Path $Stage).Path
 $source = Join-Path $Stage "$Executable.pri"
 $target = Join-Path $Stage 'resources.pri'
-if (-not (Test-Path $source)) { throw "No hay $Executable.pri en ${Stage}: el publish de WinUI lo genera; sin él la ventana no encuentra sus recursos." }
+if ($New -and (Test-Path $source)) { throw "Ya hay $Executable.pri en ${Stage}: sin -New se conservan sus recursos." }
+if (-not $New -and -not (Test-Path $source)) { throw "No hay $Executable.pri en ${Stage}: el publish de WinUI lo genera; sin él la ventana no encuentra sus recursos." }
 
 $kits = 'C:\Program Files (x86)\Windows Kits\10\bin'
 $makepri = Get-ChildItem $kits -Directory -Filter '10.*' -ErrorAction SilentlyContinue |
@@ -52,8 +58,14 @@ $work = Join-Path ([System.IO.Path]::GetTempPath()) ('nu9ve-pri-' + [guid]::NewG
 $root = Join-Path $work 'root'
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'Assets') | Out-Null
 try {
-    $before = Read-Pri $source (Join-Path $work 'before.xml')
-    Copy-Item $source (Join-Path $root "$Executable.pri")
+    if ($New) {
+        [xml]$manifest = Get-Content (Join-Path $Stage 'AppxManifest.xml') -Raw -Encoding UTF8
+        $before = @{ Map = $manifest.DocumentElement.SelectSingleNode('*[local-name()="Identity"]').GetAttribute('Name'); Entries = @(); Assets = New-Object 'System.Collections.Generic.HashSet[string]' }
+        if (-not $before.Map) { throw "El AppxManifest.xml de $Stage no dice el Name de su Identity." }
+    } else {
+        $before = Read-Pri $source (Join-Path $work 'before.xml')
+        Copy-Item $source (Join-Path $root "$Executable.pri")
+    }
     # Lo que el .pri de la app ya registra no se registra dos veces: makepri rechaza el duplicado.
     $logos = @(Get-ChildItem (Join-Path $Stage 'Assets') -Filter '*.png' -File -ErrorAction SilentlyContinue)
     $expected = @(foreach ($logo in $logos) {

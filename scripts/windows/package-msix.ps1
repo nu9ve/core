@@ -7,18 +7,22 @@
 #      ni una menor). Con -Identity (el Name de <Identity> del manifiesto) mira además la versión instalada de ese
 #      paquete (Get-AppxPackage, sólo lectura): si es la misma base con una revisión que el contador no conoce (dist se
 #      borró, o se empaquetó en otra carpeta), sigue desde ella; si es una base más nueva, avisa.
-#   2. dotnet publish de -Project (Release, win-x64, autocontenido como lo declara la app) en <Dist>\stage.
+#   2. La app en <Dist>\stage: dotnet publish de -Project (Release, win-x64, autocontenido como lo declara la app), o una
+#      copia de -Built, la carpeta de una app que construyó otra herramienta (Tauri, por ejemplo). Va entera al paquete:
+#      sólo debe tener lo que la app necesita, no la carpeta de trabajo del compilador.
 #   3. Lo que va junto al ejecutable: -Include «origen=destino» (el motor, una DLL), -Assets (logos del MSIX que deja
 #      make-icons.ps1) en Assets\ y -Icons (<variante>\app.ico de nu9ve-icon-v1 §6) en Assets\icons\<variante>\. Lo que
 #      falta se avisa; el paquete sale igual.
 #   4. Manifiesto: -Manifest con {{VERSION}} y {{PUBLISHER}} llenos; <Executable>.pri pasa a resources.pri con los
-#      logos de Assets\ registrados (index-assets.ps1). Cada
+#      logos de Assets\ registrados (index-assets.ps1); una app de -Built sin .pri recibe uno nuevo. Cada
 #      Assets\… que nombra el manifiesto debe estar en stage (tal cual o con calificador, .scale-200, .targetsize-24…):
 #      si falta alguno se detiene y dice cuáles, antes de que makeappx lo rechace con un error opaco.
 #   5. makeappx: <Dist>\<Name>-<versión>-x64.msix con -Sign, <Dist>\unsigned\… con -NoSign, para que nada que tome
 #      el paquete más nuevo de <Dist> (el Setup, release.ps1) tome uno sin firmar. Con -Sign firma con el certificado de desarrollo de la suite (`CN=nu9ve dev (local)`): lo crea en
 #      CurrentUser\My si no existe y exporta su parte pública a <Dist>\nu9ve-dev.cer.
-#   6. Con -SetupProject publica el Setup en <Dist>\setup.
+#   6. Con -SetupProject publica el Setup en <Dist>\setup. Si su proyecto importa Nu9ve.Stage\SetupPayload.targets, con
+#      -Sign sale un solo .exe que lleva dentro el paquete, su SHA-256 y, con un certificado de desarrollo, su parte
+#      pública. Si no lo importa, sale una carpeta que instala el paquete que tenga al lado.
 # Confiar en el certificado es otro paso, como administrador y una sola vez por equipo: trust-dev-cert.ps1.
 #
 # Uso (desde la raíz de la app, normalmente a través de su propio script):
@@ -27,10 +31,12 @@
 #     -VersionFile apps\windows\Directory.Build.props (-NoSign | -Sign) [-Identity org.app] [-Revision N] [-SkipBuild] `
 #     [-Include 'engine\target\release\x.dll=x.dll'] [-Assets build\icons\app\bender\msix] [-Icons build\icons\app] `
 #     [-SetupProject apps\windows\App.Setup\App.Setup.csproj] [-Publish '-p:Algo=1']
+#   Una app que no es de .NET: -Built <carpeta con App.exe> en lugar de -Project.
 param(
     [Parameter(Mandatory = $true)][string]$Name,
     [Parameter(Mandatory = $true)][string]$Executable,
-    [Parameter(Mandatory = $true)][string]$Project,
+    [string]$Project = '',
+    [string]$Built = '',
     [Parameter(Mandatory = $true)][string]$Manifest,
     [string]$VersionFile = '',
     [string]$Version = '',
@@ -50,8 +56,10 @@ param(
 $ErrorActionPreference = 'Stop'
 if (-not $NoSign -and -not $Sign) { throw 'Elige -NoSign (sólo empaquetar y validar el manifiesto) o -Sign (firmar con el certificado de desarrollo).' }
 if ($NoSign -and $Sign) { throw '-NoSign y -Sign juntos no tienen sentido: elige uno.' }
-$stage = Join-Path $Dist 'stage'
+if (($Project -eq '') -eq ($Built -eq '')) { throw 'Pasa -Project (una app de .NET) o -Built (la carpeta de una ya construida), y sólo uno.' }
 New-Item -ItemType Directory -Force -Path $Dist | Out-Null
+$Dist = (Resolve-Path $Dist).Path
+$stage = Join-Path $Dist 'stage'
 
 # The newest Windows SDK that has makeappx (its version folder changes with each SDK).
 $kits = 'C:\Program Files (x86)\Windows Kits\10\bin'
@@ -106,9 +114,19 @@ Write-Output "$Name $full"
 # 2. Client.
 if (-not $SkipBuild) {
     if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
-    $arguments = @('publish', $Project, '-c', 'Release', '-r', 'win-x64', '-o', $stage, "-p:FileVersion=$full", "-p:InformationalVersion=$full") + $Publish
-    & dotnet @arguments
-    if ($LASTEXITCODE -ne 0) { throw 'dotnet publish falló' }
+    if ($Built -ne '') {
+        if (-not (Test-Path (Join-Path $Built "$Executable.exe"))) { throw "No hay $Executable.exe en -Built (${Built})." }
+        $from = (Resolve-Path $Built).Path.TrimEnd('\')
+        if ("$stage\".StartsWith("$from\", [StringComparison]::OrdinalIgnoreCase)) { throw "-Dist queda dentro de -Built (${from}): el paquete se llevaría su propia salida." }
+        if ((Test-Path (Join-Path $from 'resources.pri')) -and -not (Test-Path (Join-Path $from "$Executable.pri"))) {
+            throw "$from trae resources.pri: llámalo $Executable.pri para que el índice nuevo conserve sus recursos."
+        }
+        Copy-Item -LiteralPath $from -Destination $stage -Recurse -Force
+    } else {
+        $arguments = @('publish', $Project, '-c', 'Release', '-r', 'win-x64', '-o', $stage, "-p:FileVersion=$full", "-p:InformationalVersion=$full") + $Publish
+        & dotnet @arguments
+        if ($LASTEXITCODE -ne 0) { throw 'dotnet publish falló' }
+    }
 }
 if (-not (Test-Path (Join-Path $stage "$Executable.exe"))) { throw "No hay $Executable.exe en ${stage}: corre sin -SkipBuild." }
 
@@ -148,7 +166,7 @@ $text = (Get-Content $Manifest -Raw -Encoding UTF8).Replace('{{VERSION}}', $full
 if ($text -match '\{\{') { throw 'El manifiesto todavía tiene marcadores {{…}} sin llenar.' }
 [System.IO.File]::WriteAllText((Join-Path $stage 'AppxManifest.xml'), $text, (New-Object System.Text.UTF8Encoding $false))
 # Los logos con sus variantes, en el índice de recursos: sin eso la barra de tareas les pone una placa.
-& (Join-Path $PSScriptRoot 'index-assets.ps1') -Stage $stage -Executable $Executable
+& (Join-Path $PSScriptRoot 'index-assets.ps1') -Stage $stage -Executable $Executable -New:($Built -ne '' -and -not (Test-Path (Join-Path $stage "$Executable.pri")))
 
 # Every Assets\… the manifest names, present in stage: as is, or with a resource qualifier (Name.scale-200.png,
 # Name.targetsize-24_altform-unplated.png) that Windows resolves from the plain name.
@@ -195,13 +213,32 @@ Write-Output $msix
 
 # 6. The Setup that installs it (optional: the MSIX also installs with a double click once the certificate is trusted).
 if ($SetupProject -ne '') {
-    & dotnet publish $SetupProject -c Release -r win-x64 -o (Join-Path $Dist 'setup') "-p:FileVersion=$full" "-p:InformationalVersion=$full"
+    $setup = Join-Path $Dist 'setup'
+    if (Test-Path $setup) { Remove-Item -Recurse -Force $setup }
+    $arguments = @('publish', $SetupProject, '-c', 'Release', '-r', 'win-x64', '-o', $setup, "-p:Version=$Version", "-p:FileVersion=$full", "-p:InformationalVersion=$full")
+    # An unsigned package never goes inside: Windows would not install it.
+    $carries = $Sign -and "$(& dotnet msbuild $SetupProject -getProperty:Nu9veSetupPayload)".Trim() -eq 'true'
+    if ($carries) {
+        $arguments += @("-p:Nu9veSetupPackage=$msix", "-p:Nu9veSetupPackageSha256=$((Get-FileHash $msix -Algorithm SHA256).Hash)")
+        # One that signed itself is for development: Windows does not know it and the Setup has to be able to offer it.
+        if ($cert.Subject -eq $cert.Issuer) {
+            $public = Join-Path $Dist 'nu9ve-dev.cer'
+            $arguments += @("-p:Nu9veSetupCertificate=$public", "-p:Nu9veSetupCertificateSha256=$((Get-FileHash $public -Algorithm SHA256).Hash)")
+        }
+    }
+    & dotnet @arguments
     if ($LASTEXITCODE -ne 0) { throw 'dotnet publish del Setup falló' }
+    $setupExe = Get-ChildItem $setup -Filter '*Setup.exe' | Select-Object -First 1
+    if ($carries) {
+        Get-ChildItem $setup -Filter '*.pdb' | Remove-Item
+        $loose = @(Get-ChildItem $setup | Where-Object { -not $setupExe -or $_.Name -ne $setupExe.Name })
+        if (-not $setupExe -or $loose.Count -gt 0) { throw "El Setup no quedó en un solo archivo *Setup.exe; en $setup hay: $((Get-ChildItem $setup | ForEach-Object { $_.Name }) -join ', ')" }
+    }
     if ($Sign) {
-        $setupExe = Get-ChildItem (Join-Path $Dist 'setup') -Filter '*Setup.exe' | Select-Object -First 1
         if ($setupExe) {
             & (Join-Path $kit 'signtool.exe') sign /fd SHA256 /sha1 $cert.Thumbprint /s My $setupExe.FullName | Select-Object -Last 1
             if ($LASTEXITCODE -ne 0) { throw 'signtool falló con el Setup' }
+            Write-Output "$($setupExe.FullName) ($([math]::Round((Get-Item $setupExe.FullName).Length / 1MB)) MiB$(if ($carries) { ', con el paquete dentro' }))"
         }
     }
 }

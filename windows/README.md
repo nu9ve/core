@@ -107,7 +107,7 @@ Lo que repite cada Setup propio junto al MSIX ([windows-app-v1 §9](../contracts
 
 | Pieza | Qué hace | Puro |
 | --- | --- | --- |
-| `SetupArguments` | Sobre `InstallerArguments`: `--demo` (no toma el paquete de la carpeta), rechazo de palabras desconocidas y de opciones sin valor, skin desconocido, `Usage(exe, paquete, skins)` y `PackageBeside(carpeta, "app-*.msix")` (la carpeta del Setup o la de arriba) | Sí |
+| `SetupArguments` | Sobre `InstallerArguments`: `--demo` (no toma el paquete de la carpeta), rechazo de palabras desconocidas y de opciones sin valor, skin desconocido, `Usage(exe, paquete, skins)`, `Usual` (`/quiet` es `--quiet`, y así cada palabra que conoce) y `PackageBeside(carpeta, "app-*.msix")` (la carpeta del Setup o la de arriba) | Sí |
 | `PackageIdentity` | La identidad leída de `AppxManifest.xml` dentro del `.msix`, `Refusal` (ilegible o de otra app), `Upgrade`/`VersionLine` contra la instalada (Windows rechaza la misma o una más vieja) y `Size` | Sí |
 | `InstallerTexts` + `InstallerVoice` | Los HRESULT del despliegue en palabras con el nombre de la app, su certificado y sus scripts como parámetros; `Untrusted`, `Installed`, `CertificateBeside` (sólo el `.cer` junto al paquete) y `ExitName` | Sí |
 | `WindowOutline` | La geometría de una silueta en DIPs: a píxeles, `IsSimple` (la región se llena como se dibuja), `Wave` (con envolvente) y `Arc` | Sí |
@@ -133,14 +133,28 @@ Todo lo que un Setup con identidad repite cuando su ventana es un dibujo vivo. L
 
 | Pieza | Qué hace |
 | --- | --- |
-| `StageSetup` | `Run(args, exe, "app-*.msix", spec, () => new App())` desde `Main` y `Open()` desde `OnLaunched`. Resuelve los argumentos, atiende `--quiet` sin ventana y devuelve `InstallerExit`. Con `packages: null` siempre es demostración |
+| `StageSetup` | `Run(args, exe, "app-*.msix", spec, () => new App())` desde `Main` y `Open()` desde `OnLaunched`. Resuelve los argumentos, encuentra el paquete (el que lleva dentro o el que tiene al lado), dice si hace falta Windows 11, atiende `--quiet` sin ventana y devuelve `InstallerExit`. Con `packages: null` sólo instala el que lleva dentro; si tampoco lo hay, es demostración. `Run(…, demo => spec, …)` cuando los textos cambian en una demostración |
+| `SetupPayload` y `SetupPayload.targets` | El Setup de un solo archivo ([abajo](#un-solo-archivo)) |
 | `StageWindow` | Las páginas (bienvenida con la elección de estilo, instalando, listo, no puedo empezar), silenciar, minimizar y cerrar, Esc, Narrador, alto contraste y pantallas bajas |
-| `StageSpec.Before` | Lo que tiene que acabar antes de instalar, como una grabación en curso: recibe la carpeta del paquete y devuelve un `StageWait(título, texto)`, o nada si se puede seguir. La ventana lo vuelve a preguntar cada segundo y al pulsar Instalar; `StageWaitAct` le da un botón que lo resuelve. Con `--quiet` se pregunta una vez y, si hay algo, termina con error y su texto |
+| `StageSpec.Before` | Lo que tiene que acabar antes de instalar, como una grabación en curso: recibe la carpeta del paquete y devuelve un `StageWait(título, texto)`, o nada si se puede seguir. La ventana lo vuelve a preguntar cada segundo y al pulsar Instalar; `StageWaitAct` le da un botón que lo resuelve. Con `--quiet` corre el botón sólo si es `Unattended`, vuelve a preguntar y, si algo sigue, termina con error y su texto (`StageWait.Unattended`, si el de la ventana promete seguir solo) |
+| `StageSpec.Check` | Lo que le falta a esta PC para la app, en palabras. Se pregunta una vez, antes de abrir; la ventana sólo lo dice y `--quiet` devuelve 1 |
 | `StageView` | Pinta la escena por cuadro sobre una cadena transparente; cada cuadro se pinta aparte y se entrega completo. `Flash` es un velo que se apaga |
 | `StageFrame`, `StagePace` | De qué pinta una escena: `Time`, `Delta`, `Progress`, `Step`, `Drive` (0.06 en reposo, sube con el progreso, 1 al terminar), `Beat`, `Level` y 16 `Bands`. `StagePace` es puro |
 | `StageArt` | Una capa desde `nombre.jpg` y su alfa `nombre-alfa.png`, a la escala de la pantalla; `Shadow` la suaviza |
 | `StageSound` | Un `StageTrack`: dos tomas del mismo largo (tranquila y llena) que se cruzan con el progreso, ciclo exacto a la muestra y una tira de efectos con nombre. Sin sonido el Setup sigue igual |
 | `ClearBackdrop` | Ventana transparente por pixel, sin el marco de diálogo |
+
+### Un solo archivo
+
+El Setup que se descarga y se abre con doble clic, con el MSIX dentro. La app agrega una línea al `.csproj` de su Setup:
+
+```xml
+<Import Project="..\..\..\vendor\nu9ve-core\windows\Nu9ve.Stage\SetupPayload.targets" />
+```
+
+`package-msix.ps1 -Sign -SetupProject` la detecta: mete el paquete recién firmado, compila su SHA-256 y, si el certificado es de desarrollo, mete también su parte pública; revisa que quede un solo `.exe` y lo firma. Al abrir, `StageSetup.Run` comprueba los dos archivos antes de leerlos y los mantiene abiertos mientras vive el Setup. Si algo no coincide, no instala: lo dice en la ventana, y `--quiet` devuelve 1. `--package` sigue sirviendo para otro paquete de la misma identidad. Sin la línea, o al compilar desde el editor, el Setup es una carpeta como siempre.
+
+WinUI y .NET van sin comprimir, porque [el contrato](../contracts/windows-app-v1.md#instalador-con-identidad) no admite compresores: son unos 212 MB más el paquete. La primera vez se extraen a `%TEMP%\.net\<Setup>`.
 
 `NU9VE_SETUP_SILENT=1` abre sin sonido, para quien sólo mira la ventana desde un script. Una lista hacia un tipo de WinRT va como arreglo: CsWinRT rechaza las expresiones de colección hacia interfaces de sólo lectura.
 
@@ -152,11 +166,11 @@ Lo que cada app copiaba de otra, sin el nombre de ninguna. Una app los fija con 
 
 | Script | Para qué |
 | --- | --- |
-| `package-msix.ps1` | El MSIX por usuario: versión `x.y.z` de `-VersionFile` o `-Version` más una revisión que sólo sube (con `-Identity`, también sobre la del paquete instalado, leída con `Get-AppxPackage`), `dotnet publish`, lo que va al lado (`-Include origen=destino`, como un motor), logos (`-Assets`) e íconos por variante (`-Icons`), manifiesto con `{{VERSION}}` y `{{PUBLISHER}}`, comprobación en palabras de cada `Assets\…` que pide el manifiesto, `index-assets.ps1`, `makeappx`; `-Sign` con `CN=nu9ve dev (local)` en `<Dist>`, `-NoSign` en `<Dist>\unsigned\`, y `-SetupProject` para publicar y firmar el Setup |
-| `index-assets.ps1` | `-Stage <carpeta> -Executable <nombre>`: escribe `resources.pri` con los recursos de la app y los logos de `Assets\`, y falla si alguno no queda registrado o se pierde un recurso. Lo llama `package-msix.ps1`; una app con empaquetado propio, antes de `makeappx` |
+| `package-msix.ps1` | El MSIX por usuario: versión `x.y.z` de `-VersionFile` o `-Version` más una revisión que sólo sube (con `-Identity`, también sobre la del paquete instalado, leída con `Get-AppxPackage`), `dotnet publish` de `-Project` o la carpeta ya construida de `-Built` (una app que no es de .NET, como una de Tauri), lo que va al lado (`-Include origen=destino`, como un motor), logos (`-Assets`) e íconos por variante (`-Icons`), manifiesto con `{{VERSION}}` y `{{PUBLISHER}}`, comprobación en palabras de cada `Assets\…` que pide el manifiesto, `index-assets.ps1`, `makeappx`; `-Sign` con `CN=nu9ve dev (local)` en `<Dist>`, `-NoSign` en `<Dist>\unsigned\`, y `-SetupProject` para publicar y firmar el Setup, [en un solo archivo](#un-solo-archivo) si su proyecto lo pide |
+| `index-assets.ps1` | `-Stage <carpeta> -Executable <nombre>`: escribe `resources.pri` con los recursos de la app y los logos de `Assets\`, y falla si alguno no queda registrado o se pierde un recurso. Con `-New`, para una app sin `.pri` propio, lo crea sólo con los logos. Lo llama `package-msix.ps1`; una app con empaquetado propio, antes de `makeappx` |
 | `trust-dev-cert.ps1` | Confía `CN=nu9ve dev (local)` en `LocalMachine\TrustedPeople`, como administrador; `-Remove` lo quita. Uno para toda la suite |
 | `make-icons.ps1` | `-App <clave> -Out <carpeta>`: corre el generador de `brand/` con `py -3 -I` y deja `<carpeta>\<clave>\<variante>\app.ico` y los logos del MSIX en `<carpeta>\<clave>\bender\msix\` ([nu9ve-icon-v1 §4](../contracts/nu9ve-icon-v1.md#4-archivos)); necesita Pillow, fontTools y `resvg-py`. `-Source <png>`: `app.ico` y logos desde otro PNG, con System.Drawing; `-KeepIco` usa el `app.ico` que haya junto al PNG y `-MacTile` recorta un `icon-1024.png` de la suite a su loseta |
-| `release.ps1` | La carpeta y el `.zip` que se descargan: Setup, `.msix`, `LEEME.txt`, `SHA256SUMS.txt` y, con el certificado de desarrollo, su `.cer`. Al lado, el `.sha256` y el manifiesto `<producto>-<versión>-windows.json` ([prácticas §2.2](../docs/practices.md#22-publicar-una-release)), que escribe `scripts/nu9ve_release.py` con `py -3`: la app lo fija también en `vendor/nu9ve-core.paths` |
+| `release.ps1` | Lo que se descarga. Con un Setup de un solo archivo, `<App>Setup-<versión>-windows-x64.exe`. Con uno en carpeta, la carpeta y su `.zip`: Setup, `.msix`, `LEEME.txt`, `SHA256SUMS.txt` y, con el certificado de desarrollo, su `.cer`. Al lado, el `.sha256` y el manifiesto `<producto>-<versión>-windows.json` ([prácticas §2.2](../docs/practices.md#22-publicar-una-release)), que escribe `scripts/nu9ve_release.py` con `py -3`: la app lo fija también en `vendor/nu9ve-core.paths` |
 | `capture-window.ps1` | Captura una ventana con `PrintWindow` (sirve con WinUI y tapada), sin activarla; `-Title` elige una ventana propia y `-Handle`, una exacta |
 | `ui-invoke.ps1` | Lista o invoca por UI Automation, el árbol de Narrador |
 | `qa-skins.ps1` | Con `-Run`, las capturas del catálogo de pantallas ([pantallas v1 §3](../contracts/nu9ve-screens-v1.md#3-la-corrida)): lo llama `nu9ve_screens.py`, y la app responde con `Nu9ve.Shell.ScreenRun`. Sin catálogo, cada skin por pantalla con una raíz de QA temporal (`-QaVariable`), `--skin` y `--page` de la app |

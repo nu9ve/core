@@ -22,6 +22,14 @@ public class SetupArgumentsTests
     }
 
     [Fact]
+    public void ASlashIsReadLikeInOtherInstallers()
+    {
+        Assert.Equal(["--quiet", "--package", "a.msix"], SetupArguments.Usual(["/QUIET", "/package", "a.msix"]));
+        Assert.Equal(["--package", "/quiet", "--demo"], SetupArguments.Usual(["--package", "/quiet", "/demo"]));
+        Assert.Equal(["/bogus", "/"], SetupArguments.Usual(["/bogus", "/"]));
+    }
+
+    [Fact]
     public void QuietWithAnUnknownWordNeverInstallsThePackageBeside()
     {
         var (_, problem) = SetupArguments.Resolve(["--quiet", "--bogus"], Usage, () => "app-1.0.0.1-x64.msix", _ => true);

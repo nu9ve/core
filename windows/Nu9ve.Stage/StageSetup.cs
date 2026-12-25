@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Nu9ve.Shell;
@@ -7,7 +8,8 @@ namespace Nu9ve.Stage;
 
 /// <summary>
 /// The way in of a Setup with a <see cref="StageWindow"/>: <c>AppSetup.exe [--package app.msix] [--quiet] [--skin id]
-/// [--demo]</c>. With <c>--quiet</c> there is no window: it installs, writes one line on the console that launched it and
+/// [--demo]</c>, also as <c>/quiet</c>. It installs the package it carries inside (<see cref="SetupPayload"/>) or the one
+/// beside it. With <c>--quiet</c> there is no window: it installs, writes one line on the console that launched it and
 /// returns <see cref="InstallerExit"/>. The app's <c>Main</c> calls <see cref="Run"/> and its <c>OnLaunched</c>, <see cref="Open"/>.
 /// </summary>
 public static class StageSetup
@@ -15,20 +17,40 @@ public static class StageSetup
     static StageSpec? spec;
     static InstallerArguments arguments = InstallerArguments.Parse([]);
     static string? problem;
+    /// <summary>What <c>--quiet</c> returns for <see cref="problem"/>: the arguments, unless it is something of this PC.</summary>
+    static int refused = InstallerExit.InvalidArguments;
     static StageWindow? window;
+    /// <summary>Kept while the Setup lives: letting go of it would open its files to others in the middle of an install.</summary>
+    static SetupPayload? payload;
 
     /// <summary>For a script that only looks at the window: it opens without sound.</summary>
     public const string SilentVariable = "NU9VE_SETUP_SILENT";
 
     /// <param name="executable">As it is written in the usage line.</param>
-    /// <param name="packages">The packages a release puts beside the Setup, <c>app-*.msix</c>; null when the app has none yet.</param>
+    /// <param name="packages">The packages a release puts beside the Setup, <c>app-*.msix</c>; null when it only installs the one it
+    /// carries inside. With neither, it is a demonstration.</param>
     /// <param name="application">Makes the app, whose <c>App.xaml</c> merges <c>XamlControlsResources</c>.</param>
-    public static int Run(string[] args, string executable, string? packages, StageSpec setup, Func<Application> application)
+    public static int Run(string[] args, string executable, string? packages, StageSpec setup, Func<Application> application) =>
+        Run(args, executable, packages, _ => setup, application);
+
+    /// <param name="setup">The same, for a Setup whose words change in a demonstration (true).</param>
+    public static int Run(string[] args, string executable, string? packages, Func<bool, StageSpec> setup, Func<Application> application)
     {
-        spec = setup;
-        var skins = setup.Styles.Select(s => s.Id).ToArray();
+        args = SetupArguments.Usual(args);
+        spec = setup(false);
+        payload = SetupPayload.Of(Assembly.GetEntryAssembly(), AppContext.BaseDirectory);
+        // A one-file Setup runs from where .NET extracts it: what is beside it is beside its .exe.
+        var beside = Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
+        var skins = spec.Styles.Select(s => s.Id).ToArray();
         var usage = SetupArguments.Usage(executable, packages?.Replace("-*", "") ?? "app.msix", skins);
-        (arguments, problem) = SetupArguments.Resolve(args, usage, () => packages is null ? null : SetupArguments.PackageBeside(AppContext.BaseDirectory, packages), File.Exists, skins);
+        (arguments, problem) = SetupArguments.Resolve(args, usage,
+            () => payload?.Package ?? (packages is null ? null : SetupArguments.PackageBeside(beside, packages)), File.Exists, skins);
+        if (arguments.Package is not { } package) spec = setup(true);
+        // What it carries is checked before anything reads it; if it is gone, that is said and not «no existe».
+        else if (package == payload?.Package && payload.Hold(executable, spec.Voice.CertificateFile) is { } broken) Refuse(broken);
+        else if (problem is null && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+            Refuse($"{spec.Voice.AppName} necesita Windows 11 (compilación 22000 o más nueva) y éste es {Environment.OSVersion.Version}.");
+        else if (problem is null && spec.Check?.Invoke() is { } lack) Refuse(lack);
         if (args.Contains("--quiet")) return Quiet(executable);
         Application.Start(init =>
         {
@@ -39,6 +61,8 @@ public static class StageSetup
         });
         return 0;
     }
+
+    static void Refuse(string why) => (problem, refused) = (why, InstallerExit.Failed);
 
     public static StageWindow Open()
     {
@@ -55,11 +79,11 @@ public static class StageSetup
         if (problem is not null)
         {
             error.WriteLine($"{name}: {problem}");
-            return InstallerExit.InvalidArguments;
+            return refused;
         }
-        if (spec!.Before?.Invoke(arguments.Package!) is { } wait)
+        if (spec!.Before is { } before && StageWait.Solve(() => before(arguments.Package!)) is { } wait)
         {
-            error.WriteLine($"{name}: {InstallerTexts.ExitName(InstallerExit.Failed)} · {wait.Title}. {wait.Text}");
+            error.WriteLine($"{name}: {InstallerTexts.ExitName(InstallerExit.Failed)} · {wait}");
             return InstallerExit.Failed;
         }
         using var cancel = new CancellationTokenSource();

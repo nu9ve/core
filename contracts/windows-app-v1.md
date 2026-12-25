@@ -128,11 +128,12 @@ Para lo que lanzan herramientas externas usa **alias MSIX con un solo rol permit
 - **Debe:** un paquete sin firmar (para validar el manifiesto) sale en una carpeta aparte de los firmados, para que el Setup y el armado de la release, que toman el paquete más nuevo, nunca tomen uno sin firma. Los íconos y logos del paquete los genera la máquina que empaqueta, también en Windows ([nu9ve-icon-v1 §4](nu9ve-icon-v1.md#4-archivos)).
 - **Debe:** decidir y documentar dónde viven los datos. Lo que debe sobrevivir a desinstalar (la biblioteca) va en `%LOCALAPPDATA%\<App>` **sin virtualizar** (`unvirtualizedResources`). Lo que no debe heredarse (concesiones, tokens) va en `LocalState` del paquete, que Windows borra.
 - **Debe:** desinstalar quita tareas, helpers y StartupTask. Borrar la biblioteca es una acción explícita.
-- Tauri (curado) usa los instaladores de Tauri (NSIS/MSI). Esto también se documenta con firma, actualización y desinstalación.
+- Una app de Tauri puede ir en MSIX con su Setup, como las demás, o usar los instaladores de Tauri (NSIS/MSI). Lo que elija se documenta con firma, actualización y desinstalación.
 
 ### Instalador con identidad
 
-El instalador nativo de MSIX (App Installer) no se puede personalizar. Para que instalar se sienta como la app, **conviene** un **Setup propio** opcional, junto al MSIX y no en su lugar.
+El instalador nativo de MSIX (App Installer) no se puede personalizar. Para que instalar se sienta como la app, **conviene** un **Setup propio** opcional, que instala el MSIX y no lo reemplaza.
+- **Un solo archivo.** **Conviene** que el Setup lleve el MSIX dentro y sea lo único que se descarga. Entonces **debe** comprobar el paquete contra un SHA-256 compilado en el Setup antes de leerlo, y mantenerlo abierto sin dejar que otros lo escriban hasta terminar de instalar: Windows lo extrae a una carpeta donde escribe cualquier programa de la persona. Lo mismo con el certificado de desarrollo, si lo trae. Si algo no coincide, no instala y lo dice.
 - **Aspecto:** sigue el original de la app o uno de sus skins. Puede tener forma propia (ventana por capas con alfa por pixel, sin el rectángulo de siempre), estética demoscene, keygen o skin de Winamp, animación y música.
 - **Música y sonido:** siguen el §12 del tema. Pueden sonar desde que abre, a volumen moderado y por debajo de lo que la persona tenga puesto en Windows. **Debe** haber un botón de silencio visible en todas las páginas, a un clic, que calla al momento; con un lector de pantalla activo, el Setup arranca en silencio. `--quiet` nunca suena.
 - **Movimiento:** en reposo es lento y deja leer; crece con el progreso y llega a su máximo al terminar. **Debe** quedarse quieto si la persona apagó las animaciones de Windows, y un destello es un velo breve, nunca la ventana entera en blanco.
@@ -142,7 +143,8 @@ El instalador nativo de MSIX (App Installer) no se puede personalizar. Para que 
   - Muestra qué instala, dónde, la versión y las atribuciones.
   - Progreso real, Cancelar y errores en palabras.
   - Funciona con teclado y Narrador.
-  - Tiene modo silencioso para scripts (`--quiet`).
+  - Tiene modo silencioso para scripts (`--quiet`, también escrito `/quiet`). Ahí nadie contesta: sólo puede hacer por su cuenta lo que no pierde nada de la persona.
+  - Si a la PC le falta algo para la app (Windows 11, un componente), lo dice al abrir, antes de ofrecer instalar.
   - Pide administrador solo para el paso que lo necesita (confiar el certificado de desarrollo) y lo dice.
   - Desinstalar sigue en Configuración de Windows.
 - **No debe** imitar marcas ni grupos reales de cracks, pedir que se desactive el antivirus, ofuscar ni empaquetar con compresores que disparen heurísticas, ni instalar nada que no se haya mostrado. La estética es un guiño; el comportamiento es el de un instalador de confianza.

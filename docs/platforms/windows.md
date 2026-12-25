@@ -120,7 +120,7 @@ flowchart TB
 | `capture-window.ps1` | Captura con `PrintWindow` (sirve con WinUI y ventanas tapadas) | nove |
 | `ui-invoke.ps1` | Recorrer e invocar por UI Automation, el árbol de Narrador | nove |
 | `make-icons.ps1` | `-App <clave>`: corre el generador de `brand/` en el PC (`py -3 -I`) y deja `app.ico` por variante y los logos del MSIX; `-Source <png>`: lo mismo desde otro PNG, con System.Drawing | nove (escritor de .ico) |
-| `index-assets.ps1` | Registra los logos en `resources.pri`: sin eso la barra de tareas achica el ícono y le pone una placa del color de acento | — |
+| `index-assets.ps1` | Registra los logos en `resources.pri`: sin eso la barra de tareas achica el ícono y le pone una placa del color de acento. Con `-New` lo crea para una app que no es WinUI | — |
 | `package-msix.ps1` | `-NoSign` empaqueta en `dist\windows\unsigned\` y valida el manifiesto; `-Identity` sube la revisión sobre la instalada; comprueba los `Assets\…` del manifiesto antes de `makeappx` | nove |
 
 ## 9. Paquete e instalador con identidad
@@ -135,7 +135,7 @@ flowchart TB
   - `--quiet --package x.msix` devuelve códigos estables (0 instalado, 1 falló, 2 argumentos, 3 cancelado).
   - Sin paquete es una **demostración rotulada** y no escribe nada en el sistema.
 - Cada app elige su forma según su identidad ([tema §7](../../contracts/nu9ve-theme-v1.md#7-identidad-de-cada-app)), sin marcas protegidas. Propuestas por decidir: nove con la vela latina o la rosa de los vientos; curado con un disco o un cassette; kyu con el visor de una cámara.
-- Tauri (curado) usa NSIS: icono, cabecera, barra lateral, idiomas y plantilla propia. Ver [curado/docs/SUITE-WINDOWS.md](https://github.com/nu9ve/curado/blob/main/docs/SUITE-WINDOWS.md).
+- Una app de Tauri se empaqueta igual: `package-msix.ps1 -Built <carpeta>` en vez de `-Project`, y su Setup con `-SetupProject`. Con el NSIS de Tauri se personalizan icono, cabecera, barra lateral, idiomas y plantilla. Ver [curado/docs/SUITE-WINDOWS.md](https://github.com/nu9ve/curado/blob/main/docs/SUITE-WINDOWS.md).
 - El tema de un instalador NSIS (paleta y tipografía por defines, alto contraste, la app abierta no se cierra a la fuerza, `/DEMO`) está en [`windows/installer`](../../windows/installer/README.md), con un ejemplo que compila cada macro. Entra en una plantilla de Tauri por su ranura `installerHooks`.
 
 ### Piezas comunes del Setup y scripts
@@ -147,6 +147,7 @@ Lo que nüün y nove repetían vive en el core desde el 2026-12-20: las piezas d
 - **Los `.ps1` en UTF-8 con BOM.** Windows PowerShell 5.1 lee un archivo sin BOM con la página de códigos del sistema y rompe los acentos de los mensajes.
 - **Un certificado para la suite.** `CN=nu9ve dev (local)`, exportado como `nu9ve-dev.cer`: se confía una vez por equipo, no una por app.
 - **Sin firmar, aparte.** `package-msix.ps1 -NoSign` deja el paquete en `<Dist>\unsigned\`: el Setup (`SetupArguments.PackageBeside`) y `release.ps1` toman el `.msix` más nuevo de `<Dist>` y nunca deben tomar uno sin firma.
+- **Un solo archivo.** Un Setup de WinUI sí cabe en un `.exe`: `PublishSingleFile` con `IncludeAllContentForSelfExtract`, que extrae todo a `%TEMP%\.net\<Setup>` la primera vez. Las dos propiedades van en el `.csproj` (las pone `SetupPayload.targets`) y no con `-p:`, que llegaría a las bibliotecas. En ese modo `AppContext.BaseDirectory` es la carpeta extraída: lo que está junto al Setup se busca desde `Environment.ProcessPath`. .NET repone un archivo extraído que falta, pero no revisa uno cambiado: por eso `SetupPayload` compara la huella.
 - **Íconos en el PC.** `brand/scripts/make-icons.py` corre en Windows con Pillow, fontTools y `resvg-py` ([nu9ve-icon-v1 §8](../../contracts/nu9ve-icon-v1.md#8-regenerar)); el paso de empaquetado de la app lo llama con `make-icons.ps1 -App <clave>` y pasa `<salida>\<clave>\bender\msix` a `-Assets` y `<salida>\<clave>` a `-Icons`. Las fuentes se bajan a `%LOCALAPPDATA%\nu9ve\brand-fonts`.
 - **Pendiente.** Las reglas puras viven en `Nu9ve.WinUI/Setup` y se prueban enlazadas desde `Nu9ve.Setup.Tests`; podrían mudarse a `Nu9ve.Core.Portable/Shell` en un cambio propio. `ThemeService.Preview` (recalcular sin escribir `theme.json`) sigue propuesta: `SetupThemePreview` usa el rodeo de apuntar `Storage` a una carpeta inexistente. Sin probar: la ventana con forma de la base en un Setup, `Reshape` al pasar a otro monitor, la instalación con un paquete firmado, el paso de UAC, Narrador escuchado y alto contraste; el generador de `brand/` en Windows con `resvg-py` (escrito, sin correr todavía).
 
