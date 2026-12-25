@@ -1,0 +1,25 @@
+[package]
+name = "nu9ve-sound"
+description = "The suite's interface sounds synthesised: 10 voices, 26 gestures at 48 kHz, their measurements, and the exporter of the WAV pack (nu9ve-sound-v1)"
+edition = "2024"
+rust-version = "1.89"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "nu9ve-sound-export"
+path = "src/main.rs"
+
+# The library is std only: these two are the exporter's, for the manifest.
+[dependencies]
+# SHA-256 of each file.
+nu9ve-json = { path = "../nu9ve-json", version = "=0.1.0" }
+# Writing the manifest and reading the one an earlier export left; the tests read the reference. MIT or Apache-2.0.
+serde_json = "=1.0.157"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

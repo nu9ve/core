@@ -815,6 +815,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nu9ve-sound"
+version = "0.1.0"
+dependencies = [
+ "nu9ve-json",
+ "serde_json",
+]
+
+[[package]]
 name = "nu9ve-stems"
 version = "0.1.0"
 dependencies = [

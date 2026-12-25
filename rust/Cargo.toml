@@ -2,7 +2,7 @@
 # heredar del workspace, porque una app copia sólo la carpeta del crate a su vendor/nu9ve-core/rust/ y la usa
 # por ruta: ahí no hay workspace del que heredar.
 [workspace]
-members = ["nu9ve-json", "nu9ve-fs", "nu9ve-engine", "nu9ve-loudness", "nu9ve-ipc", "nu9ve-mcp", "nu9ve-mcp-server", "nu9ve-artifact", "nu9ve-bench", "nu9ve-midi", "nu9ve-recording", "nu9ve-volumes", "nu9ve-music", "nu9ve-exchange", "nu9ve-device", "nu9ve-profiles", "nu9ve-jobs", "nu9ve-py", "nu9ve-time", "nu9ve-progress", "nu9ve-lights", "nu9ve-hue", "nu9ve-kasa", "nu9ve-brand", "nu9ve-probe", "nu9ve-commands", "nu9ve-stems", "nu9ve-notify", "nu9ve-models", "nu9ve-surface", "nu9ve-items", "nu9ve-settings", "nu9ve-sealed", "nu9ve-words", "nu9ve-link", "nu9ve-projects", "nu9ve-dpapi"]
+members = ["nu9ve-json", "nu9ve-fs", "nu9ve-engine", "nu9ve-loudness", "nu9ve-ipc", "nu9ve-mcp", "nu9ve-mcp-server", "nu9ve-artifact", "nu9ve-bench", "nu9ve-midi", "nu9ve-recording", "nu9ve-volumes", "nu9ve-music", "nu9ve-exchange", "nu9ve-device", "nu9ve-profiles", "nu9ve-jobs", "nu9ve-py", "nu9ve-time", "nu9ve-progress", "nu9ve-lights", "nu9ve-hue", "nu9ve-kasa", "nu9ve-brand", "nu9ve-probe", "nu9ve-commands", "nu9ve-stems", "nu9ve-notify", "nu9ve-models", "nu9ve-surface", "nu9ve-items", "nu9ve-settings", "nu9ve-sealed", "nu9ve-words", "nu9ve-link", "nu9ve-projects", "nu9ve-dpapi", "nu9ve-sound"]
 resolver = "3"
 
 [profile.release]
