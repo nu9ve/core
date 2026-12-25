@@ -151,6 +151,11 @@ struct UserSid {
     sddl: String,
 }
 
+/// The bytes of [`current_user`]'s SID.
+pub(crate) fn user_sid_bytes() -> io::Result<&'static [u8]> {
+    current_user().map(|user| user.bytes.as_slice())
+}
+
 /// The SID of the user running this process, read once.
 fn current_user() -> io::Result<&'static UserSid> {
     static USER: OnceLock<Option<UserSid>> = OnceLock::new();

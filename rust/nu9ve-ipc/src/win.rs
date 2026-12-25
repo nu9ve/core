@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0};
 use windows_sys::Win32::System::Threading::{
-    CreateEventW, INFINITE, SetEvent, WaitForMultipleObjects, WaitForSingleObject,
+    CreateEventW, INFINITE, ResetEvent, SetEvent, WaitForMultipleObjects, WaitForSingleObject,
 };
 
 /// Owned kernel handle, closed on drop.
@@ -38,6 +38,11 @@ pub(crate) fn event() -> io::Result<Handle> {
 pub(crate) fn set(event: &Handle) {
     // SAFETY: a live event handle.
     unsafe { SetEvent(event.0) };
+}
+
+pub(crate) fn reset(event: &Handle) {
+    // SAFETY: a live event handle.
+    unsafe { ResetEvent(event.0) };
 }
 
 pub(crate) fn is_set(event: &Handle) -> bool {

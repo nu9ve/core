@@ -16,8 +16,8 @@ use windows_sys::Win32::Storage::FileSystem::{
 
 use crate::win::{self, Handle};
 
-/// The kernel waits on 64 handles at a time, and one is the stop.
-const MAX_FOLDERS: usize = 63;
+/// The kernel waits on 64 handles at a time, and two are the stop and the nudge.
+const MAX_FOLDERS: usize = 62;
 
 /// What [`Watcher::wait_for`] saw.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,6 +25,8 @@ pub enum Wait {
     Changed,
     Timeout,
     Stopped,
+    /// Another thread woke it with a [`Nudger`].
+    Nudged,
 }
 
 /// One notification, closed on drop. `whole` is a folder with everything below it; without it, only its
@@ -70,6 +72,7 @@ impl Drop for Notice {
 /// nearest folder above it that does, so it is watched as soon as it appears.
 pub struct Watcher {
     stop: Arc<Handle>,
+    nudge: Arc<Handle>,
     roots: Vec<PathBuf>,
     open: Vec<Notice>,
 }
@@ -84,11 +87,22 @@ impl Stopper {
     }
 }
 
+/// Wakes a waiting [`Watcher`] once, for something its folders do not tell.
+#[derive(Clone)]
+pub struct Nudger(Arc<Handle>);
+
+impl Nudger {
+    pub fn nudge(&self) {
+        win::set(&self.0);
+    }
+}
+
 impl Watcher {
     /// A change after this returns is seen by the next wait, even if it comes before it.
     pub fn new(roots: Vec<PathBuf>) -> io::Result<Self> {
         let mut watcher = Self {
             stop: Arc::new(win::event()?),
+            nudge: Arc::new(win::event()?),
             roots,
             open: Vec::new(),
         };
@@ -98,6 +112,10 @@ impl Watcher {
 
     pub fn stopper(&self) -> Stopper {
         Stopper(self.stop.clone())
+    }
+
+    pub fn nudger(&self) -> Nudger {
+        Nudger(self.nudge.clone())
     }
 
     /// Which folders to watch now, each once.
@@ -138,22 +156,27 @@ impl Watcher {
         }
     }
 
-    /// Waits for a change; false once stopped.
+    /// Waits for a change or a nudge; false once stopped.
     pub fn wait(&mut self) -> bool {
-        self.wait_for(None) == Wait::Changed
+        self.wait_for(None) != Wait::Stopped
     }
 
     /// Waits for a change, at most `limit` (`None`: until something happens).
     pub fn wait_for(&mut self, limit: Option<Duration>) -> Wait {
-        let handles: Vec<HANDLE> = std::iter::once(self.stop.0)
+        let handles: Vec<HANDLE> = [self.stop.0, self.nudge.0]
+            .into_iter()
             .chain(self.open.iter().map(|n| n.handle))
             .collect();
         match win::wait_any(&handles, limit) {
             Ok(Some(0)) | Err(_) => Wait::Stopped,
+            Ok(Some(1)) => {
+                win::reset(&self.nudge);
+                Wait::Nudged
+            }
             Ok(Some(i)) => {
                 // Watched anew rather than again: a folder deleted and created with the same name is
                 // another one. What changes in between, the caller reads after this returns.
-                self.open.remove(i - 1);
+                self.open.remove(i - 2);
                 self.rearm();
                 Wait::Changed
             }
@@ -212,6 +235,21 @@ mod tests {
             assert_eq!(w.wait_for(SOON), Wait::Changed);
             settle(&mut w);
         }
+    }
+
+    #[test]
+    fn a_nudge_wakes_it_once() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut w = Watcher::new(vec![tmp.path().to_path_buf()]).unwrap();
+        let nudger = w.nudger();
+        nudger.nudge();
+        assert_eq!(w.wait_for(SOON), Wait::Nudged);
+        assert_eq!(w.wait_for(QUIET), Wait::Timeout);
+        fs::write(tmp.path().join("a"), b"1").unwrap();
+        assert_eq!(w.wait_for(SOON), Wait::Changed);
+        settle(&mut w);
+        nudger.nudge();
+        assert!(w.wait());
     }
 
     #[test]

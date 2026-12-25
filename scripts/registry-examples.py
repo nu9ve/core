@@ -114,7 +114,8 @@ INSTALLED_FIELDS = (
     ('contract', str), ('app', str), ('app_version', str), ('bundle', str), ('engine', str),
     ('serve', str), ('profile_arg', bool), ('team_id', (str, type(None))), ('written_at', str),
 )
-TEAM_ID = re.compile(r'[A-Z0-9]{10}')
+# Apple's team, or Windows' publisher id (§10.6).
+TEAM_ID = re.compile(r'[A-Z0-9]{10}|[0-9a-hjkmnp-tv-z]{13}')
 
 
 def has_control(text):
@@ -360,6 +361,8 @@ def build():
         ('engine with arguments is just a strange name, never split', 'nuun.json',
          installed(engine='Contents/Resources/backend/nuun-engine --evil'), None, None),
         ('serve is not a command', 'nuun.json', installed(serve='rpc-serve'), None, 'bad_serve'),
+        ('a Windows publisher', 'nuun.json', installed(team_id='8wekyb3d8bbwe'), None, None),
+        ('a Windows publisher with a letter it never has', 'nuun.json', installed(team_id='8wekyb3d8bblo'), None, 'bad_team_id'),
         ('team_id in lower case', 'nuun.json', installed(team_id='ab12cd34ef'), None, 'bad_team_id'),
         ('written_at with an offset', 'nuun.json', installed(written_at='2026-11-28T12:00:00-06:00'), None, 'bad_time'),
         ('over 16 KiB', 'nuun.json', installed(padding='x' * MAX_BYTES), None, 'too_large'),
