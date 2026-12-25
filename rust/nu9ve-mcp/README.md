@@ -75,6 +75,8 @@ Desde 0.10.0 ([agente §5.2](../../contracts/nu9ve-agent-v1.md#52-la-cuenta-clou
 
 Desde 0.18.0, `cloud_licenses`: las licencias de la cuenta para una app (o todas), con el archivo de cada una tal como lo da la nube. La app comprueba la firma con sus llaves (`nu9ve-license-v1` §4.1 de inner-core). Necesita un módulo `nu9ve-cloud` que conozca la orden `licenses`.
 
+Desde 0.22.0, `cloud_license_claim`: guarda en la cuenta una licencia sin cuenta. El archivo va al módulo por la entrada estándar. Necesita un módulo `nu9ve-cloud` que conozca `license-claim` y una sesión abierta con `cloud_login {claim: true}`; si no, responde `missing_scope`.
+
 Desde 0.14.0 ([agente §5.4](../../contracts/nu9ve-agent-v1.md#54-lo-que-publica-esta-máquina-cloud_v1-013)), lo que publica la máquina: `cloud_publish_state`, `cloud_publish_set`, `cloud_doc_set`, `cloud_doc_publish` y `cloud_doc_read`. Una escritura a la vez (la pasada, un documento, activar o apagar), y cada documento como mucho una vez por minuto: el que llega antes espera y sale solo, con el bucle de la pasada (`src/agent/publish.rs`, `src/agent/sync.rs`). La foto de proyectos se valida con `nu9ve-projects` y debe ser de esta máquina. En QA, `NU9VE_CLOUD_DOC_EVERY_MS` acorta el minuto. `tests/cloud.rs` lo recorre con el módulo falso: activar con historia y apagar, lo publicado en `cloud_sync_state`, un documento sin activar, fotos inválidas o de otra máquina, la primera que sale, las que esperan y la más nueva que sale al terminar el minuto, y apagar con una en espera.
 
 ### El controlador de la suite (`surface_v1`)

@@ -369,6 +369,31 @@ public class SuiteAccountTests
     }
 
     [Fact]
+    public async Task ALicenseWithoutAccountIsKeptInTheAccount()
+    {
+        var fake = new FakeAccount(loggedIn: true);
+        fake.SetClaim("a", "studio", "2027-12-07", "{\"signed\":1}\n");
+        var client = new AccountClient(fake);
+        var e = await Assert.ThrowsAsync<AccountException>(() => client.ClaimLicenseAsync("{}"));
+        Assert.Equal("missing_scope", e.Code);
+        Assert.False(e.NeedsLogin);
+
+        var s = Store(fake);
+        await s.LoginAsync(openBrowser: false, claim: true);
+        Assert.Equal("""{"open_browser":false,"restart":true,"claim":true}""", Assert.Single(fake.ParamsOf("cloud_login")).ToJsonString());
+        fake.FinishLogin();
+        await s.LoginFinishedAsync();
+
+        var kept = await client.ClaimLicenseAsync("{\"license\":1}\n");
+        Assert.Equal(("a", "studio", "2027-12-07", "{\"signed\":1}\n"), (kept.Id, kept.Product, kept.UpdatesUntil, kept.File));
+        Assert.False(kept.Revoked);
+        Assert.Equal("{\"license\":1}\n", (string?)fake.ParamsOf("cloud_license_claim")[^1]["file"]);
+
+        fake.Fail("cloud_license_claim", "already_claimed", "Esa licencia ya es de otra cuenta.");
+        Assert.Equal("already_claimed", (await Assert.ThrowsAsync<AccountException>(() => client.ClaimLicenseAsync("{}"))).Code);
+    }
+
+    [Fact]
     public void TimesInWords()
     {
         var now = DateTimeOffset.Parse("2026-12-14T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture);

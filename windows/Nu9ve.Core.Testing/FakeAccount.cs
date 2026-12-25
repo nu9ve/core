@@ -11,7 +11,8 @@ namespace Nu9ve.Testing;
 /// logging in, the devices, the space's key and what the machine publishes without a browser, a module or the network.
 ///
 /// <c>cloud_login</c> answers a waiting login at once; the test then calls <see cref="FinishLogin"/> (the person came
-/// back) or <see cref="FailLogin"/>. <see cref="Fail"/> makes the next calls of one method fail.
+/// back) or <see cref="FailLogin"/>. <see cref="SetClaim"/> says what the cloud signs for <c>cloud_license_claim</c>.
+/// <see cref="Fail"/> makes the next calls of one method fail.
 /// <code>var client = new AccountClient(new FakeAccount(loggedIn: true));</code>
 /// </summary>
 public sealed class FakeAccount : IAgentLink
@@ -45,7 +46,8 @@ public sealed class FakeAccount : IAgentLink
     readonly Dictionary<string, List<JsonObject>> foreign = [];
     IReadOnlyList<string> capabilities;
     JsonObject? login;
-    bool loggedIn, revoked, syncEnabled = true, creating, holdTurns;
+    JsonObject? claim;
+    bool loggedIn, revoked, syncEnabled = true, creating, holdTurns, claimScope, loginClaims;
     string here = "ready";
     int syncCalls;
 
@@ -87,6 +89,7 @@ public sealed class FakeAccount : IAgentLink
             login = null;
             loggedIn = true;
             revoked = false;
+            claimScope = loginClaims;
             if (devices.All(d => Text(d, "key_thumbprint") != ThisMachine)) devices.Insert(0, Device("PC de prueba", ThisMachine, "windows"));
         }
     }
@@ -115,6 +118,21 @@ public sealed class FakeAccount : IAgentLink
             if (code is null) failures.Remove(method);
             else failures[method] = (code, message);
         }
+    }
+
+    /// <summary>
+    /// What the cloud answers to the next claims: that license, with <paramref name="file"/> as it signs it for the account.
+    /// Without it a claim is <c>bad_license</c>. The session needs a login with <c>claim</c>; else it is <c>missing_scope</c>.
+    /// </summary>
+    public void SetClaim(string id, string product, string updatesUntil, string file)
+    {
+        lock (gate)
+            claim = new()
+            {
+                ["id"] = id, ["product"] = product, ["edition"] = "full", ["kind"] = "gift", ["licensee"] = "Eva",
+                ["issued_at"] = "2026-12-14T18:30:00Z", ["updates_until"] = updatesUntil, ["state"] = "active", ["revoked_at"] = null,
+                ["source"] = "claim", ["order"] = null, ["file"] = file,
+            };
     }
 
     /// <summary><c>no_space</c>, <c>needs_approval</c> or <c>ready</c>.</summary>
@@ -227,7 +245,10 @@ public sealed class FakeAccount : IAgentLink
                 return state;
             case "cloud_login":
                 if (login is null || Text(login, "state") != "waiting" || Flag(p, "restart"))
+                {
+                    loginClaims = Flag(p, "claim");
                     login = new() { ["state"] = "waiting", ["url"] = "http://localhost:8790/auth?client_id=nu9ve-agent", ["since"] = "2026-12-14T12:00:00Z" };
+                }
                 return login;
             case "cloud_login_cancel":
                 var was = login is not null && Text(login, "state") == "waiting";
@@ -239,6 +260,11 @@ public sealed class FakeAccount : IAgentLink
             case "cloud_devices":
                 NeedLogin();
                 return new() { ["devices"] = Array(devices.Select(Current)) };
+            case "cloud_license_claim":
+                NeedLogin();
+                if (string.IsNullOrEmpty(Text(p, "file"))) throw Error("invalid_params", "file.");
+                if (!claimScope) throw Error("missing_scope", "Vuelve a entrar para dar ese permiso.");
+                return new() { ["license"] = (claim ?? throw Error("bad_license", "Esa licencia no sirve.")).DeepClone() };
             case "cloud_device_rename":
                 NeedLogin();
                 var renamed = Find(devices, p.ContainsKey("key_thumbprint") ? p : new() { ["key_thumbprint"] = ThisMachine }, "cloud_error", "No existe ese dispositivo.");
