@@ -57,6 +57,11 @@ public static class StageSetup
             error.WriteLine($"{name}: {problem}");
             return InstallerExit.InvalidArguments;
         }
+        if (spec!.Before?.Invoke(arguments.Package!) is { } wait)
+        {
+            error.WriteLine($"{name}: {InstallerTexts.ExitName(InstallerExit.Failed)} · {wait.Title}. {wait.Text}");
+            return InstallerExit.Failed;
+        }
         using var cancel = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
         var result = PackageInstaller.InstallAsync(arguments.Package!, spec!.Voice, null, cancel.Token).GetAwaiter().GetResult();

@@ -135,6 +135,7 @@ Todo lo que un Setup con identidad repite cuando su ventana es un dibujo vivo. L
 | --- | --- |
 | `StageSetup` | `Run(args, exe, "app-*.msix", spec, () => new App())` desde `Main` y `Open()` desde `OnLaunched`. Resuelve los argumentos, atiende `--quiet` sin ventana y devuelve `InstallerExit`. Con `packages: null` siempre es demostración |
 | `StageWindow` | Las páginas (bienvenida con la elección de estilo, instalando, listo, no puedo empezar), silenciar, minimizar y cerrar, Esc, Narrador, alto contraste y pantallas bajas |
+| `StageSpec.Before` | Lo que tiene que acabar antes de instalar, como una grabación en curso: recibe la carpeta del paquete y devuelve un `StageWait(título, texto)`, o nada si se puede seguir. La ventana lo vuelve a preguntar cada segundo y al pulsar Instalar; `StageWaitAct` le da un botón que lo resuelve. Con `--quiet` se pregunta una vez y, si hay algo, termina con error y su texto |
 | `StageView` | Pinta la escena por cuadro sobre una cadena transparente; cada cuadro se pinta aparte y se entrega completo. `Flash` es un velo que se apaga |
 | `StageFrame`, `StagePace` | De qué pinta una escena: `Time`, `Delta`, `Progress`, `Step`, `Drive` (0.06 en reposo, sube con el progreso, 1 al terminar), `Beat`, `Level` y 16 `Bands`. `StagePace` es puro |
 | `StageArt` | Una capa desde `nombre.jpg` y su alfa `nombre-alfa.png`, a la escala de la pantalla; `Shadow` la suaviza |
@@ -143,7 +144,7 @@ Todo lo que un Setup con identidad repite cuando su ventana es un dibujo vivo. L
 
 `NU9VE_SETUP_SILENT=1` abre sin sonido, para quien sólo mira la ventana desde un script. Una lista hacia un tipo de WinRT va como arreglo: CsWinRT rechaza las expresiones de colección hacia interfaces de sólo lectura.
 
-Probado en Windows 11 (22000) a 100 %, con la demostración: cambio de estilo, avance, cancelar, detalles y final. Sin probar: alto contraste, otras escalas, Narrador escuchado y Windows 10.
+Probado en Windows 11 (22000) a 100 %, con la demostración: cambio de estilo, avance, cancelar, detalles y final. Sin probar: la espera de `Before` en pantalla, alto contraste, otras escalas, Narrador escuchado y Windows 10.
 
 ## Scripts de Windows (`scripts/windows/`)
 

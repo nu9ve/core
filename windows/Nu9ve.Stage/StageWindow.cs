@@ -1,5 +1,6 @@
 using System.Numerics;
 using Microsoft.Graphics.Canvas;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -47,6 +48,11 @@ public sealed partial class StageWindow : Window
     double shaped;
     Button? corner;
     bool muted, changing, painted;
+    DispatcherQueueTimer? looking;
+    StageWait? wait;
+    string? failure;
+    /// <summary>On the welcome page, or on the wait in its place; asking what stands in the way; closed.</summary>
+    bool home, asking, closed;
 
     /// <param name="muted">Start without sound: the person's choice, or a script that only looks at the window.</param>
     public StageWindow(StageSpec spec, InstallerArguments arguments, string? problem, bool muted = false)
@@ -96,6 +102,8 @@ public sealed partial class StageWindow : Window
         system.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(() => { if (Contrast != painted) Repaint(); });
         Closed += (_, _) =>
         {
+            closed = true;
+            looking?.Stop();
             installing?.Cancel();
             view.Dispose();
             sound.Dispose();
@@ -119,9 +127,19 @@ public sealed partial class StageWindow : Window
             Shape(first: false);
             await LoadAsync();
         };
+        var asked = AskAsync();
         await SceneAsync(style);
+        wait = await asked;
+        if (closed) return;
         view.Show(scenes[style.Id]);
         Repaint();
+        if (Asks)
+        {
+            looking = DispatcherQueue.CreateTimer();
+            looking.Interval = TimeSpan.FromSeconds(1);
+            looking.Tick += async (_, _) => await LookAsync();
+            looking.Start();
+        }
         view.Run(true);
         Enter();
         if (!muted) await sound.TurnAsync(true);
@@ -474,7 +492,9 @@ public sealed partial class StageWindow : Window
         again = Welcome;
         (view.Frame.Step, view.Progress) = (StageStep.Welcome, 0);
         sound.Energy = 0;
+        home = true;
         if (problem is not null) { Refused(); return; }
+        if (wait is not null) { Waiting(wait); return; }
         var installed = package is null ? null : PackageInstaller.InstalledVersion(spec.Identity);
         var upgrade = package?.Upgrade(installed) ?? PackageUpgrade.New;
         var version = package is null ? "Demostración: no instala nada" : upgrade switch
@@ -539,6 +559,59 @@ public sealed partial class StageWindow : Window
         return new Flyout { Content = new ScrollViewer { Content = column, MaxHeight = 420 }, Placement = FlyoutPlacementMode.Top, ShouldConstrainToRootBounds = false };
     }
 
+    // ---------- What stands in the way ----------
+
+    bool Asks => spec.Before is not null && problem is null && arguments.Package is not null;
+
+    Task<StageWait?> AskAsync() => Asks ? Task.Run(() => spec.Before!(arguments.Package!)) : Task.FromResult<StageWait?>(null);
+
+    async Task LookAsync()
+    {
+        if (!home || asking || changing) return;
+        asking = true;
+        var found = await AskAsync();
+        asking = false;
+        // Meanwhile it could have started to install: then Windows says.
+        if (home && !closed && !changing) Turn(found);
+    }
+
+    void Turn(StageWait? found)
+    {
+        if (found == wait) return;
+        if (found?.Title != wait?.Title) failure = null;
+        wait = found;
+        Welcome();
+    }
+
+    void Waiting(StageWait one)
+    {
+        List<UIElement> content = [Heading(one.Title), Text(one.Text)];
+        if (failure is not null) content.Add(Text(failure, strong: true));
+        foreach (var line in content.Skip(1)) ((FrameworkElement)line).Margin = new Thickness(0, 8, 0, 0);
+        var leave = Act("Ahora no", Leave, key: "C");
+        if (one.Act is { } act) Page([.. content], null, leave, Act(act.Label, () => _ = SolveAsync(act), main: true));
+        else Page([.. content], null, leave);
+        Say($"{one.Title}. {failure ?? one.Text}");
+    }
+
+    async Task SolveAsync(StageWaitAct act)
+    {
+        if (asking || !home) return;
+        asking = true;
+        failure = null;
+        Effect("select");
+        Page([Heading(act.Title), Text(act.Text)], null, Act("Ahora no", Leave, key: "C"));
+        Say($"{act.Title}. {act.Text}");
+        failure = await Task.Run(act.Run);
+        var found = await AskAsync();
+        asking = false;
+        if (closed) return;
+        // Solved, or another thing stands in the way now: why this one failed is no longer news.
+        if (found?.Act?.Label != act.Label) failure = null;
+        wait = found;
+        Welcome();
+    }
+
     void Refused()
     {
         Page([Heading("No puedo empezar"), Text(problem!)], null, Act("Cerrar", Close, main: true));
@@ -549,6 +622,16 @@ public sealed partial class StageWindow : Window
     {
         if (installing is not null) return;
         using var source = installing = new CancellationTokenSource();
+        // Something could have opened since the last look.
+        if (await AskAsync() is { } found)
+        {
+            installing = null;
+            if (!closed) (wait, failure) = (found, null);
+            if (!closed) Welcome();
+            return;
+        }
+        if (closed) return;
+        home = false;
         (view.Frame.Step, view.Progress) = (StageStep.Installing, 0);
         sound.Energy = 1;
         Effect("start");
@@ -598,6 +681,7 @@ public sealed partial class StageWindow : Window
     void Finish(InstallResult result)
     {
         again = () => Finish(result);
+        home = false;
         var ok = result.Code == InstallerExit.Installed;
         if (view.Frame.Step == StageStep.Installing) { Effect(ok ? "done" : "back"); if (ok) view.Flash(0.5); }
         (view.Frame.Step, view.Progress) = ok ? (StageStep.Done, 1) : (StageStep.Welcome, 0);

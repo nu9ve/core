@@ -89,6 +89,10 @@ public class EnginePipeClientTests
         var good = Read("""{"pipe":"\\\\.\\pipe\\app-0123456789abcdef0123456789abcdef","pid":4242}""");
         Assert.Equal(new EnginePipeEndpoint(@"\\.\pipe\app-0123456789abcdef0123456789abcdef", 4242), good);
         Assert.Null(good!.ProcessStartUs);
+        Assert.Equal(1734984000123456ul, Read("""{"pipe":"\\\\.\\pipe\\app-0123456789abcdef","pid":4242,"process_start_us":1734984000123456}""")!.ProcessStartUs);
+        Assert.Null(Read("""{"pipe":"\\\\.\\pipe\\app-0123456789abcdef","pid":4242,"process_start_us":null}""")!.ProcessStartUs);
+        Assert.Null(Read("""{"pipe":"\\\\.\\pipe\\app-0123456789abcdef","pid":4242,"process_start_us":0}"""));
+        Assert.Null(Read("""{"pipe":"\\\\.\\pipe\\app-0123456789abcdef","pid":4242,"process_start_us":"1"}"""));
         Assert.Null(Read("""{"pipe":"\\\\.\\pipe\\other-0123456789abcdef0123456789abcdef","pid":4242}"""));
         Assert.Null(Read("""{"pipe":"\\\\.\\pipe\\app-short","pid":4242}"""));
         Assert.Null(Read("""{"pipe":"\\\\.\\pipe\\app-0123456789ABCDEF0123456789ABCDEF","pid":4242}"""));

@@ -41,6 +41,22 @@ public sealed record StageStyle
     public string Ready { get; init; } = "está listo";
 }
 
+/// <summary>
+/// What has to be solved before installing, in words: the app is recording, it is open, there is no room. Two that are
+/// equal are the same page, so a text that changes is told again.
+/// </summary>
+public sealed record StageWait(string Title, string Text)
+{
+    /// <summary>The one thing this Setup can do about it, or null: then it only waits.</summary>
+    public StageWaitAct? Act { get; init; }
+}
+
+/// <param name="Label">The button.</param>
+/// <param name="Title">What the page says while <paramref name="Run"/> works.</param>
+/// <param name="Text">The same, longer.</param>
+/// <param name="Run">Runs off the window's thread. Null, or why it could not be done, which the page shows.</param>
+public sealed record StageWaitAct(string Label, string Title, string Text, Func<string?> Run);
+
 /// <summary>What a Setup says and how it is shaped. The names, the words, the art and the music are the app's.</summary>
 public sealed record StageSpec
 {
@@ -74,6 +90,12 @@ public sealed record StageSpec
     public required string Doing { get; init; }
     /// <summary>Where the style is changed later, in the app.</summary>
     public string Later { get; init; } = "Lo cambias cuando quieras en Ajustes.";
+    /// <summary>
+    /// What stands in the way of installing this package, or null. It is asked every second on the welcome page and once
+    /// more before installing, off the window's thread; the page waits and goes on by itself. With <c>--quiet</c> it is
+    /// asked once and what it says is the error. A demonstration never asks.
+    /// </summary>
+    public Func<string, StageWait?>? Before { get; init; }
     /// <summary>
     /// Keeps the chosen style for the app, after a real install that ended well and only then: a demonstration, a
     /// cancelled or a failed install write nothing.
