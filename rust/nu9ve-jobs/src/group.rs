@@ -8,6 +8,7 @@ use std::fs::File;
 use std::io::{self, Read, Write};
 use std::os::fd::AsRawFd;
 use std::os::unix::process::CommandExt;
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
 /// Body of the group leader: signal readiness, wait for EOF, kill the group.
@@ -79,6 +80,22 @@ impl Group {
                 }
             });
         }
+    }
+
+    /// Start an adopted command: it joins the group on its side of the fork.
+    pub(crate) fn launch(&self, command: &mut Command) -> io::Result<Child> {
+        command.spawn()
+    }
+
+    /// SIGTERM to the group. Every process gets it, so the grace period always applies.
+    pub(crate) fn ask(&self, _cancel_file: Option<&Path>) -> bool {
+        sys::kill_group(self.id(), sys::SIGTERM);
+        true
+    }
+
+    /// SIGKILL to the group.
+    pub(crate) fn kill(&self) {
+        sys::kill_group(self.id(), sys::SIGKILL);
     }
 
     pub fn id(&self) -> i32 {

@@ -1,14 +1,14 @@
 //! Start one command in its own process group and supervise it until it exits
 //! or must stop: cancellation (signal, parent gone, cancel file or an
 //! app-specific source), timeout or stall. Stopping is SIGTERM to the group,
-//! SIGKILL after the grace period, then a final sweep of the group.
+//! SIGKILL after the grace period, then a final sweep of the group; on Windows,
+//! the group's stop event and its Job Object.
 use crate::events::{Events, fields};
 use crate::group::Group;
 use crate::sys;
 use serde_json::json;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
-use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver};
@@ -27,16 +27,46 @@ pub enum PinError {
     Missing,
 }
 
+/// The modification time in nanoseconds since 1970; Windows keeps it in steps of 100.
 pub fn mtime_ns(meta: &fs::Metadata) -> i128 {
-    i128::from(meta.mtime()) * 1_000_000_000 + i128::from(meta.mtime_nsec())
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        i128::from(meta.mtime()) * 1_000_000_000 + i128::from(meta.mtime_nsec())
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        // 100 ns steps between 1601, where Windows starts counting, and 1970.
+        const EPOCH: i128 = 116_444_736_000_000_000;
+        (i128::from(meta.last_write_time()) - EPOCH) * 100
+    }
+}
+
+/// The code a process exited with; `None` when it was cut or killed by a signal.
+pub fn exit_code(status: &ExitStatus) -> Option<i32> {
+    match exit_signal(status) {
+        Some(_) => None,
+        None => status.code(),
+    }
+}
+
+/// The signal that ended a process. On Windows only [`sys::SIGKILL`], for one the supervisor cut.
+pub fn exit_signal(status: &ExitStatus) -> Option<i32> {
+    #[cfg(unix)]
+    {
+        std::os::unix::process::ExitStatusExt::signal(status)
+    }
+    #[cfg(windows)]
+    {
+        (status.code() == Some(crate::group::CUT as i32)).then_some(sys::SIGKILL)
+    }
 }
 
 impl Pin {
     pub fn check(&self) -> Result<(), PinError> {
         match fs::metadata(&self.path) {
-            Ok(meta)
-                if i128::from(meta.size()) == self.size && mtime_ns(&meta) == self.mtime_ns =>
-            {
+            Ok(meta) if i128::from(meta.len()) == self.size && mtime_ns(&meta) == self.mtime_ns => {
                 Ok(())
             }
             Ok(_) => Err(PinError::Changed),
@@ -60,7 +90,8 @@ pub fn cancel_reason(events: &Events, cancel_file: Option<&Path>) -> Option<&'st
     None
 }
 
-/// The exact command: no inherited environment, stdin closed.
+/// The exact command: no inherited environment, stdin closed. Windows adds `SystemRoot` when it is
+/// missing, because without it a program cannot load the system's cryptography or its sockets.
 pub struct Spawn<'a> {
     pub command: &'a str,
     pub args: &'a [String],
@@ -90,14 +121,27 @@ pub type Spawned = (Child, Group, Option<Receiver<String>>, Option<Child>);
 /// report or sees EPIPE) before the group sweep stops it.
 const FEEDER_EXIT_SECONDS: u64 = 30;
 
+fn environment(command: &mut Command, env: &[(String, String)]) {
+    command
+        .env_clear()
+        .envs(env.iter().map(|(key, value)| (key, value)));
+    #[cfg(windows)]
+    if !env
+        .iter()
+        .any(|(key, _)| key.eq_ignore_ascii_case("SystemRoot"))
+        && let Some(root) = std::env::var_os("SystemRoot")
+    {
+        command.env("SystemRoot", root);
+    }
+}
+
 pub fn spawn(spec: &Spawn, leases: &[&File], leader_args: &[&str]) -> Result<Spawned, String> {
     let mut command = Command::new(spec.command);
     command
         .args(spec.args)
         .current_dir(spec.cwd)
-        .env_clear()
-        .envs(spec.env.iter().map(|(key, value)| (key, value)))
         .stdin(Stdio::null());
+    environment(&mut command, spec.env);
     match spec.log {
         Some(path) => {
             let log = OpenOptions::new()
@@ -138,14 +182,13 @@ pub fn spawn(spec: &Spawn, leases: &[&File], leader_args: &[&str]) -> Result<Spa
             producer
                 .args(feeder.args)
                 .current_dir(spec.cwd)
-                .env_clear()
-                .envs(spec.env.iter().map(|(key, value)| (key, value)))
                 .stdin(Stdio::null())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::from(log));
+            environment(&mut producer, spec.env);
             group.adopt(&mut producer);
-            let mut producer = producer
-                .spawn()
+            let mut producer = group
+                .launch(&mut producer)
                 .map_err(|error| format!("Could not start {}: {error}.", feeder.command))?;
             let pipe = producer.stdout.take().ok_or("missing feeder pipe")?;
             // Only the consumer holds the read end: if it exits, the producer sees EPIPE.
@@ -153,8 +196,8 @@ pub fn spawn(spec: &Spawn, leases: &[&File], leader_args: &[&str]) -> Result<Spa
             Some(producer)
         }
     };
-    let mut child = command
-        .spawn()
+    let mut child = group
+        .launch(&mut command)
         .map_err(|error| format!("Could not start {}: {error}.", spec.command))?;
     let lines = match child.stdout.take() {
         Some(stdout) if spec.pipe_stdout => {
@@ -188,30 +231,32 @@ fn wait_feeder(feeder: &mut Child) -> Option<ExitStatus> {
     feeder.wait().ok()
 }
 
-/// SIGTERM to the group, SIGKILL after `grace`, then a final group sweep.
+/// SIGTERM to the group, SIGKILL after `grace`, then a final group sweep. Without anyone to hear
+/// the first one (Windows), the second goes at once.
 fn terminate(
     child: &mut Child,
-    group: i32,
-    grace: f64,
+    group: &Group,
+    limits: &Limits,
     events: &mut Events,
 ) -> io::Result<ExitStatus> {
     if let Some(status) = child.try_wait()? {
-        sys::kill_group(group, sys::SIGKILL);
+        group.kill();
         return Ok(status);
     }
-    sys::kill_group(group, sys::SIGTERM);
-    events.emit("signal", fields(json!({"signal": "SIGTERM"})));
-    let deadline = Instant::now() + Duration::from_secs_f64(grace);
     let mut status = None;
-    while Instant::now() < deadline {
-        if let Some(done) = child.try_wait()? {
-            status = Some(done);
-            break;
+    if group.ask(limits.cancel_file) {
+        events.emit("signal", fields(json!({"signal": "SIGTERM"})));
+        let deadline = Instant::now() + Duration::from_secs_f64(limits.grace);
+        while Instant::now() < deadline {
+            if let Some(done) = child.try_wait()? {
+                status = Some(done);
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
         }
-        std::thread::sleep(Duration::from_millis(20));
     }
     if status.is_none() {
-        sys::kill_group(group, sys::SIGKILL);
+        group.kill();
         events.emit("signal", fields(json!({"signal": "SIGKILL"})));
         let deadline = Instant::now() + Duration::from_secs(10);
         while Instant::now() < deadline {
@@ -223,7 +268,7 @@ fn terminate(
         }
     }
     // A cooperative leader may exit before an uncooperative grandchild.
-    sys::kill_group(group, sys::SIGKILL);
+    group.kill();
     status.ok_or_else(|| io::Error::other("the process did not exit after SIGKILL"))
 }
 
@@ -300,7 +345,7 @@ pub fn supervise(
             Ok(None) => {}
             Err(error) => {
                 stop = Some(Stop::Error(error.to_string()));
-                break terminate(&mut child, group.id(), limits.grace, events);
+                break terminate(&mut child, &group, limits, events);
             }
         }
         monitor.poll(events);
@@ -336,7 +381,7 @@ pub fn supervise(
                 fields(json!({"status": reason.name(), "message": reason.message()})),
             );
             stop = Some(reason);
-            break terminate(&mut child, group.id(), limits.grace, events);
+            break terminate(&mut child, &group, limits, events);
         }
         std::thread::sleep(Duration::from_secs_f64(limits.poll));
     };

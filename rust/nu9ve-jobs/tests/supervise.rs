@@ -1,20 +1,21 @@
 //! The supervisor against real processes. Its own main (`harness = false`): the watchdog re-runs the
 //! current executable with the leader arguments, so this binary is also the group leader when it gets
-//! `--watchdog`.
+//! `--watchdog`. The supervised processes are `/bin/sh` scripts on Unix and, on Windows, this same
+//! binary in one of its roles (`--role <name>`).
 
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 fn main() {
-    unix::main();
+    supervisor::main();
 }
 
-#[cfg(not(unix))]
+#[cfg(not(any(unix, windows)))]
 fn main() {}
 
-#[cfg(unix)]
-mod unix {
+#[cfg(any(unix, windows))]
+mod supervisor {
     use nu9ve_jobs::{
-        Events, Limits, Monitor, Output, Pin, PinError, PublishError, Spawn, Stop, fields,
-        plain_number, publish, read_tail, spawn, supervise, sys, watch,
+        Events, Limits, Monitor, Output, Pin, PinError, PublishError, Spawn, Stop, exit_code,
+        exit_signal, fields, plain_number, publish, read_tail, spawn, supervise, sys, watch,
     };
     use serde_json::{Map, Value, json};
     use std::cell::RefCell;
@@ -28,6 +29,10 @@ mod unix {
     pub fn main() {
         if std::env::args().any(|arg| arg == "--watchdog") {
             std::process::exit(watch());
+        }
+        #[cfg(windows)]
+        if std::env::args().nth(1).as_deref() == Some("--role") {
+            windows::role();
         }
         let tests: &[(&str, fn())] = &[
             ("exit status and log", exit_status_and_log),
@@ -47,6 +52,17 @@ mod unix {
                 publish_exclusive_and_replace,
             ),
             ("publish rolls back", publish_rolls_back),
+            #[cfg(windows)]
+            ("a listener stops by itself", windows::listener_stops),
+            #[cfg(windows)]
+            ("nobody listens: cut at once", windows::cut_at_once),
+            #[cfg(windows)]
+            (
+                "a killed supervisor ends its group",
+                windows::killed_supervisor,
+            ),
+            #[cfg(windows)]
+            ("a minimal environment", windows::minimal_environment),
             (
                 "publish rejects a short partial",
                 publish_rejects_a_short_partial,
@@ -130,14 +146,94 @@ mod unix {
         (events, seen)
     }
 
-    fn shell(script: &str) -> Vec<String> {
-        vec!["-c".to_owned(), script.to_owned()]
+    /// What the supervised process does, written once per system.
+    struct Script {
+        command: String,
+        args: Vec<String>,
     }
 
-    fn sh<'a>(args: &'a [String], cwd: &'a str) -> Spawn<'a> {
+    #[cfg(unix)]
+    impl Script {
+        fn shell(script: &str) -> Self {
+            Self {
+                command: "/bin/sh".to_owned(),
+                args: vec!["-c".to_owned(), script.to_owned()],
+            }
+        }
+        fn output_and_exit_3() -> Self {
+            Self::shell("echo out; echo err >&2; exit 3")
+        }
+        /// Writes the pid of a grandchild that would outlive its parent, and waits.
+        fn grandchild(pidfile: &Path) -> Self {
+            Self::shell(&format!(
+                "sleep 30 & echo $! > '{}'; wait",
+                pidfile.display()
+            ))
+        }
+        fn sleep() -> Self {
+            Self::shell("sleep 30")
+        }
+        fn pid_and_sleep(pidfile: &Path) -> Self {
+            Self::shell(&format!("echo $$ > '{}'; sleep 30", pidfile.display()))
+        }
+        /// Hears that it must stop and goes on.
+        fn stubborn(ready: &Path) -> Self {
+            Self::shell(&format!(
+                "trap '' TERM; echo ok > '{}'; while :; do sleep 1; done",
+                ready.display()
+            ))
+        }
+        fn two_lines() -> Self {
+            Self::shell("printf 'a\\nb\\n'")
+        }
+        fn count_lines() -> Self {
+            Self {
+                command: "/usr/bin/wc".to_owned(),
+                args: Vec::new(),
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    impl Script {
+        fn role(name: &str, path: Option<&Path>) -> Self {
+            let mut args = vec!["--role".to_owned(), name.to_owned()];
+            args.extend(path.map(|path| path.to_string_lossy().into_owned()));
+            Self {
+                command: std::env::current_exe()
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned(),
+                args,
+            }
+        }
+        fn output_and_exit_3() -> Self {
+            Self::role("output", None)
+        }
+        fn grandchild(pidfile: &Path) -> Self {
+            Self::role("grandchild", Some(pidfile))
+        }
+        fn sleep() -> Self {
+            Self::role("sleep", None)
+        }
+        fn pid_and_sleep(pidfile: &Path) -> Self {
+            Self::role("pid", Some(pidfile))
+        }
+        fn stubborn(ready: &Path) -> Self {
+            Self::role("stubborn", Some(ready))
+        }
+        fn two_lines() -> Self {
+            Self::role("two-lines", None)
+        }
+        fn count_lines() -> Self {
+            Self::role("count", None)
+        }
+    }
+
+    fn command<'a>(script: &'a Script, cwd: &'a str) -> Spawn<'a> {
         Spawn {
-            command: "/bin/sh",
-            args,
+            command: &script.command,
+            args: &script.args,
             cwd,
             env: &[],
             log: None,
@@ -148,6 +244,7 @@ mod unix {
         }
     }
 
+    #[cfg(unix)]
     fn alive(pid: i32) -> bool {
         // Signal 0 only checks that the process exists.
         std::process::Command::new("/bin/kill")
@@ -155,6 +252,24 @@ mod unix {
             .stderr(std::process::Stdio::null())
             .status()
             .is_ok_and(|status| status.success())
+    }
+
+    #[cfg(windows)]
+    fn alive(pid: i32) -> bool {
+        use windows_sys::Win32::Foundation::{CloseHandle, WAIT_TIMEOUT};
+        use windows_sys::Win32::System::Threading::{
+            OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject,
+        };
+        // SAFETY: the handle is checked and closed; a zero timeout never blocks.
+        unsafe {
+            let process = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid as u32);
+            if process.is_null() {
+                return false;
+            }
+            let running = WaitForSingleObject(process, 0) == WAIT_TIMEOUT;
+            CloseHandle(process);
+            running
+        }
     }
 
     fn wait_for_file(path: &Path) -> String {
@@ -173,9 +288,9 @@ mod unix {
     fn exit_status_and_log() {
         let scratch = Scratch::new("exit");
         let log = scratch.path("log.txt");
-        let args = shell("echo out; echo err >&2; exit 3");
+        let script = Script::output_and_exit_3();
         let cwd = scratch.0.to_string_lossy().into_owned();
-        let mut spec = sh(&args, &cwd);
+        let mut spec = command(&script, &cwd);
         spec.log = Some(&log);
         let (child, group, _, feeder) = spawn(&spec, &[], LEADER).unwrap();
         let (mut events, _) = captured();
@@ -188,7 +303,8 @@ mod unix {
             &mut Quiet::default(),
             &mut events,
         );
-        assert_eq!(status.unwrap().code(), Some(3));
+        let status = status.unwrap();
+        assert_eq!((exit_code(&status), exit_signal(&status)), (Some(3), None));
         assert!(stop.is_none());
         let tail = read_tail(Some(&log));
         assert!(tail.contains("out") && tail.contains("err"), "{tail}");
@@ -198,12 +314,9 @@ mod unix {
         let scratch = Scratch::new("timeout");
         let pidfile = scratch.path("grandchild");
         // A grandchild that would outlive its parent without the group kill.
-        let args = shell(&format!(
-            "sleep 30 & echo $! > '{}'; wait",
-            pidfile.display()
-        ));
+        let script = Script::grandchild(&pidfile);
         let cwd = scratch.0.to_string_lossy().into_owned();
-        let (child, group, _, feeder) = spawn(&sh(&args, &cwd), &[], LEADER).unwrap();
+        let (child, group, _, feeder) = spawn(&command(&script, &cwd), &[], LEADER).unwrap();
         let grandchild: i32 = wait_for_file(&pidfile).parse().unwrap();
         let mut limit = limits(None);
         limit.timeout = Some(0.3);
@@ -237,9 +350,9 @@ mod unix {
     fn cancel_file() {
         let scratch = Scratch::new("cancel");
         let cancel = scratch.path("cancel");
-        let args = shell("sleep 30");
+        let script = Script::sleep();
         let cwd = scratch.0.to_string_lossy().into_owned();
-        let (child, group, _, feeder) = spawn(&sh(&args, &cwd), &[], LEADER).unwrap();
+        let (child, group, _, feeder) = spawn(&command(&script, &cwd), &[], LEADER).unwrap();
         let file = cancel.clone();
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(150));
@@ -260,8 +373,8 @@ mod unix {
             other => panic!("expected cancelled, got {:?}", other.map(|s| s.name())),
         }
         // The app's own source comes after the generic ones.
-        let args = shell("sleep 30");
-        let (child, group, _, feeder) = spawn(&sh(&args, &cwd), &[], LEADER).unwrap();
+        let script = Script::sleep();
+        let (child, group, _, feeder) = spawn(&command(&script, &cwd), &[], LEADER).unwrap();
         let mut monitor = Quiet {
             cancel: Some("queue_cancelled"),
             ..Quiet::default()
@@ -280,9 +393,9 @@ mod unix {
 
     fn stall_from_the_monitor() {
         let scratch = Scratch::new("stall");
-        let args = shell("sleep 30");
+        let script = Script::sleep();
         let cwd = scratch.0.to_string_lossy().into_owned();
-        let (child, group, _, feeder) = spawn(&sh(&args, &cwd), &[], LEADER).unwrap();
+        let (child, group, _, feeder) = spawn(&command(&script, &cwd), &[], LEADER).unwrap();
         let mut limit = limits(None);
         limit.stall = Some(0.2);
         let mut monitor = Quiet {
@@ -301,7 +414,7 @@ mod unix {
         );
         assert!(matches!(stop, Some(Stop::Stalled(_))));
         // Without an advance time, the stall limit is off: the timeout ends it instead.
-        let (child, group, _, feeder) = spawn(&sh(&args, &cwd), &[], LEADER).unwrap();
+        let (child, group, _, feeder) = spawn(&command(&script, &cwd), &[], LEADER).unwrap();
         limit.timeout = Some(0.4);
         let (_, stop, _) = supervise(
             child,
@@ -318,12 +431,9 @@ mod unix {
     fn sigkill_after_the_grace() {
         let scratch = Scratch::new("grace");
         let ready = scratch.path("ready");
-        let args = shell(&format!(
-            "trap '' TERM; echo ok > '{}'; while :; do sleep 1; done",
-            ready.display()
-        ));
+        let script = Script::stubborn(&ready);
         let cwd = scratch.0.to_string_lossy().into_owned();
-        let (child, group, _, feeder) = spawn(&sh(&args, &cwd), &[], LEADER).unwrap();
+        let (child, group, _, feeder) = spawn(&command(&script, &cwd), &[], LEADER).unwrap();
         wait_for_file(&ready);
         let mut limit = limits(None);
         limit.timeout = Some(0.05);
@@ -339,8 +449,9 @@ mod unix {
             &mut events,
         );
         assert!(matches!(stop, Some(Stop::Timeout(_))));
-        use std::os::unix::process::ExitStatusExt;
-        assert_eq!(status.unwrap().signal(), Some(sys::SIGKILL));
+        let status = status.unwrap();
+        assert_eq!(exit_signal(&status), Some(sys::SIGKILL));
+        assert_eq!(exit_code(&status), None);
         let signals: Vec<Value> = seen
             .borrow()
             .iter()
@@ -354,25 +465,17 @@ mod unix {
         let scratch = Scratch::new("pipe");
         let log = scratch.path("log.txt");
         let feeder_log = scratch.path("feeder.txt");
-        let producer = shell("printf 'a\\nb\\n'");
-        let consumer = vec![];
+        let producer = Script::two_lines();
+        let consumer = Script::count_lines();
         let cwd = scratch.0.to_string_lossy().into_owned();
-        let mut spec = Spawn {
-            command: "/usr/bin/wc",
-            args: &consumer,
-            cwd: &cwd,
-            env: &[],
-            log: Some(&log),
-            log_append: false,
-            stdout: None,
-            pipe_stdout: true,
-            feeder: Some(nu9ve_jobs::Feeder {
-                command: "/bin/sh",
-                args: &producer,
-                log: &feeder_log,
-            }),
-        };
-        spec.log_append = false;
+        let mut spec = command(&consumer, &cwd);
+        spec.log = Some(&log);
+        spec.pipe_stdout = true;
+        spec.feeder = Some(nu9ve_jobs::Feeder {
+            command: &producer.command,
+            args: &producer.args,
+            log: &feeder_log,
+        });
         let (child, group, lines, feeder) = spawn(&spec, &[], LEADER).unwrap();
         let (mut events, _) = captured();
         let (status, stop, fed) = supervise(
@@ -394,9 +497,9 @@ mod unix {
     fn dropping_the_group_sweeps_it() {
         let scratch = Scratch::new("drop");
         let pidfile = scratch.path("child");
-        let args = shell(&format!("echo $$ > '{}'; sleep 30", pidfile.display()));
+        let script = Script::pid_and_sleep(&pidfile);
         let cwd = scratch.0.to_string_lossy().into_owned();
-        let (mut child, group, _, _) = spawn(&sh(&args, &cwd), &[], LEADER).unwrap();
+        let (mut child, group, _, _) = spawn(&command(&script, &cwd), &[], LEADER).unwrap();
         let pid: i32 = wait_for_file(&pidfile).parse().unwrap();
         assert!(alive(pid));
         drop(group);
@@ -433,10 +536,13 @@ mod unix {
         let path = scratch.path("source.txt");
         fs::write(&path, b"one").unwrap();
         let meta = fs::metadata(&path).unwrap();
-        use std::os::unix::fs::MetadataExt;
+        // The same time `std` reads, so a pin taken by another tool matches.
+        let since = meta.modified().unwrap();
+        let since = since.duration_since(std::time::UNIX_EPOCH).unwrap();
+        assert_eq!(nu9ve_jobs::mtime_ns(&meta), since.as_nanos() as i128);
         let pin = Pin {
             path: path.to_string_lossy().into_owned(),
-            size: i128::from(meta.size()),
+            size: i128::from(meta.len()),
             mtime_ns: nu9ve_jobs::mtime_ns(&meta),
         };
         assert!(pin.check().is_ok());
@@ -500,5 +606,169 @@ mod unix {
         short.min_bytes = 10;
         assert!(matches!(publish(&[short]), Err(PublishError::Invalid(_))));
         assert!(!scratch.path("out/a.txt").exists());
+    }
+
+    /// What only Windows does: roles for the supervised processes, and the Job Object's own tests.
+    #[cfg(windows)]
+    mod windows {
+        use super::*;
+        use std::io::{BufRead, Write};
+
+        fn sleep() -> ! {
+            std::thread::sleep(Duration::from_secs(30));
+            std::process::exit(0);
+        }
+
+        fn write_line(path: &Path, text: &str) {
+            // Whole or not there: the test reads it as soon as it ends in a newline.
+            fs::write(path, format!("{text}\n")).unwrap();
+        }
+
+        pub fn role() -> ! {
+            let mut args = std::env::args().skip(2);
+            let role = args.next().unwrap();
+            let path = args.next().map(PathBuf::from);
+            let path = || path.clone().unwrap();
+            match role.as_str() {
+                "output" => {
+                    println!("out");
+                    eprintln!("err");
+                    std::process::exit(3);
+                }
+                "sleep" => sleep(),
+                "pid" => {
+                    write_line(&path(), &std::process::id().to_string());
+                    sleep();
+                }
+                "grandchild" => {
+                    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+                        .args(["--role", "sleep"])
+                        .spawn()
+                        .unwrap();
+                    write_line(&path(), &child.id().to_string());
+                    let _ = child.wait();
+                    std::process::exit(0);
+                }
+                "stubborn" => {
+                    sys::install_cancellation_handlers();
+                    write_line(&path(), "ok");
+                    sleep();
+                }
+                "polite" => {
+                    sys::install_cancellation_handlers();
+                    write_line(&path(), "ok");
+                    while sys::received() == 0 {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    std::process::exit(if sys::received() == sys::SIGTERM {
+                        7
+                    } else {
+                        8
+                    });
+                }
+                "two-lines" => {
+                    print!("a\nb\n");
+                    std::io::stdout().flush().unwrap();
+                    std::process::exit(0);
+                }
+                "count" => {
+                    println!("{}", std::io::stdin().lock().lines().count());
+                    std::process::exit(0);
+                }
+                "socket" => {
+                    // Sockets need SystemRoot to load their provider.
+                    std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+                    assert!(std::env::var_os("USERPROFILE").is_none());
+                    std::process::exit(0);
+                }
+                "supervisor" => {
+                    let script = Script::grandchild(&path());
+                    let spawned = spawn(&command(&script, "."), &[], LEADER).unwrap();
+                    sleep_with(spawned);
+                }
+                other => panic!("unknown role {other}"),
+            }
+        }
+
+        fn sleep_with(_held: nu9ve_jobs::Spawned) -> ! {
+            sleep()
+        }
+
+        fn run(
+            script: &Script,
+            ready: Option<&Path>,
+            limit: &Limits,
+        ) -> (std::process::ExitStatus, Vec<Value>, Duration) {
+            let cwd = std::env::temp_dir().to_string_lossy().into_owned();
+            let (child, group, _, feeder) = spawn(&command(script, &cwd), &[], LEADER).unwrap();
+            if let Some(ready) = ready {
+                wait_for_file(ready);
+            }
+            let (mut events, seen) = captured();
+            let started = Instant::now();
+            let (status, _, _) = supervise(
+                child,
+                group,
+                feeder,
+                started,
+                limit,
+                &mut Quiet::default(),
+                &mut events,
+            );
+            let signals = seen
+                .borrow()
+                .iter()
+                .filter(|(event, _)| event == "signal")
+                .map(|(_, fields)| fields["signal"].clone())
+                .collect();
+            (status.unwrap(), signals, started.elapsed())
+        }
+
+        pub fn listener_stops() {
+            let scratch = Scratch::new("polite");
+            let ready = scratch.path("ready");
+            let mut limit = limits(None);
+            limit.timeout = Some(0.05);
+            limit.grace = 10.0;
+            let script = Script::role("polite", Some(&ready));
+            let (status, signals, took) = run(&script, Some(&ready), &limit);
+            assert_eq!((exit_code(&status), exit_signal(&status)), (Some(7), None));
+            assert_eq!(signals, [json!("SIGTERM")]);
+            assert!(took < Duration::from_secs(5), "{took:?}");
+        }
+
+        pub fn cut_at_once() {
+            let mut limit = limits(None);
+            limit.timeout = Some(0.05);
+            limit.grace = 20.0;
+            let (status, signals, took) = run(&Script::sleep(), None, &limit);
+            assert_eq!(exit_signal(&status), Some(sys::SIGKILL));
+            assert_eq!(signals, [json!("SIGKILL")]);
+            assert!(took < Duration::from_secs(10), "{took:?}");
+        }
+
+        pub fn killed_supervisor() {
+            let scratch = Scratch::new("killed");
+            let pidfile = scratch.path("grandchild");
+            let script = Script::role("supervisor", Some(&pidfile));
+            let mut supervisor = std::process::Command::new(&script.command)
+                .args(&script.args)
+                .spawn()
+                .unwrap();
+            let grandchild: i32 = wait_for_file(&pidfile).parse().unwrap();
+            assert!(alive(grandchild));
+            supervisor.kill().unwrap();
+            supervisor.wait().unwrap();
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while alive(grandchild) && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            assert!(!alive(grandchild), "the group outlived its supervisor");
+        }
+
+        pub fn minimal_environment() {
+            let (status, _, _) = run(&Script::role("socket", None), None, &limits(None));
+            assert_eq!(exit_code(&status), Some(0));
+        }
     }
 }

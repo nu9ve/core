@@ -11,6 +11,10 @@ publish = false
 # The event stream's fields. Same version as nu9ve-engine.
 serde_json = "=1.0.157"
 
+[target.'cfg(windows)'.dependencies]
+# Job Objects, the stop event, the console handler and the exclusive rename. MIT or Apache-2.0.
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
 [[test]]
 # Its own main: the test binary re-runs itself as the group's watchdog (`--watchdog`).
 name = "supervise"

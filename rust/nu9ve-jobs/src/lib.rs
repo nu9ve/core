@@ -7,33 +7,30 @@
 //! them to [`watch`]), the JSON rendering of numbers in [`Events`], a [`Monitor`] for progress,
 //! heartbeats and extra cancel sources, and a [`Transform`] for its own event shapes.
 //!
-//! Unix only (macOS and Linux) for now: on Windows the crate is empty. Cancelling a worker on
-//! Windows is the client's (a Job Object and a cancel file, nu9ve-engine-v1 §6.2).
+//! On Windows the group is a Job Object, which needs no watchdog. Stopping asks first, through an
+//! event that a process with [`sys::install_cancellation_handlers`] hears or through the cancel
+//! file, and cuts the job after the grace period; when nobody can hear it, it cuts at once
+//! (nu9ve-engine-v1 §6.2).
 //!
-//! * [`sys`]: signals, group kill, exclusive placement.
-//! * `group`: the process group and its watchdog (lifetime pipe).
+//! * [`sys`]: signals (or their Windows counterpart), exclusive placement.
+//! * `group`: the process group and its watchdog (lifetime pipe), or the Job Object.
 //! * `events`: NDJSON events on stdout.
-//! * `process`: spawn, cancel, timeout, stall, SIGTERM then SIGKILL, pins.
+//! * `process`: spawn, cancel, timeout, stall, asking to stop then cutting, pins.
 //! * `publish`: atomic publication of `partial` outputs.
-#[cfg(unix)]
+#![cfg(any(unix, windows))]
+
 mod events;
-#[cfg(unix)]
+#[cfg_attr(windows, path = "group_windows.rs")]
 mod group;
-#[cfg(unix)]
 mod process;
-#[cfg(unix)]
 mod publish;
-#[cfg(unix)]
+#[cfg_attr(windows, path = "sys_windows.rs")]
 pub mod sys;
 
-#[cfg(unix)]
 pub use events::{Events, Number, Sink, Transform, fields, plain_number};
-#[cfg(unix)]
 pub use group::{Group, watch};
-#[cfg(unix)]
 pub use process::{
-    Feeder, Limits, Monitor, Pin, PinError, Spawn, Spawned, Stop, cancel_reason, mtime_ns,
-    read_tail, spawn, supervise,
+    Feeder, Limits, Monitor, Pin, PinError, Spawn, Spawned, Stop, cancel_reason, exit_code,
+    exit_signal, mtime_ns, read_tail, spawn, supervise,
 };
-#[cfg(unix)]
 pub use publish::{Output, PublishError, publish};

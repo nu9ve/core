@@ -69,10 +69,15 @@ fn exclusive_move(source: &Path, target: &Path) -> io::Result<Placed> {
         Ok(()) => Ok(Placed::Linked),
         Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Err(error),
         Err(_) => {
-            if fs::symlink_metadata(target).is_ok() {
-                return Err(io::Error::from(io::ErrorKind::AlreadyExists));
+            #[cfg(unix)]
+            {
+                if fs::symlink_metadata(target).is_ok() {
+                    return Err(io::Error::from(io::ErrorKind::AlreadyExists));
+                }
+                fs::rename(source, target)?;
             }
-            fs::rename(source, target)?;
+            #[cfg(windows)]
+            sys::rename_exclusive(source, target)?;
             Ok(Placed::Moved)
         }
     }
@@ -121,7 +126,12 @@ pub fn publish(outputs: &[Output]) -> Result<Vec<String>, PublishError> {
         }
     }
     for output in outputs {
-        if let Err(error) = File::open(&output.partial).and_then(|file| file.sync_all()) {
+        // Windows only flushes a handle that can write.
+        let opened = OpenOptions::new()
+            .read(true)
+            .write(cfg!(windows))
+            .open(&output.partial);
+        if let Err(error) = opened.and_then(|file| file.sync_all()) {
             return Err(PublishError::Sync(output.partial.clone(), error));
         }
     }
