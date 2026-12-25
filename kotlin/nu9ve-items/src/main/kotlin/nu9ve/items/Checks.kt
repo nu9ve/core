@@ -30,6 +30,13 @@ internal fun isLowerName(name: String, max: Int, extra: String): Boolean =
 internal fun isDriveAbsolute(value: String): Boolean =
     value.length >= 3 && isAlpha(value[0]) && value[1] == ':' && value[2] == '\\'
 
+/** `\\server\share\…`, a network folder of Windows. Not a device path (`\\?\`, `\\.\`). */
+private fun isUnc(value: String): Boolean {
+    if (!value.startsWith("\\\\")) return false
+    val parts = value.substring(2).split('\\')
+    return parts.size >= 3 && parts.take(2).all { it.isNotEmpty() && it != "?" && '/' !in it }
+}
+
 /** 1 to [max] code points, no control characters. */
 internal fun isShortText(value: JsonValue?, max: Int): Boolean {
     val text = value?.stringValue ?: return false
@@ -72,7 +79,7 @@ internal fun isTagList(tags: List<JsonValue>): Boolean =
 
 private fun isAbsolutePath(value: String): Boolean =
     value.isNotEmpty() && utf8Size(value) <= 4096 && value.none { isControl(it) } &&
-        (value.startsWith("/") || isDriveAbsolute(value)) &&
+        (value.startsWith("/") || isDriveAbsolute(value) || isUnc(value)) &&
         value.split('/', '\\').none { it == "." || it == ".." }
 
 /** §2.3: `sha256` and `bytes` have to be there, though they may be null. */

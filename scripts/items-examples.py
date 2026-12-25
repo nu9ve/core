@@ -143,7 +143,7 @@ def absolute_path(value):
         return False
     if any(control(c) for c in value):
         return False
-    if not (value.startswith('/') or re.match(r'[A-Za-z]:\\', value)):
+    if not (value.startswith('/') or re.match(r'[A-Za-z]:\\|\\\\(?!\?\\)[^\\/]+\\[^\\/]+\\', value)):
         return False
     return not any(part in ('.', '..') for part in re.split(r'[/\\]', value))
 
@@ -832,6 +832,12 @@ def build():
                                                 'bytes': None}]), 'bad_files')
     record('a file path with ..', note(files=[{'role': 'audio', 'path': '/Users/ana/../bob/a.m4a',
                                                'sha256': None, 'bytes': None}]), 'bad_files')
+    record('a Windows network path', note(files=[{'role': 'audio', 'path': '\\\\nas\\media\\a.m4a', 'sha256': None,
+                                                  'bytes': None}]), None)
+    record('a network path without a share', note(files=[{'role': 'audio', 'path': '\\\\nas\\a.m4a', 'sha256': None,
+                                                          'bytes': None}]), 'bad_files')
+    record('a device path', note(files=[{'role': 'audio', 'path': '\\\\?\\C:\\a.m4a', 'sha256': None,
+                                         'bytes': None}]), 'bad_files')
     record('a Windows file path', note(files=[{'role': 'audio', 'path': 'C:\\Users\\ana\\a.m4a', 'sha256': None,
                                                'bytes': None}]), None)
     record('an uppercase sha256', note(files=[{'role': 'audio', 'path': '/a.m4a', 'sha256': SHA.upper(),
