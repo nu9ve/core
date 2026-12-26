@@ -103,4 +103,26 @@ public class StageWaitTests
         Assert.Equal(2, times);
         Assert.Equal("No responde.", StageWait.Solve(() => stuck with { Act = stuck.Act with { Run = () => "No responde." } }));
     }
+
+    [Fact]
+    public void WhatIsPartOfInstallingIsDoneAfterIt()
+    {
+        var (old, told) = (true, "");
+        StageWait? Ask() => old ? new("Queda la anterior", "La quito.") { Act = new("Quitarla", "Quitando la anterior", "", () => { old = false; return null; }) { Unattended = true } } : null;
+        Assert.Equal((null, null), StageWait.Settle(Ask, act => told = act.Title));
+        Assert.False(old);
+        Assert.Equal("Quitando la anterior", told);
+        Assert.Equal((null, null), StageWait.Settle(() => null, _ => throw new InvalidOperationException()));
+    }
+
+    [Fact]
+    public void WhatIsLeftAfterInstallingIsOffered()
+    {
+        var ran = false;
+        var offer = new StageWait("Queda la anterior", "Puedo quitarla.") { Act = new("Quitarla", "", "", () => { ran = true; return null; }) };
+        Assert.Equal((offer, null), StageWait.Settle(() => offer));
+        Assert.False(ran);
+        var stuck = offer with { Act = new("Quitarla", "", "", () => "Está abierta.") { Unattended = true } };
+        Assert.Equal((stuck, "Está abierta."), StageWait.Settle(() => stuck));
+    }
 }

@@ -87,10 +87,11 @@ public sealed record StageSpec
     /// </summary>
     public Func<string?>? Check { get; init; }
     /// <summary>
-    /// What is left to offer after a real install that ended well, or null: removing the installation of another
-    /// installer that this one replaces. The last page says its text and its act is a button, which runs only if the
-    /// person presses it; then it is asked again. It runs off the window's thread. With <c>--quiet</c> nothing runs: the
-    /// line of the result says it. A demonstration never asks.
+    /// What is left to do after a real install that ended well, or null: removing the installation of another installer
+    /// that this one replaces, so that only one version stays. An act that may run <see cref="StageWaitAct.Unattended"/>
+    /// is part of installing, also with <c>--quiet</c>: the welcome page has to say it (<see cref="Facts"/>). What could
+    /// not be done, or needs permission, is on the last page with its button, and with <c>--quiet</c> on the line of the
+    /// result. It runs off the window's thread. A demonstration never asks.
     /// </summary>
     public Func<StageWait?>? After { get; init; }
     /// <summary>

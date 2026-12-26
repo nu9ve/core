@@ -687,18 +687,27 @@ public sealed partial class StageWindow : Window
         }
         else result = await PackageInstaller.InstallAsync(arguments.Package, spec.Voice, progress, source.Token);
         var message = result.Message;
-        StageWait? left = null;
+        (StageWait? Left, string? Why) rest = default;
         if (result.Code == InstallerExit.Installed && arguments.Package is not null)
         {
-            left = await LeftAsync();
+            // Windows is done: nothing to cancel any more, and closing leaves the app installed.
+            installing = null;
+            if (spec.After is { } after) rest = await Task.Run(() => StageWait.Settle(after, act => DispatcherQueue.TryEnqueue(() => { if (!closed) Working(act); })));
             try { spec.Keep?.Invoke(style); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { message += " No pude guardar el estilo: elígelo en Ajustes."; }
         }
         installing = null;
-        if (!closed) Finish(result with { Message = message }, left);
+        if (!closed) Finish(result with { Message = message }, rest.Left, rest.Why);
     }
 
     Task<StageWait?> LeftAsync() => spec.After is { } after ? Task.Run(after) : Task.FromResult<StageWait?>(null);
+
+    void Working(StageWaitAct act)
+    {
+        again = () => Page([Heading(act.Title), Text(act.Text)], null, Act("Cerrar", Close));
+        again();
+        Say($"{act.Title}. {act.Text}");
+    }
 
     /// <summary>Does what the last page offered, says why it could not, and offers what is still left.</summary>
     async Task ClearAsync(InstallResult result, StageWaitAct act)
@@ -706,10 +715,7 @@ public sealed partial class StageWindow : Window
         if (opening) return;
         opening = true;
         Effect("select");
-        void Working() => Page([Heading(act.Title), Text(act.Text)], null, Act("Cerrar", Close));
-        again = Working;
-        Working();
-        Say($"{act.Title}. {act.Text}");
+        Working(act);
         var why = await Task.Run(act.Run);
         var left = await LeftAsync();
         opening = false;
