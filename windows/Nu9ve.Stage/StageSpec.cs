@@ -17,6 +17,8 @@ public sealed record StageLook
     public double Radius { get; init; } = 6;
     public string TitleFont { get; init; } = "Segoe UI Variable Display";
     public double TitleSize { get; init; } = 28;
+    /// <summary>How heavy the titles are, 1…999: 400 regular, 600 semibold, 700 bold.</summary>
+    public ushort TitleWeight { get; init; } = 400;
     public string BodyFont { get; init; } = "Segoe UI Variable Text";
     public double BodySize { get; init; } = 14;
     /// <summary>The window's own buttons, when they sit on something other than the page.</summary>

@@ -369,6 +369,7 @@ public sealed partial class StageWindow : Window
     {
         var block = Text(text, size ?? style.Look.TitleSize);
         block.FontFamily = new(style.Look.TitleFont);
+        block.FontWeight = new(style.Look.TitleWeight);
         block.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
         block.LineHeight = Math.Round(block.FontSize * 1.16);
         AutomationProperties.SetHeadingLevel(block, AutomationHeadingLevel.Level1);
