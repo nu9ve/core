@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Foundation;
 using Windows.Media;
@@ -96,22 +97,32 @@ public sealed partial class StageSound : IDisposable
     /// <summary>0: the calm take; 1: the full one. It goes from one to the other in about a second.</summary>
     public double Energy { set { lock (sync) energyGoal = (float)Math.Clamp(value, 0, 1); } }
 
-    /// <summary>An effect of the style by name; with variants (<c>hover0</c>, <c>hover1</c>…), <paramref name="variant"/> or one at random.</summary>
-    public void Effect(StageTrack track, string name, int? variant = null, double gain = 1)
+    /// <summary>An effect of the style by name; with variants (<c>hover0</c>, <c>hover1</c>…), <paramref name="variant"/> or one at random. False when it does not sound.</summary>
+    public bool Effect(StageTrack track, string name, int? variant = null, double gain = 1)
     {
         lock (sync)
         {
-            if (masterGoal <= 0 || !takes.TryGetValue(track, out var task) || !task.IsCompletedSuccessfully || task.Result is not { } take) return;
+            if (masterGoal <= 0 || !takes.TryGetValue(track, out var task) || !task.IsCompletedSuccessfully || task.Result is not { } take) return false;
             if (!take.Effects.TryGetValue(name, out var samples))
             {
                 var count = 0;
                 while (take.Effects.ContainsKey(name + count)) count++;
-                if (count == 0) return;
+                if (count == 0) return false;
                 samples = take.Effects[name + Math.Clamp(variant ?? random.Next(count), 0, count - 1)];
             }
             if (voices.Count > 11) voices.RemoveAt(0);
             voices.Add(new(samples, (float)gain));
+            return true;
         }
+    }
+
+    /// <summary>Waits for the effects that are sounding to end, <paramref name="most"/> at most: a window that closes takes its sound with it.</summary>
+    public async Task DrainAsync(TimeSpan most)
+    {
+        for (var clock = Stopwatch.StartNew(); clock.Elapsed < most; await Task.Delay(40))
+            lock (sync) if (graph is null || voices.Count == 0) break;
+        // What the device still holds.
+        await Task.Delay(80);
     }
 
     /// <summary>What sounds now, for the drawing. False when nothing does.</summary>
@@ -179,7 +190,10 @@ public sealed partial class StageSound : IDisposable
         var file = await StorageFile.GetFileFromPathAsync(Path.GetFullPath(path));
         using var source = await file.OpenReadAsync();
         using var wave = new InMemoryRandomAccessStream();
-        var ready = await new MediaTranscoder { AlwaysReencode = true }.PrepareStreamTranscodeAsync(source, wave, MediaEncodingProfile.CreateWav(AudioEncodingQuality.High));
+        // The rate by name: the qualities of CreateWav give 48 kHz, and every slot and the loop would land elsewhere.
+        var plain = MediaEncodingProfile.CreateWav(AudioEncodingQuality.High);
+        plain.Audio = AudioEncodingProperties.CreatePcm(Rate, 2, 16);
+        var ready = await new MediaTranscoder { AlwaysReencode = true }.PrepareStreamTranscodeAsync(source, wave, plain);
         if (!ready.CanTranscode) throw new InvalidDataException($"{Path.GetFileName(path)}: {ready.FailureReason}");
         await ready.TranscodeAsync();
         var bytes = new byte[wave.Size];
@@ -188,13 +202,7 @@ public sealed partial class StageSound : IDisposable
             await reader.LoadAsync((uint)wave.Size);
             reader.ReadBytes(bytes);
         }
-        var at = 12;
-        while (at + 8 <= bytes.Length && !bytes.AsSpan(at, 4).SequenceEqual("data"u8)) at += 8 + BitConverter.ToInt32(bytes, at + 4);
-        if (at + 8 > bytes.Length) throw new InvalidDataException($"{Path.GetFileName(path)}: sin muestras");
-        var pcm = MemoryMarshal.Cast<byte, short>(bytes.AsSpan(at + 8, Math.Min(bytes.Length - at - 8, BitConverter.ToInt32(bytes, at + 4)) & ~3));
-        var samples = new float[pcm.Length];
-        for (var i = 0; i < samples.Length; i++) samples[i] = pcm[i] / 32768f;
-        return samples;
+        return StageWave.Samples(bytes, Rate) ?? throw new InvalidDataException($"{Path.GetFileName(path)}: no salió a {Rate} Hz, en estéreo y 16 bits");
     }
 
     async Task OpenAsync()

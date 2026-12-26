@@ -125,7 +125,7 @@ ShapedWindow.Apply(window, width, height, scale, outline, [(0, 0, width - 160, 6
 ShapedWindow.Reshape(window, width, height, newScale, outline, [(0, 0, width - 160, 64)]); // XamlRoot.Changed con otra escala
 ```
 
-Las reglas puras se prueban en `Nu9ve.Setup.Tests` (`net10.0`, compila esos cuatro archivos enlazados y los de ritmo de la escena), en cualquier sistema: `dotnet test windows\Nu9ve.Setup.Tests`. Sin probar todavía en una app: la instalación real con un paquete firmado y el paso de UAC.
+Las reglas puras se prueban en `Nu9ve.Setup.Tests` (`net10.0`, compila esos cuatro archivos enlazados y los puros de la escena), en cualquier sistema: `dotnet test windows\Nu9ve.Setup.Tests`. Sin probar todavía en una app: la instalación real con un paquete firmado y el paso de UAC.
 
 ## Escena de un Setup (`Nu9ve.Stage`)
 
@@ -141,7 +141,7 @@ Todo lo que un Setup con identidad repite cuando su ventana es un dibujo vivo. L
 | `StageView` | Pinta la escena por cuadro sobre una cadena transparente; cada cuadro se pinta aparte y se entrega completo. `Flash` es un velo que se apaga |
 | `StageFrame`, `StagePace` | De qué pinta una escena: `Time`, `Delta`, `Progress`, `Step`, `Drive` (0.06 en reposo, sube con el progreso, 1 al terminar), `Beat`, `Level` y 16 `Bands`. `StagePace` es puro |
 | `StageArt` | Una capa desde `nombre.jpg` y su alfa `nombre-alfa.png`, a la escala de la pantalla; `Shadow` la suaviza |
-| `StageSound` | Un `StageTrack`: dos tomas del mismo largo (tranquila y llena) que se cruzan con el progreso, ciclo exacto a la muestra y una tira de efectos con nombre. Sin sonido el Setup sigue igual |
+| `StageSound` | Un `StageTrack`: dos tomas del mismo largo (tranquila y llena) que se cruzan con el progreso, ciclo exacto a la muestra y una tira de efectos con nombre. `open` es la entrada a la app: al pulsar el botón que la abre suena el clic, la ventana se va cuando la app ya abrió y la entrada termina sola (4 s como máximo); sin ese efecto, o en silencio, sólo se cierra. Cerrar sin abrir no suena. La demostración sale igual, sin abrir nada. Los `.m4a` se decodifican a 44.1 kHz por su nombre y `StageWave` (puro) lo comprueba: a otra frecuencia los efectos salen corridos y la música lenta. Sin sonido el Setup sigue igual |
 | `ClearBackdrop` | Ventana transparente por pixel, sin el marco de diálogo |
 
 ### Un solo archivo

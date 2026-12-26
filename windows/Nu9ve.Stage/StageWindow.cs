@@ -51,6 +51,8 @@ public sealed partial class StageWindow : Window
     DispatcherQueueTimer? looking;
     StageWait? wait;
     string? failure;
+    /// <summary>Opening the app; leaving into it, with its entrance still sounding.</summary>
+    bool opening, leaving;
     /// <summary>On the welcome page, or on the wait in its place; asking what stands in the way; closed.</summary>
     bool home, asking, closed;
 
@@ -186,6 +188,7 @@ public sealed partial class StageWindow : Window
 
     void Awake(bool seen)
     {
+        if (leaving) return;
         view.Run(seen);
         _ = sound.TurnAsync(seen && !muted);
     }
@@ -234,15 +237,30 @@ public sealed partial class StageWindow : Window
         if (style.Track is { } track) await sound.PlayAsync(track);
     }
 
-    void Effect(string name, int? variant = null)
-    {
-        if (style.Track is { } track) sound.Effect(track, name, variant);
-    }
+    bool Effect(string name, int? variant = null) => style.Track is { } track && sound.Effect(track, name, variant);
 
     void Leave()
     {
         if (installing is not null) installing.Cancel();
         else Close();
+    }
+
+    /// <summary>
+    /// The way out into the app: the window goes at once and its entrance (<c>open</c>) ends of its own accord. A style
+    /// without that effect, or a Setup in silence, just closes.
+    /// </summary>
+    async Task EnterAppAsync()
+    {
+        if (leaving) return;
+        leaving = true;
+        sound.Stop();
+        if (Effect("open"))
+        {
+            view.Run(false);
+            AppWindow.Hide();
+            await sound.DrainAsync(TimeSpan.FromSeconds(4));
+        }
+        if (!closed) Close();
     }
 
     // ---------- Controls ----------
@@ -700,7 +718,8 @@ public sealed partial class StageWindow : Window
         else if (ok && arguments.Package is not null)
             Page([.. body], null, Act("Cerrar", Close), Act(style.Open, () => _ = StartAsync(), main: true));
         else
-            Page([.. body], null, Act("Volver", () => { Effect("select"); Welcome(); }), Act("Cerrar", Close, main: true));
+            // A demonstration opens nothing, but it leaves as the real one does.
+            Page([.. body], null, Act("Volver", () => { Effect("select"); Welcome(); }), Act("Cerrar", () => { if (ok) _ = EnterAppAsync(); else Close(); }, main: true));
     }
 
     async Task TrustAsync(string certificate)
@@ -711,7 +730,13 @@ public sealed partial class StageWindow : Window
 
     async Task StartAsync()
     {
-        if (await PackageInstaller.OpenAsync(spec.Identity)) Close();
+        if (opening) return;
+        opening = true;
+        Effect("select");
+        var opened = await PackageInstaller.OpenAsync(spec.Identity);
+        opening = false;
+        if (closed) return;
+        if (opened) await EnterAppAsync();
         else Say($"No pude abrir {spec.Voice.AppName} desde aquí. Está en Inicio.");
     }
 }
