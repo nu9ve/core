@@ -49,6 +49,9 @@ public sealed partial class StageView : IDisposable
     /// <summary>A burst of light over the drawing that fades: the blow of a change.</summary>
     public void Flash(double amount) => flash = Moves ? amount : 0;
 
+    /// <summary>The burst of the scene (<see cref="StageScene.Burst"/>) when the install ends.</summary>
+    public void Burst() => Flash(scene?.Burst ?? 0);
+
     /// <summary>One unit of the drawing is <paramref name="unit"/> DIPs, and a DIP is <paramref name="dip"/> pixels.</summary>
     public void Resize(double unit, double dip)
     {

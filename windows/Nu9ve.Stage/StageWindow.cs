@@ -761,7 +761,7 @@ public sealed partial class StageWindow : Window
         again = () => Finish(result, left, why);
         home = false;
         var ok = result.Code == InstallerExit.Installed;
-        if (view.Frame.Step == StageStep.Installing) { Effect(ok ? "done" : "back"); if (ok) view.Flash(0.5); }
+        if (view.Frame.Step == StageStep.Installing) { Effect(ok ? "done" : "back"); if (ok) view.Burst(); }
         (view.Frame.Step, view.Progress) = ok ? (StageStep.Done, 1) : (StageStep.Welcome, 0);
         sound.Energy = ok ? 1 : 0;
         var title = ok ? $"{style.AppName} {style.Ready}" : result.Code == InstallerExit.Cancelled ? "Cancelado" : "No se pudo instalar";

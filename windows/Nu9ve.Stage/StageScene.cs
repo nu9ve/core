@@ -15,6 +15,12 @@ public abstract class StageScene : IDisposable
 
     public abstract void Draw(CanvasDrawingSession session, StageFrame frame);
 
+    /// <summary>
+    /// How much light bursts over the whole drawing when the install ends, 0…1. 0 for a scene that draws its own burst and
+    /// leaves what is behind the page as it was.
+    /// </summary>
+    public virtual double Burst => 0.5;
+
     public abstract void Dispose();
 
     protected static Color Rgb(uint color, double alpha = 1) =>
