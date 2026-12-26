@@ -72,7 +72,7 @@ public sealed record StageSpec
     public required (string Label, string Text)[] Details { get; init; }
     public string Question { get; init; } = "¿Cómo quieres que arranque?";
     public required string Doing { get; init; }
-    /// <summary>Where the style is changed later, in the app.</summary>
+    /// <summary>Where the style is changed later, in the app. It is only said with <see cref="Keep"/>.</summary>
     public string Later { get; init; } = "Lo cambias cuando quieras en Ajustes.";
     /// <summary>
     /// What stands in the way of installing this package, or null. It is asked every second on the welcome page and once
@@ -87,8 +87,16 @@ public sealed record StageSpec
     /// </summary>
     public Func<string?>? Check { get; init; }
     /// <summary>
+    /// What is left to offer after a real install that ended well, or null: removing the installation of another
+    /// installer that this one replaces. The last page says its text and its act is a button, which runs only if the
+    /// person presses it; then it is asked again. It runs off the window's thread. With <c>--quiet</c> nothing runs: the
+    /// line of the result says it. A demonstration never asks.
+    /// </summary>
+    public Func<StageWait?>? After { get; init; }
+    /// <summary>
     /// Keeps the chosen style for the app, after a real install that ended well and only then: a demonstration, a
-    /// cancelled or a failed install write nothing.
+    /// cancelled or a failed install write nothing. Null: the style is only the Setup's, and the last page does not
+    /// promise that the app opens with it; <see cref="Question"/> should not either.
     /// </summary>
     public Action<StageStyle>? Keep { get; init; }
 }

@@ -89,6 +89,8 @@ public static class StageSetup
         using var cancel = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
         var result = PackageInstaller.InstallAsync(arguments.Package!, spec!.Voice, null, cancel.Token).GetAwaiter().GetResult();
+        if (result.Code == InstallerExit.Installed && spec.After?.Invoke() is { } left)
+            result = result with { Message = $"{result.Message} {left.Title}. {left.Unattended ?? left.Text}" };
         (result.Code == InstallerExit.Installed ? output : error).WriteLine($"{name}: {InstallerTexts.ExitName(result.Code)} · {result.Message}");
         return result.Code;
     }

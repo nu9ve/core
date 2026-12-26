@@ -686,19 +686,41 @@ public sealed partial class StageWindow : Window
             catch (OperationCanceledException) { result = new(InstallerExit.Cancelled, "Demostración cancelada. No se escribió nada."); }
         }
         else result = await PackageInstaller.InstallAsync(arguments.Package, spec.Voice, progress, source.Token);
-        installing = null;
         var message = result.Message;
+        StageWait? left = null;
         if (result.Code == InstallerExit.Installed && arguments.Package is not null)
         {
+            left = await LeftAsync();
             try { spec.Keep?.Invoke(style); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { message += " No pude guardar el estilo: elígelo en Ajustes."; }
         }
-        Finish(result with { Message = message });
+        installing = null;
+        if (!closed) Finish(result with { Message = message }, left);
     }
 
-    void Finish(InstallResult result)
+    Task<StageWait?> LeftAsync() => spec.After is { } after ? Task.Run(after) : Task.FromResult<StageWait?>(null);
+
+    /// <summary>Does what the last page offered, says why it could not, and offers what is still left.</summary>
+    async Task ClearAsync(InstallResult result, StageWaitAct act)
     {
-        again = () => Finish(result);
+        if (opening) return;
+        opening = true;
+        Effect("select");
+        void Working() => Page([Heading(act.Title), Text(act.Text)], null, Act("Cerrar", Close));
+        again = Working;
+        Working();
+        Say($"{act.Title}. {act.Text}");
+        var why = await Task.Run(act.Run);
+        var left = await LeftAsync();
+        opening = false;
+        if (!closed) Finish(result, left, left is null ? null : why);
+    }
+
+    /// <param name="left">What is still offered after installing (<see cref="StageSpec.After"/>).</param>
+    /// <param name="why">Why its act could not do it.</param>
+    void Finish(InstallResult result, StageWait? left = null, string? why = null)
+    {
+        again = () => Finish(result, left, why);
         home = false;
         var ok = result.Code == InstallerExit.Installed;
         if (view.Frame.Step == StageStep.Installing) { Effect(ok ? "done" : "back"); if (ok) view.Flash(0.5); }
@@ -706,17 +728,23 @@ public sealed partial class StageWindow : Window
         sound.Energy = ok ? 1 : 0;
         var title = ok ? $"{style.AppName} {style.Ready}" : result.Code == InstallerExit.Cancelled ? "Cancelado" : "No se pudo instalar";
         var body = new List<UIElement> { Heading(title), Text(result.Message) };
-        if (ok) body.Add(Text($"{(arguments.Demo ? "Abriría" : "Abre")} con el estilo {style.Label}. {spec.Later}"));
+        if (left is not null) body.Add(Text($"{left.Title}. {left.Text}"));
+        if (why is not null) body.Add(Text(why, strong: true));
+        if (ok && left is null && spec.Keep is not null) body.Add(Text($"{(arguments.Demo ? "Abriría" : "Abre")} con el estilo {style.Label}. {spec.Later}"));
         foreach (var line in body.Skip(1)) ((FrameworkElement)line).Margin = new Thickness(0, 8, 0, 0);
-        Say($"{title}. {result.Message}");
+        Say(left is null ? $"{title}. {result.Message}" : $"{title}. {why ?? $"{result.Message} {left.Title}. {left.Text}"}");
         if (!ok && arguments.Package is { } path && InstallerTexts.Untrusted(result.HResult) && InstallerTexts.CertificateBeside(path, spec.Voice) is { } certificate)
         {
-            var why = Text($"Puedo agregar {Path.GetFileName(certificate)}, el certificado de desarrollo que viene junto al paquete, a las personas de confianza de este equipo. Es el único paso que necesita administrador: Windows te lo pregunta.");
-            why.Margin = new Thickness(0, 8, 0, 0);
-            Page([.. body, why], null, Act("Cerrar", Close), Act("Confiar e instalar", () => _ = TrustAsync(certificate), main: true));
+            var trust = Text($"Puedo agregar {Path.GetFileName(certificate)}, el certificado de desarrollo que viene junto al paquete, a las personas de confianza de este equipo. Es el único paso que necesita administrador: Windows te lo pregunta.");
+            trust.Margin = new Thickness(0, 8, 0, 0);
+            Page([.. body, trust], null, Act("Cerrar", Close), Act("Confiar e instalar", () => _ = TrustAsync(certificate), main: true));
         }
         else if (ok && arguments.Package is not null)
-            Page([.. body], null, Act("Cerrar", Close), Act(style.Open, () => _ = StartAsync(), main: true));
+        {
+            var open = Act(style.Open, () => _ = StartAsync(), main: true);
+            if (left?.Act is { } act) Page([.. body], null, Act("Cerrar", Close), Act(act.Label, () => _ = ClearAsync(result, act)), open);
+            else Page([.. body], null, Act("Cerrar", Close), open);
+        }
         else
             // A demonstration opens nothing, but it leaves as the real one does.
             Page([.. body], null, Act("Volver", () => { Effect("select"); Welcome(); }), Act("Cerrar", () => { if (ok) _ = EnterAppAsync(); else Close(); }, main: true));

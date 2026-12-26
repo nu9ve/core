@@ -2,7 +2,8 @@ namespace Nu9ve.Stage;
 
 /// <summary>
 /// What has to be solved before installing, in words: the app is recording, it is open, there is no room. Two that are
-/// equal are the same page, so a text that changes is told again.
+/// equal are the same page, so a text that changes is told again. After installing, what is left to offer
+/// (<see cref="StageSpec.After"/>).
 /// </summary>
 public sealed record StageWait(string Title, string Text)
 {
