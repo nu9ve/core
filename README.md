@@ -9,7 +9,7 @@ Lo que comparten las apps de nu9ve: contratos, datos comunes y el código común
 | Usar el código | [Rust](rust/README.md), [Swift](swift/README.md), [Windows](windows/README.md), [Kotlin](kotlin/README.md), [TypeScript](ts/README.md) |
 | Contribuir | [CONTRIBUTING](CONTRIBUTING.md) |
 
-El remoto es `git@github.com:nu9ve/core.git`, privado por ahora: se abrirá.
+El remoto es `git@github.com:nu9ve/core.git`, público.
 
 ## Qué hay aquí
 
