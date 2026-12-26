@@ -21,7 +21,7 @@
 #      el paquete más nuevo de <Dist> (el Setup, release.ps1) tome uno sin firmar. Con -Sign firma con el certificado de desarrollo de la suite (`CN=nu9ve dev (local)`): lo crea en
 #      CurrentUser\My si no existe y exporta su parte pública a <Dist>\nu9ve-dev.cer.
 #   6. Con -SetupProject publica el Setup en <Dist>\setup. Si su proyecto importa Nu9ve.Stage\SetupPayload.targets, con
-#      -Sign sale un solo .exe que lleva dentro el paquete, su SHA-256 y, con un certificado de desarrollo, su parte
+#      -Sign sale un solo .exe que lleva pegado al final el paquete, y dentro su SHA-256 y, con un certificado de desarrollo, su parte
 #      pública. Si no lo importa, sale una carpeta que instala el paquete que tenga al lado.
 # Confiar en el certificado es otro paso, como administrador y una sola vez por equipo: trust-dev-cert.ps1.
 #
@@ -233,6 +233,21 @@ if ($SetupProject -ne '') {
         Get-ChildItem $setup -Filter '*.pdb' | Remove-Item
         $loose = @(Get-ChildItem $setup | Where-Object { -not $setupExe -or $_.Name -ne $setupExe.Name })
         if (-not $setupExe -or $loose.Count -gt 0) { throw "El Setup no quedó en un solo archivo *Setup.exe; en $setup hay: $((Get-ChildItem $setup | ForEach-Object { $_.Name }) -join ', ')" }
+    }
+    if ($carries) {
+        # The package goes at the end of the .exe, before the signature, as SetupPayload.cs reads it: up to 7 zeros so
+        # the total is a multiple of 8 (signing then adds nothing in between), the package, its length and the mark.
+        $whole = [System.IO.File]::Open($setupExe.FullName, 'Append', 'Write')
+        try {
+            $inside = [System.IO.File]::OpenRead($msix)
+            try {
+                $whole.Write((New-Object byte[] 8), 0, (8 - ($whole.Position + $inside.Length) % 8) % 8)
+                $inside.CopyTo($whole, 1MB)
+                $length = [System.BitConverter]::GetBytes([long]$inside.Length)
+            } finally { $inside.Dispose() }
+            $whole.Write($length, 0, 8)
+            $whole.Write([System.Text.Encoding]::ASCII.GetBytes('nu9ve-setup-msix'), 0, 16)
+        } finally { $whole.Dispose() }
     }
     if ($Sign) {
         if ($setupExe) {

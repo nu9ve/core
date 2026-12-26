@@ -20,7 +20,7 @@ public static class StageSetup
     /// <summary>What <c>--quiet</c> returns for <see cref="problem"/>: the arguments, unless it is something of this PC.</summary>
     static int refused = InstallerExit.InvalidArguments;
     static StageWindow? window;
-    /// <summary>Kept while the Setup lives: letting go of it would open its files to others in the middle of an install.</summary>
+    /// <summary>Kept while the Setup lives: letting go of it would delete its files in the middle of an install.</summary>
     static SetupPayload? payload;
 
     /// <summary>For a script that only looks at the window: it opens without sound.</summary>
@@ -38,16 +38,20 @@ public static class StageSetup
     {
         args = SetupArguments.Usual(args);
         spec = setup(false);
-        payload = SetupPayload.Of(Assembly.GetEntryAssembly(), AppContext.BaseDirectory);
+        var temporary = Path.GetTempPath();
+        payload = SetupPayload.Of(Assembly.GetEntryAssembly(), Environment.ProcessPath, AppContext.BaseDirectory, temporary, spec.Voice.CertificateFile);
+        if (payload is not null)
+        {
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => payload.Dispose();
+            _ = Task.Run(() => SetupPayload.Sweep(temporary));
+        }
         // A one-file Setup runs from where .NET extracts it: what is beside it is beside its .exe.
         var beside = Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
         var skins = spec.Styles.Select(s => s.Id).ToArray();
         var usage = SetupArguments.Usage(executable, packages?.Replace("-*", "") ?? "app.msix", skins);
         (arguments, problem) = SetupArguments.Resolve(args, usage,
-            () => payload?.Package ?? (packages is null ? null : SetupArguments.PackageBeside(beside, packages)), File.Exists, skins);
-        if (arguments.Package is not { } package) spec = setup(true);
-        // What it carries is checked before anything reads it; if it is gone, that is said and not «no existe».
-        else if (package == payload?.Package && payload.Hold(executable, spec.Voice.CertificateFile) is { } broken) Refuse(broken);
+            () => payload?.Package ?? (packages is null ? null : SetupArguments.PackageBeside(beside, packages)), path => path == payload?.Package || File.Exists(path), skins);
+        if (arguments.Package is null) spec = setup(true);
         else if (problem is null && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             Refuse($"{spec.Voice.AppName} necesita Windows 11 (compilación 22000 o más nueva) y éste es {Environment.OSVersion.Version}.");
         else if (problem is null && spec.Check?.Invoke() is { } lack) Refuse(lack);
@@ -62,11 +66,24 @@ public static class StageSetup
         return 0;
     }
 
+    /// <summary>
+    /// The package a <see cref="StageSpec.Before"/> was asked about, to read it: the one inside the Setup may not be out
+    /// yet, so its path is only a name. Null when it cannot be read.
+    /// </summary>
+    public static Stream? OpenPackage(string package)
+    {
+        if (package == payload?.Package) return payload.Open();
+        try { return File.OpenRead(package); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    static SetupPayload? Carried => arguments.Package is { } package && package == payload?.Package ? payload : null;
+
     static void Refuse(string why) => (problem, refused) = (why, InstallerExit.Failed);
 
     public static StageWindow Open()
     {
-        window = new StageWindow(spec!, arguments, problem, Environment.GetEnvironmentVariable(SilentVariable) == "1");
+        window = new StageWindow(spec!, arguments, problem, Environment.GetEnvironmentVariable(SilentVariable) == "1", Carried);
         window.Activate();
         return window;
     }
@@ -75,6 +92,7 @@ public static class StageSetup
     {
         var (output, error) = QuietConsole.Open();
         var name = Path.GetFileNameWithoutExtension(executable);
+        if (problem is null && Carried?.Prepare() is { } broken) Refuse(broken);
         problem ??= PackageIdentity.Refusal(PackageIdentity.Read(arguments.Package!), arguments.Package!, spec!.Identity, spec.Voice.AppName);
         if (problem is not null)
         {

@@ -78,6 +78,7 @@ public sealed record StageSpec
     /// What stands in the way of installing this package, or null. It is asked every second on the welcome page and once
     /// more before installing, off the window's thread; the page waits and goes on by itself. With <c>--quiet</c> what
     /// it says is the error, after trying the act that may run <see cref="StageWaitAct.Unattended"/>. A demonstration never asks.
+    /// It is given the path of the package; to read it, <see cref="StageSetup.OpenPackage"/>: the file may not be there yet.
     /// </summary>
     public Func<string, StageWait?>? Before { get; init; }
     /// <summary>

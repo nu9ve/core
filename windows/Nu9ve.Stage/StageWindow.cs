@@ -29,8 +29,11 @@ public sealed partial class StageWindow : Window
 {
     readonly StageSpec spec;
     readonly InstallerArguments arguments;
-    readonly string? problem;
     readonly PackageIdentity? package;
+    /// <summary>The package this Setup carries inside, when that is the one to install, and taking it out: why it cannot be used, or null.</summary>
+    readonly SetupPayload? carried;
+    Task<string?> ready = Task.FromResult<string?>(null);
+    string? problem;
     readonly StageSound sound = new();
     readonly StageView view;
     readonly Grid root = new() { Background = null };
@@ -57,10 +60,11 @@ public sealed partial class StageWindow : Window
     bool home, asking, closed;
 
     /// <param name="muted">Start without sound: the person's choice, or a script that only looks at the window.</param>
-    public StageWindow(StageSpec spec, InstallerArguments arguments, string? problem, bool muted = false)
+    /// <param name="carried">The package of <paramref name="arguments"/>, when it is still inside the Setup.</param>
+    public StageWindow(StageSpec spec, InstallerArguments arguments, string? problem, bool muted = false, SetupPayload? carried = null)
     {
-        (this.spec, this.arguments) = (spec, arguments);
-        package = problem is null && arguments.Package is { } path ? PackageIdentity.Read(path) : null;
+        (this.spec, this.arguments, this.carried) = (spec, arguments, carried);
+        package = problem is null && arguments.Package is { } path ? carried is null ? PackageIdentity.Read(path) : carried.Identity() : null;
         this.problem = problem ?? (arguments.Package is { } given ? PackageIdentity.Refusal(package, given, spec.Identity, spec.Voice.AppName) : null);
         this.muted = muted || StageSound.ScreenReader;
         style = spec.Styles.FirstOrDefault(s => s.Id == (arguments.Skin ?? spec.First)) ?? spec.Styles[0];
@@ -144,6 +148,7 @@ public sealed partial class StageWindow : Window
         }
         view.Run(true);
         Enter();
+        _ = ReadyAsync();
         if (!muted) await sound.TurnAsync(true);
         if (style.Track is { } track) await sound.PlayAsync(track);
         // The other styles, ready for the change to be a blow and not a wait.
@@ -152,6 +157,19 @@ public sealed partial class StageWindow : Window
             await SceneAsync(other);
             if (other.Track is { } next) await sound.Prepare(next);
         }
+    }
+
+    /// <summary>
+    /// Takes out the package the Setup carries while the person reads the first page: the antivirus may need up to a
+    /// minute for it, and by the time they press the button it is usually done.
+    /// </summary>
+    async Task ReadyAsync()
+    {
+        if (carried is null || problem is not null) return;
+        ready = Task.Run(carried.Prepare);
+        if (await ready is not { } broken || closed) return;
+        problem = broken;
+        if (home && !changing) Welcome();
     }
 
     double Unit => fit.ScaleX;
@@ -685,7 +703,20 @@ public sealed partial class StageWindow : Window
             }
             catch (OperationCanceledException) { result = new(InstallerExit.Cancelled, "Demostración cancelada. No se escribió nada."); }
         }
-        else result = await PackageInstaller.InstallAsync(arguments.Package, spec.Voice, progress, source.Token);
+        else
+        {
+            if (!ready.IsCompleted)
+            {
+                var doing = note.Text;
+                note.Text = "Reviso el paquete antes de instalarlo. Puede tardar hasta un minuto.";
+                Say(note.Text);
+                await Task.WhenAny(ready, Task.Delay(Timeout.Infinite, source.Token));
+                if (!source.IsCancellationRequested) note.Text = doing;
+            }
+            if (source.IsCancellationRequested) result = new(InstallerExit.Cancelled, InstallerTexts.Cancelled);
+            else if (await ready is { } broken) result = new(InstallerExit.Failed, broken);
+            else result = await PackageInstaller.InstallAsync(arguments.Package, spec.Voice, progress, source.Token);
+        }
         var message = result.Message;
         (StageWait? Left, string? Why) rest = default;
         if (result.Code == InstallerExit.Installed && arguments.Package is not null)
