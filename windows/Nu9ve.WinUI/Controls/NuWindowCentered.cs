@@ -40,9 +40,12 @@ public sealed partial class NuWindowCentered : Grid
     protected override Size MeasureOverride(Size availableSize)
     {
         slot = availableSize.Width;
+        var size = base.MeasureOverride(availableSize);
+        // Last, so it is the measure the layout repeats when the child changes: with the slot's width, a child that grew in
+        // a full slot (a badge that came later) asks for the same as before and this panel never hears of it.
         holder.Measure(new Size(double.PositiveInfinity, availableSize.Height));
         natural = Math.Max(0, holder.DesiredSize.Width - holder.Margin.Left);
-        return base.MeasureOverride(availableSize);
+        return size;
     }
 
     void Center()
