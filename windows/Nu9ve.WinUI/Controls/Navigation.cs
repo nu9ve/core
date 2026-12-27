@@ -429,15 +429,23 @@ public sealed partial class PeriodWindowBar : Grid
         else rowRule.Children.Add(new Rectangle { Height = 1, Fill = ThemeService.NewBrush(roles.Line, roles.LineOpacity) });
     }
 
+    /// <summary>
+    /// Takes the element out of whichever of the bar's containers holds it. The bar asks its own containers:
+    /// <c>Parent</c> is null until the element loads, and adding one that still has a parent throws (0x800F1000).
+    /// </summary>
     void Detach(FrameworkElement? element)
     {
         if (element is null) return;
         if (TitleBar.LeftHeader == element) TitleBar.LeftHeader = null;
         if (TitleBar.Content == element) TitleBar.Content = null;
         if (TitleBar.RightHeader == element) TitleBar.RightHeader = null;
+        if (centered.Child == element) centered.Child = null;
+        if (navigationPlate.Child == element) navigationPlate.Child = null;
+        if (actionsPlate.Child == element) actionsPlate.Child = null;
+        rowContent.Children.Remove(element);
+        // A container of the app's, once loaded.
         if (element.Parent is Panel panel) panel.Children.Remove(element);
         else if (element.Parent is Border border) border.Child = null;
-        else if (element.Parent is NuPeriodPlate plate) plate.Child = null;
         SetColumn(element, 0);
     }
 }

@@ -11,7 +11,7 @@ public enum Modifiers { None = 0, Ctrl = 1, Shift = 2, Alt = 4 }
 /// </summary>
 public readonly record struct KeyChord(Modifiers Modifiers, string Key)
 {
-    /// <summary>What the keycap and tooltips print: «Ctrl+Shift+N».</summary>
+    /// <summary>What the keycap and tooltips print: «Ctrl+Shift+N», its sign as the keyboard prints it (<see cref="Nu9ve.Commands.WindowsKeys.Printed"/>).</summary>
     public string Label
     {
         get
@@ -20,7 +20,7 @@ public readonly record struct KeyChord(Modifiers Modifiers, string Key)
             if (Modifiers.HasFlag(Modifiers.Ctrl)) parts.Add("Ctrl");
             if (Modifiers.HasFlag(Modifiers.Shift)) parts.Add("Shift");
             if (Modifiers.HasFlag(Modifiers.Alt)) parts.Add("Alt");
-            parts.Add(Key switch
+            parts.Add(Nu9ve.Commands.WindowsKeys.Printed?.Invoke(Key) is { Length: > 0 } printed ? printed : Key switch
             {
                 "Comma" => ",", "Slash" => "/", "Backslash" => "\\", "Enter" => "Enter",
                 "BracketLeft" => "[", "BracketRight" => "]", "Period" => ".", "Semicolon" => ";", "Quote" => "'",

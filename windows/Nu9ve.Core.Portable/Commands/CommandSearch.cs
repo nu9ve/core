@@ -72,7 +72,9 @@ public sealed class CommandSearch
         }
         else if (chord is { } pressed)
         {
-            if (!command.IsGesture && command.Shortcut is { } own && WindowsKeys.Chords(own).Contains(pressed)) return CommandMatchRank.Keys;
+            // By its text: where the keyboard prints + on the key of =, «Ctrl++» is both ⌘= and ⌘+.
+            var text = WindowsKeys.Text(pressed);
+            if (!command.IsGesture && command.Shortcut is { } own && WindowsKeys.Chords(own).Any(c => WindowsKeys.Text(c) == text)) return CommandMatchRank.Keys;
             if (pressed.Modifiers != Modifiers.None) return null;
         }
         if (words.Length == 0) return CommandMatchRank.Title;

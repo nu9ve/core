@@ -41,6 +41,15 @@ public static class WindowsKeys
     };
 
     /// <summary>
+    /// What the keyboard in use prints on a key, from its <see cref="KeyChord"/> name; null for a key it does not change.
+    /// The names are places on a US keyboard: on a Latin American one the key of <c>`</c> prints <c>|</c>. Unset
+    /// (default), the signs are the US ones. An app with a window connects its keyboard once at start with
+    /// <c>VirtualKeys.WriteAsPrinted()</c> of <c>Nu9ve.WinUI</c>. It changes only what is written and read as text, never
+    /// which key a chord is.
+    /// </summary>
+    public static Func<string, string?>? Printed { get; set; }
+
+    /// <summary>
     /// The keys that press a catalog shortcut on Windows, the one to show first; empty when it has none here (⌘Q, a
     /// shortcut with ⌃ and ⌘, a function key past F24).
     /// </summary>
@@ -84,6 +93,19 @@ public static class WindowsKeys
         }
     }
 
+    /// <summary>
+    /// The catalog's key of a <see cref="KeyChord"/> key name, the way back from <see cref="KeyName"/>: <c>Comma</c> is
+    /// <c>,</c> and <c>Enter</c> is Return on any keyboard, whatever <see cref="Printed"/> says. Null for another text.
+    /// </summary>
+    public static ShortcutKey? CatalogKey(string key)
+    {
+        foreach (var (character, name) in Punctuation)
+            if (name == key) return ShortcutKey.Char(character);
+        foreach (var entry in Named)
+            if (entry.Name == key) return ShortcutKey.Of(entry.Key);
+        return ShortcutKey.FromText(key);
+    }
+
     /// <summary>Whether a <see cref="KeyChord"/> key name is a letter, a digit, a named key or punctuation Windows has a virtual key for.</summary>
     public static bool IsTypable(string key) =>
         (key.Length == 1 && key[0] is >= 'A' and <= 'Z' or >= '0' and <= '9')
@@ -110,9 +132,13 @@ public static class WindowsKeys
     public static string? Text(string? catalogKeys, bool english = false) =>
         Chord(catalogKeys) is { } chord ? Text(chord, english) : null;
 
-    /// <summary>The written form of one key name: a punctuation key by its character, a named key by Windows' word for it.</summary>
+    /// <summary>
+    /// The written form of one key name: what <see cref="Printed"/> says of it, or a punctuation key by its US character
+    /// and a named key by Windows' word for it.
+    /// </summary>
     public static string KeyText(string key, bool english = false)
     {
+        if (Printed?.Invoke(key) is { Length: > 0 } printed) return printed;
         foreach (var (character, name) in Punctuation)
             if (name == key) return character;
         foreach (var entry in Named)
@@ -123,6 +149,7 @@ public static class WindowsKeys
     /// <summary>
     /// A chord written the Windows way, in either language and any case: <c>Ctrl+Shift+Z</c>, <c>ctrl+mayús+z</c>,
     /// <c>Ctrl++</c>, <c>Alt+Left</c>, <c>F11</c>. Null for anything else. It is how a palette reads a query typed as keys.
+    /// A sign is first the key that prints it (<see cref="Printed"/>), then the US one.
     /// </summary>
     public static KeyChord? ParseChord(string text)
     {
@@ -161,6 +188,9 @@ public static class WindowsKeys
     {
         if (text.Length == 0) return null;
         var folded = text.ToLowerInvariant();
+        if (Printed is { } printed)
+            foreach (var (_, name) in Punctuation)
+                if (string.Equals(printed(name), text, StringComparison.OrdinalIgnoreCase)) return name;
         foreach (var (character, name) in Punctuation)
             if (character == text || name.ToLowerInvariant() == folded) return name;
         foreach (var entry in Named)

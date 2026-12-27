@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -13,8 +15,32 @@ namespace Nu9ve.WinUI.Commands;
 // ventana o de una página, y las escribe WindowsKeys (windows-app-v1 §4) desde las del catálogo.
 
 /// <summary>The virtual keys of a <see cref="KeyChord"/>: the stable names of <see cref="WindowsKeys"/> to WinUI's keys.</summary>
-public static class VirtualKeys
+public static partial class VirtualKeys
 {
+    [LibraryImport("user32.dll")]
+    private static partial nint GetKeyboardLayout(uint thread);
+
+    [LibraryImport("user32.dll", EntryPoint = "MapVirtualKeyExW")]
+    private static partial uint MapVirtualKeyEx(uint code, uint kind, nint layout);
+
+    const uint KeyToCharacter = 2; // MAPVK_VK_TO_CHAR
+
+    /// <summary>
+    /// From here on the suite writes the signs as the keyboard in use prints them (<see cref="WindowsKeys.Printed"/>).
+    /// Call once at start, before writing any key. It follows a change of layout: the next text written has it.
+    /// </summary>
+    public static void WriteAsPrinted() => WindowsKeys.Printed = Printed;
+
+    /// <summary>What the calling thread's keyboard prints on a punctuation key, by its <see cref="KeyChord.Key"/> name; null for any other key.</summary>
+    public static string? Printed(string key)
+    {
+        // Each country moves only the OEM keys. Plus is the sign itself: Windows gives its key to + in every layout.
+        if (key == "Plus" || Of(key) is not { } virtualKey || (int)virtualKey is not (>= 0xBA and <= 0xE2)) return null;
+        // The high bit marks a dead key (an accent); the character is in the low word all the same.
+        var printed = (char)(MapVirtualKeyEx((uint)virtualKey, KeyToCharacter, GetKeyboardLayout(0)) & 0xFFFF);
+        return printed > ' ' ? char.ToUpper(printed, CultureInfo.CurrentCulture).ToString() : null;
+    }
+
     /// <summary>The key of a <see cref="KeyChord.Key"/> name; null for a name Windows cannot press as one key.</summary>
     public static VirtualKey? Of(string key)
     {
