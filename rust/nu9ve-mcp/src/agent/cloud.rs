@@ -69,7 +69,7 @@ fn invalid(message: impl Into<String>) -> RpcError {
     RpcError::new("invalid_params", message)
 }
 
-fn module_name() -> &'static str {
+pub fn module_name() -> &'static str {
     if cfg!(windows) {
         "nu9ve-cloud.exe"
     } else {
@@ -94,9 +94,34 @@ fn team_id(path: &Path) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// On macOS, when this agent is signed by a team, the module is signed by the same one and its signature holds.
+/// Elsewhere there is nothing to compare.
+pub fn same_team(module: &Path) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    if let Some(own) = std::env::current_exe().ok().and_then(|e| team_id(&e)) {
+        if team_id(module).as_deref() != Some(own.as_str()) {
+            return Err("the module is not signed by the agent's team".into());
+        }
+        let verified = Command::new("/usr/bin/codesign")
+            .args(["--verify", "--strict"])
+            .arg(module)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success());
+        if !verified {
+            return Err("the module's signature does not hold".into());
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = module;
+    Ok(())
+}
+
 /// The module may run only if it is this user's and nobody else can change it or its folder; and, on macOS, when
 /// the agent is signed by a team, only if the module is signed by the same team and its signature holds.
-fn trusted(module: &Path) -> Result<(), String> {
+pub fn trusted(module: &Path) -> Result<(), String> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
@@ -117,25 +142,7 @@ fn trusted(module: &Path) -> Result<(), String> {
             "the module's folder",
         )?;
     }
-    #[cfg(target_os = "macos")]
-    {
-        if let Some(own) = std::env::current_exe().ok().and_then(|e| team_id(&e)) {
-            if team_id(module).as_deref() != Some(own.as_str()) {
-                return Err("the module is not signed by the agent's team".into());
-            }
-            let verified = Command::new("/usr/bin/codesign")
-                .args(["--verify", "--strict"])
-                .arg(module)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status()
-                .is_ok_and(|s| s.success());
-            if !verified {
-                return Err("the module's signature does not hold".into());
-            }
-        }
-    }
+    same_team(module)?;
     #[cfg(windows)]
     {
         let folder = module.parent().unwrap_or(module);

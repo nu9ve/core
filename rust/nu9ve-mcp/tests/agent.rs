@@ -1147,3 +1147,89 @@ fn an_agent_that_does_not_answer_is_stopped_by_its_pid() {
     assert!(eventually(5, || ours.try_wait().unwrap().is_some()));
     assert!(!binary.exists());
 }
+
+/// §4: an app that carries the account's module beside the agent installs both, over a `public` agent of the same
+/// version too; one without it never takes the account away. QA folders and a module that is only a script.
+#[cfg(unix)]
+#[test]
+fn an_agent_with_the_accounts_module_beside_it_installs_both() {
+    use std::os::unix::fs::PermissionsExt;
+    let tmp = tempfile::tempdir().unwrap();
+    let machine = Machine::new(tmp.path(), "m1");
+    let carried = |name: &str, module: Option<&str>| {
+        let folder = tmp.path().join(name);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::copy(env!("CARGO_BIN_EXE_nu9ve"), folder.join("nu9ve")).unwrap();
+        if let Some(text) = module {
+            let path = folder.join("nu9ve-cloud");
+            std::fs::write(&path, format!("#!/bin/sh\n# {text}\n")).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        folder.join("nu9ve")
+    };
+    let run = |binary: &Path, args: &[&str]| -> Value {
+        let out = Command::new(binary)
+            .arg("agent")
+            .args(args)
+            .env("NU9VE_AGENT_DIR", &machine.agent)
+            .env("NU9VE_DEVICE_FILE", &machine.device)
+            .env("NU9VE_ENGINES_DIR", &machine.engines)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        serde_json::from_slice(&out.stdout).unwrap()
+    };
+    let installed = || read_json(&machine.agent.join("agent.json")).unwrap()["build"].clone();
+    let module = machine.agent.join("nu9ve-cloud");
+    let (plain, account) = (carried("plain", None), carried("account", Some("uno")));
+
+    let done = run(&plain, &["install", "--by", "studio"]);
+    assert_eq!(
+        (&done["action"], &done["build"]),
+        (&"install".into(), &"public".into())
+    );
+    assert!(!module.exists());
+
+    let state = run(&account, &["state"]);
+    assert_eq!(state["bundled"]["build"], "cloud");
+    assert_eq!(
+        (&state["state"], &state["action"]),
+        (&"outdated".into(), &"offer_update".into())
+    );
+    let done = run(&account, &["install", "--by", "studio"]);
+    assert_eq!(
+        (&done["action"], &done["build"]),
+        (&"update".into(), &"cloud".into())
+    );
+    assert_eq!(installed(), "cloud");
+    assert!(std::fs::read_to_string(&module).unwrap().contains("uno"));
+    assert_eq!(mode(&module), 0o700);
+
+    // The same again, and an app without the module: nothing changes.
+    for binary in [&account, &plain] {
+        assert_eq!(run(binary, &["install", "--by", "other"])["action"], "keep");
+        assert_eq!(installed(), "cloud");
+    }
+    // The installed agent, asked about itself, does not count its own module as one it brings.
+    assert_eq!(
+        run(&machine.agent.join("nu9ve"), &["state"])["bundled"]["build"],
+        "public"
+    );
+    let left: Vec<_> = std::fs::read_dir(&machine.agent)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .filter(|n| n.contains(".new-"))
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
+
+    let gone = run(&plain, &["uninstall"]);
+    assert_eq!(
+        gone["removed"],
+        serde_json::json!(["nu9ve", "nu9ve-cloud", "agent.json"])
+    );
+    assert!(!module.exists());
+}

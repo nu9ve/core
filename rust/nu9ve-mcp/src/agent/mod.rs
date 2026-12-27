@@ -1113,7 +1113,7 @@ pub fn run(args: &[&str]) -> io::Result<Value> {
         ["install", "--by", app, "--auto"] => install::install_auto(app),
         ["uninstall"] => install::uninstall(),
         ["start"] => install::start(),
-        ["state"] => install::state_of(Some((install::VERSION, install::BUILD))),
+        ["state"] => install::state_of(Some((install::VERSION, install::bundled_build()))),
         _ => Err(io::Error::new(io::ErrorKind::InvalidInput, USAGE)),
     }
 }

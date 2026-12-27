@@ -3,16 +3,15 @@
 //! An app asks with `nu9ve agent state` (its own bundled binary, which knows its version) or, in Rust,
 //! with [`state_of`]. Both use the same rules as `install`, so no app repeats them.
 
-use super::serve;
-use super::{agent_dir, other, qa};
+use super::{agent_dir, cloud, other, qa, serve};
 use serde_json::{Value, json};
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 pub const CONTRACT: &str = "nu9ve-agent/1";
-/// §2: `public` (no cloud) for every build of this repository. The cloud build adds a private module (F2).
+/// §2: what this binary is by itself, without the account's module beside it: no cloud.
 pub const BUILD: &str = "public";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// §1: the LaunchAgent label, and its file in `~/Library/LaunchAgents/`.
@@ -27,6 +26,31 @@ const STOP_WAIT: Duration = Duration::from_secs(10);
 /// The executable's name in the agent folder (§2 `binary`).
 pub fn binary_name() -> &'static str {
     if cfg!(windows) { "nu9ve.exe" } else { "nu9ve" }
+}
+
+/// §4: the account's module that comes beside this binary, if it may be installed with it: a file that, on macOS,
+/// carries this agent's team. The one of the agent folder is already installed, and does not count.
+fn bundled_module() -> Option<PathBuf> {
+    let binary = fs::canonicalize(std::env::current_exe().ok()?).ok()?;
+    let folder = binary.parent()?;
+    if agent_dir()
+        .and_then(|d| fs::canonicalize(d).ok())
+        .as_deref()
+        == Some(folder)
+    {
+        return None;
+    }
+    let module = folder.join(cloud::module_name());
+    (module.is_file() && cloud::same_team(&module).is_ok()).then_some(module)
+}
+
+/// §2: what whoever carries this binary would install: `cloud` with the module beside it, `public` without.
+pub fn bundled_build() -> &'static str {
+    if bundled_module().is_some() {
+        "cloud"
+    } else {
+        BUILD
+    }
 }
 
 /// §2: `MAYOR.MENOR.PARCHE`, integers without leading zeroes.
@@ -751,8 +775,13 @@ fn suite_team_of(path: &Path) -> Result<Option<&'static str>, &'static str> {
 
 /// [`auto`] for the agent at `binary` (canonical), reading its app and both signatures from the system.
 /// Changes nothing.
-fn auto_verdict(qa: bool, installed: Option<(&str, &str)>, binary: &Path) -> &'static str {
-    let bundled = (VERSION, BUILD);
+fn auto_verdict(
+    qa: bool,
+    installed: Option<(&str, &str)>,
+    build: &str,
+    binary: &Path,
+) -> &'static str {
+    let bundled = (VERSION, build);
     // What needs no signature first, so a QA run or an up-to-date agent costs nothing.
     let team = Some(SUITE_TEAMS[0]);
     let early = auto(
@@ -803,11 +832,12 @@ pub fn install_auto(installed_by: &str) -> io::Result<Value> {
         )
     });
     let binary = fs::canonicalize(std::env::current_exe()?)?;
-    let verdict = auto_verdict(qa(), installed_pair, &binary);
+    let build = bundled_build();
+    let verdict = auto_verdict(qa(), installed_pair, build, &binary);
     if verdict != "update" {
         return Ok(json!({"auto": verdict, "action": "keep",
             "installed": installed_pair.map(|(version, build)| json!({"version": version, "build": build})),
-            "bundled": {"version": VERSION, "build": BUILD}}));
+            "bundled": {"version": VERSION, "build": build}}));
     }
     let mut done = install(installed_by)?;
     // With the lock held, another app may have installed this version or a newer one first.
@@ -859,8 +889,10 @@ pub fn install(installed_by: &str) -> io::Result<Value> {
     // read again with the lock held, so the second one sees the first one's version.
     let _lock = install_lock(&dir, INSTALL_WAIT)?;
     let found = installed(&dir);
+    let module = bundled_module();
+    let build = if module.is_some() { "cloud" } else { BUILD };
     let todo = action(
-        (VERSION, BUILD),
+        (VERSION, build),
         found.as_ref().map(|v| {
             (
                 v["version"].as_str().unwrap_or_default(),
@@ -871,7 +903,7 @@ pub fn install(installed_by: &str) -> io::Result<Value> {
     if todo == Action::Keep {
         return Ok(
             json!({"action": "keep", "installed": found.map(|v| json!({"version": v["version"], "build": v["build"]})),
-            "bundled": {"version": VERSION, "build": BUILD}}),
+            "bundled": {"version": VERSION, "build": build}}),
         );
     }
 
@@ -889,26 +921,52 @@ pub fn install(installed_by: &str) -> io::Result<Value> {
             "the copy does not report «{expected}»; the installed agent is left as it was"
         )));
     }
+    // The account's module goes with it, checked where it will run (§5.2).
+    let temp_module = dir.join(format!(
+        ".{}.new-{}",
+        cloud::module_name(),
+        std::process::id()
+    ));
+    let discard = || {
+        let _ = fs::remove_file(&temp);
+        let _ = fs::remove_file(&temp_module);
+    };
+    if let Some(module) = &module {
+        let _ = fs::remove_file(&temp_module);
+        let copied = fs::copy(module, &temp_module)
+            .and_then(|_| set_mode(&temp_module, 0o700))
+            .and_then(|()| cloud::trusted(&temp_module).map_err(other));
+        if let Err(e) = copied {
+            discard();
+            return Err(e);
+        }
+    }
 
     // No two agents at once: the startup goes first (it would start it again), then the running one.
     if !qa()
         && let Err(e) = startup::remove(false)
     {
-        let _ = fs::remove_file(&temp);
+        discard();
         return Err(e);
     }
     let stopped = match stop_running(&dir) {
         Ok(stopped) => stopped,
         Err(e) => {
-            let _ = fs::remove_file(&temp);
+            discard();
             return Err(e);
         }
     };
-    if let Err(e) = when_free(|| fs::rename(&temp, &target)) {
-        let _ = fs::remove_file(&temp);
+    // The module first: an agent never starts announcing an account whose module is older than it.
+    let moved = if module.is_some() {
+        when_free(|| fs::rename(&temp_module, dir.join(cloud::module_name())))
+    } else {
+        Ok(())
+    };
+    if let Err(e) = moved.and_then(|()| when_free(|| fs::rename(&temp, &target))) {
+        discard();
         return Err(e);
     }
-    let record = json!({"contract": CONTRACT, "version": VERSION, "build": BUILD,
+    let record = json!({"contract": CONTRACT, "version": VERSION, "build": build,
         "installed_at": nu9ve_device::now_utc(), "installed_by": installed_by, "binary": binary_name()});
     let path = dir.join("agent.json");
     nu9ve_fs::atomic_write_with(
@@ -925,7 +983,7 @@ pub fn install(installed_by: &str) -> io::Result<Value> {
     };
     Ok(
         json!({"action": if found.is_some() { "update" } else { "install" },
-        "version": VERSION, "build": BUILD, "installed_by": installed_by, "binary": target,
+        "version": VERSION, "build": build, "installed_by": installed_by, "binary": target,
         "startup": startup, "stopped_running": stopped}),
     )
 }
@@ -950,7 +1008,7 @@ pub fn start() -> io::Result<Value> {
     Ok(json!({"started": true, "startup": startup, "version": found["version"]}))
 }
 
-/// §4: removes the startup, the binary and `agent.json`. Never `device.json`, the device key or the
+/// §4: removes the startup, the binary, the account's module that came with it and `agent.json`. Never `device.json`, the device key or the
 /// exchange folder, nor the agent's own state (`seq`, pairings): another agent installed later uses them.
 pub fn uninstall() -> io::Result<Value> {
     let dir = agent_dir().ok_or_else(|| other("no agent folder"))?;
@@ -958,8 +1016,15 @@ pub fn uninstall() -> io::Result<Value> {
         startup::remove(true)?;
     }
     let stopped = stop_running(&dir)?;
+    // A module somebody put by hand beside a `public` agent is not this installer's.
+    let module = installed(&dir)
+        .is_some_and(|v| v["build"] == "cloud")
+        .then(cloud::module_name);
     let mut removed = Vec::new();
-    for name in [binary_name(), "agent.json"] {
+    for name in [Some(binary_name()), module, Some("agent.json")]
+        .into_iter()
+        .flatten()
+    {
         match when_free(|| fs::remove_file(dir.join(name))) {
             Ok(()) => removed.push(name),
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
@@ -1108,18 +1173,27 @@ mod tests {
             }
         };
         for installed in [None, Some(("0.0.1", "public"))] {
-            assert_eq!(auto_verdict(true, installed, &inside), "qa");
+            assert_eq!(auto_verdict(true, installed, BUILD, &inside), "qa");
             assert_eq!(
-                auto_verdict(false, installed, &inside),
+                auto_verdict(false, installed, BUILD, &inside),
                 system("app_elsewhere")
             );
             assert_eq!(
-                auto_verdict(false, installed, &outside),
+                auto_verdict(false, installed, BUILD, &outside),
                 system("not_in_app")
             );
         }
         assert_eq!(
-            auto_verdict(false, Some((VERSION, BUILD)), &outside),
+            auto_verdict(false, Some((VERSION, BUILD)), BUILD, &outside),
+            "keep"
+        );
+        // The same version with the account's module is more than without it, and not the other way around.
+        assert_eq!(
+            auto_verdict(false, Some((VERSION, "public")), "cloud", &outside),
+            system("not_in_app")
+        );
+        assert_eq!(
+            auto_verdict(false, Some(("0.0.1", "cloud")), "public", &outside),
             "keep"
         );
     }
