@@ -1,0 +1,605 @@
+{
+ "contract": "contracts/nu9ve-updates-v1.md",
+ "note": "versions: order of a against b (§2), null when one of the two is not compared; lists: the release chosen for a machine (§1, §2); notices: whether the window says it (§4). Times are Unix seconds. Written by hand.",
+ "versions": [
+  {
+   "a": "1.2.0",
+   "b": "1.2.0",
+   "order": 0
+  },
+  {
+   "a": "1.2",
+   "b": "1.2.0",
+   "order": 0
+  },
+  {
+   "a": "1.10.0",
+   "b": "1.9.9",
+   "order": 1
+  },
+  {
+   "a": "0.32.0",
+   "b": "0.33.0",
+   "order": -1
+  },
+  {
+   "a": "2",
+   "b": "1.99.99.99",
+   "order": 1
+  },
+  {
+   "a": "1.2.0.1",
+   "b": "1.2.0",
+   "order": 1
+  },
+  {
+   "a": "01.2",
+   "b": "1.2",
+   "order": 0
+  },
+  {
+   "a": "1.3.0-beta",
+   "b": "1.2.0",
+   "order": null
+  },
+  {
+   "a": "v1.3",
+   "b": "1.2.0",
+   "order": null
+  },
+  {
+   "a": "",
+   "b": "1",
+   "order": null
+  },
+  {
+   "a": "1.",
+   "b": "1",
+   "order": null
+  },
+  {
+   "a": "1.2.3.4.5",
+   "b": "1",
+   "order": null
+  },
+  {
+   "a": "1.1234567890",
+   "b": "1",
+   "order": null
+  },
+  {
+   "a": "1.٣",
+   "b": "1",
+   "order": null
+  }
+ ],
+ "lists": [
+  {
+   "name": "empty",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": {
+    "ok": true,
+    "data": {
+     "product": "demo",
+     "releases": []
+    }
+   },
+   "readable": true,
+   "newest": null
+  },
+  {
+   "name": "the greatest, not the first",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": {
+    "ok": true,
+    "data": {
+     "product": "demo",
+     "releases": [
+      {
+       "version": "1.9.0",
+       "platform": "macos",
+       "arch": "arm64",
+       "build_date": "2027-01-10",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      },
+      {
+       "version": "1.10.0",
+       "platform": "macos",
+       "arch": "arm64",
+       "build_date": "2027-01-10",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      },
+      {
+       "version": "1.2.0",
+       "platform": "macos",
+       "arch": "arm64",
+       "build_date": "2027-01-10",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      }
+     ]
+    }
+   },
+   "readable": true,
+   "newest": "1.10.0"
+  },
+  {
+   "name": "another system",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": {
+    "ok": true,
+    "data": {
+     "product": "demo",
+     "releases": [
+      {
+       "version": "2.0.0",
+       "platform": "windows",
+       "arch": "x64",
+       "build_date": "2027-01-10",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      },
+      {
+       "version": "1.2.0",
+       "platform": "macos",
+       "arch": "arm64",
+       "build_date": "2027-01-10",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      }
+     ]
+    }
+   },
+   "readable": true,
+   "newest": "1.2.0"
+  },
+  {
+   "name": "another arch",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": {
+    "ok": true,
+    "data": {
+     "product": "demo",
+     "releases": [
+      {
+       "version": "2.0.0",
+       "platform": "macos",
+       "arch": "x64",
+       "build_date": "2027-01-10",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      },
+      {
+       "version": "1.2.0",
+       "platform": "macos",
+       "arch": "universal",
+       "build_date": "2027-01-10",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      }
+     ]
+    }
+   },
+   "readable": true,
+   "newest": "1.2.0"
+  },
+  {
+   "name": "a system this machine does not have",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": {
+    "ok": true,
+    "data": {
+     "product": "demo",
+     "releases": [
+      {
+       "version": "2.0.0",
+       "platform": "macos",
+       "arch": "arm64",
+       "build_date": "2027-01-10",
+       "minimum_system": "16.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      },
+      {
+       "version": "1.2.0",
+       "platform": "macos",
+       "arch": "arm64",
+       "build_date": "2027-01-10",
+       "minimum_system": "15.2",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      }
+     ]
+    }
+   },
+   "readable": true,
+   "newest": "1.2.0"
+  },
+  {
+   "name": "without arch or minimum_system, with an unknown key",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": {
+    "ok": true,
+    "data": {
+     "product": "demo",
+     "releases": [
+      {
+       "version": "1.2.0",
+       "platform": "macos",
+       "build_date": "2027-01-10",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z",
+       "new_key": {
+        "x": 1
+       }
+      }
+     ]
+    }
+   },
+   "readable": true,
+   "newest": "1.2.0"
+  },
+  {
+   "name": "null arch and minimum_system",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": {
+    "ok": true,
+    "data": {
+     "product": "demo",
+     "releases": [
+      {
+       "version": "1.2.0",
+       "platform": "macos",
+       "arch": null,
+       "build_date": "2027-01-10",
+       "minimum_system": null,
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      }
+     ]
+    }
+   },
+   "readable": true,
+   "newest": "1.2.0"
+  },
+  {
+   "name": "a preliminary version is not announced",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": {
+    "ok": true,
+    "data": {
+     "product": "demo",
+     "releases": [
+      {
+       "version": "2.0.0-beta",
+       "platform": "macos",
+       "arch": "arm64",
+       "build_date": "2027-01-10",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      },
+      {
+       "version": "1.2.0",
+       "platform": "macos",
+       "arch": "arm64",
+       "build_date": "2027-01-10",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      }
+     ]
+    }
+   },
+   "readable": true,
+   "newest": "1.2.0"
+  },
+  {
+   "name": "a bad row is skipped",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": {
+    "ok": true,
+    "data": {
+     "product": "demo",
+     "releases": [
+      {
+       "version": 3
+      },
+      "x",
+      {
+       "version": "2.0.0",
+       "arch": "arm64",
+       "build_date": "2027-01-10",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      },
+      {
+       "version": "2.0.0",
+       "platform": "macos",
+       "arch": "arm64",
+       "build_date": "hoy",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      },
+      {
+       "version": "2.0.0",
+       "platform": "macos",
+       "arch": "arm64",
+       "build_date": "2027-01-10",
+       "minimum_system": "catorce",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      },
+      {
+       "version": "1.2.0",
+       "platform": "macos",
+       "arch": "arm64",
+       "build_date": "2027-01-10",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      }
+     ]
+    }
+   },
+   "readable": true,
+   "newest": "1.2.0"
+  },
+  {
+   "name": "another product",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": {
+    "ok": true,
+    "data": {
+     "product": "otra",
+     "releases": [
+      {
+       "version": "2.0.0",
+       "platform": "macos",
+       "arch": "arm64",
+       "build_date": "2027-01-10",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      }
+     ]
+    }
+   },
+   "readable": false,
+   "newest": null
+  },
+  {
+   "name": "an error",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": {
+    "ok": false,
+    "error": {
+     "code": "unavailable",
+     "message": "x"
+    }
+   },
+   "readable": false,
+   "newest": null
+  },
+  {
+   "name": "not the envelope",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": {
+    "product": "demo",
+    "releases": []
+   },
+   "readable": false,
+   "newest": null
+  },
+  {
+   "name": "Windows",
+   "machine": {
+    "platform": "windows",
+    "arch": "x64",
+    "system": "10.0.26100"
+   },
+   "reply": {
+    "ok": true,
+    "data": {
+     "product": "demo",
+     "releases": [
+      {
+       "version": "2.0.0",
+       "platform": "macos",
+       "arch": "arm64",
+       "build_date": "2027-01-10",
+       "minimum_system": "14.0",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      },
+      {
+       "version": "1.2.0",
+       "platform": "windows",
+       "arch": "x64",
+       "build_date": "2027-01-10",
+       "minimum_system": "10.0.19041",
+       "size": 1000,
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "published_at": "2027-01-10T18:00:00Z"
+      }
+     ]
+    }
+   },
+   "readable": true,
+   "newest": "1.2.0"
+  }
+ ],
+ "notices": [
+  {
+   "name": "nothing found",
+   "now": 1800000000,
+   "installed": "1.0.0",
+   "state": {},
+   "notice": null
+  },
+  {
+   "name": "a newer one",
+   "now": 1800000000,
+   "installed": "1.0.0",
+   "state": {
+    "found": "1.2.0"
+   },
+   "notice": "1.2.0"
+  },
+  {
+   "name": "already installed",
+   "now": 1800000000,
+   "installed": "1.2.0",
+   "state": {
+    "found": "1.2.0"
+   },
+   "notice": null
+  },
+  {
+   "name": "never back",
+   "now": 1800000000,
+   "installed": "1.3.0",
+   "state": {
+    "found": "1.2.0"
+   },
+   "notice": null
+  },
+  {
+   "name": "skipped",
+   "now": 1800000000,
+   "installed": "1.0.0",
+   "state": {
+    "found": "1.2.0",
+    "skipped": "1.2.0"
+   },
+   "notice": null
+  },
+  {
+   "name": "one after the skipped",
+   "now": 1800000000,
+   "installed": "1.0.0",
+   "state": {
+    "found": "1.3.0",
+    "skipped": "1.2.0"
+   },
+   "notice": "1.3.0"
+  },
+  {
+   "name": "later, still waiting",
+   "now": 1800000000,
+   "installed": "1.0.0",
+   "state": {
+    "found": "1.2.0",
+    "later_until": 1800086400
+   },
+   "notice": null
+  },
+  {
+   "name": "later, its time came",
+   "now": 1800000000,
+   "installed": "1.0.0",
+   "state": {
+    "found": "1.2.0",
+    "later_until": 1800000000
+   },
+   "notice": "1.2.0"
+  },
+  {
+   "name": "a wait no clock could give",
+   "now": 1800000000,
+   "installed": "1.0.0",
+   "state": {
+    "found": "1.2.0",
+    "later_until": 1802592000
+   },
+   "notice": "1.2.0"
+  },
+  {
+   "name": "an installed version that is not compared",
+   "now": 1800000000,
+   "installed": "dev",
+   "state": {
+    "found": "1.2.0"
+   },
+   "notice": null
+  }
+ ]
+}

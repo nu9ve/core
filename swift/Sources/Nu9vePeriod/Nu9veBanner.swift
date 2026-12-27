@@ -43,7 +43,7 @@ public enum Nu9veBannerRole: String, CaseIterable, Sendable {
     }
 }
 
-/// The one action of a banner or an empty state, drawn as a skin button.
+/// An action of a banner, or the one of an empty state, drawn as a skin button.
 public struct Nu9veInlineAction {
     public var title: LocalizedStringKey
     public var perform: @MainActor () -> Void
@@ -54,10 +54,10 @@ public struct Nu9veInlineAction {
     }
 }
 
-/// An error, warning, information, success or loading banner drawn by its skin, with an optional action and close.
+/// An error, warning, information, success or loading banner drawn by its skin, with optional actions and close.
 ///
 /// The message is selectable and wraps; the icon changes shape by role; VoiceOver reads «Error: <message>» and
-/// then the action and the close as buttons. `loading` has a spinner for an icon and its message in `muted`.
+/// then the actions and the close as buttons. `loading` has a spinner for an icon and its message in `muted`.
 ///
 /// - Cristal: the role's soft background in the skin's radius with a 1 pt line of the role at 35 %.
 /// - Macintosh: `surface` with a 1 pt `ink` border and the period's hard 2 pt shadow.
@@ -67,15 +67,21 @@ public struct Nu9veInlineAction {
 public struct Nu9veBanner: View {
     var role: Nu9veBannerRole
     var message: String
-    var action: Nu9veInlineAction?
+    var actions: [Nu9veInlineAction]
     var onClose: (@MainActor () -> Void)?
     @Environment(\.skinControls) private var colors
 
     public init(_ role: Nu9veBannerRole, message: String, action: Nu9veInlineAction? = nil,
                 onClose: (@MainActor () -> Void)? = nil) {
+        self.init(role, message: message, actions: action.map { [$0] } ?? [], onClose: onClose)
+    }
+
+    /// Several answers, the main one first.
+    public init(_ role: Nu9veBannerRole, message: String, actions: [Nu9veInlineAction],
+                onClose: (@MainActor () -> Void)? = nil) {
         self.role = role
         self.message = message
-        self.action = action
+        self.actions = actions
         self.onClose = onClose
     }
 
@@ -97,7 +103,8 @@ public struct Nu9veBanner: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("\(Text(role.spokenName)): \(message)"))
             Spacer(minLength: 0)
-            if let action {
+            ForEach(actions.indices, id: \.self) { i in
+                let action = actions[i]
                 Button(action.title) { action.perform() }.buttonStyle(Nu9veButtonStyle()).controlSize(.small)
             }
             if let onClose {
