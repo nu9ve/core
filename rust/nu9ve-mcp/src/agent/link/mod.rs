@@ -78,7 +78,7 @@ pub(super) struct Link {
     changed: Changed,
 }
 
-/// Raised when this machine's offers change; the serving agent's thread tells the peers (§3 `changed`).
+/// Raised when this machine's offers or an app's published file change; the serving agent's thread tells the peers (§3 `changed`).
 #[derive(Default)]
 struct Changed {
     raised: Mutex<bool>,
@@ -150,6 +150,12 @@ impl Link {
                 log(&format!("link: notice to {id}: {e}"));
             }
         }
+    }
+
+    /// An app's file changed in this machine's exchange folder: the peers are told as with an offer. It only
+    /// raises the flag, so the caller may hold the agent's lock.
+    pub(super) fn record_published(&self) {
+        self.changed.raise();
     }
 
     fn file(&self, name: &str) -> PathBuf {

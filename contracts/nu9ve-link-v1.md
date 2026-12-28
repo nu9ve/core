@@ -64,7 +64,7 @@ Respuesta: `{"ok":true,"data":{…}}` o `{"ok":false,"error":{"code":"…","mess
 
 - **`exchange`.** `path` es la ruta dentro de `devices/<device_id>/` ([intercambio §1](nu9ve-exchange-v1.md#1-dónde-y-cómo-se-organiza)) y `text`, el registro tal cual (una línea en un `.ndjson`). Una página lleva hasta 8 MiB de `text`, y al menos un registro; `more: true` pide otra con `since` igual al último `seq` recibido. El receptor escribe esos registros en **su** copia de la carpeta (`devices/<emisor>/…`, con temporal y rename), sólo si su `seq` es mayor que el que tiene, y los lee con las reglas de siempre ([intercambio §5](nu9ve-exchange-v1.md#5-escribir-y-leer)). El canal no cambia la confianza: un registro que no verifica es `untrusted` igual que si hubiera llegado por otra vía.
 - **`offers`** nunca lleva la raíz local de una oferta: sólo rutas relativas.
-- **`changed`** dice que las ofertas del que llama cambiaron, y nada más: ni cuáles ni cuántas. El agente lo manda a sus pares alcanzables un segundo después de publicar o retirar ofertas, y varias juntas son un solo aviso. El que lo recibe publica el aviso local de §6; la app decide si vuelve a leer. Nadie pregunta cada cierto tiempo.
+- **`changed`** dice que las ofertas del que llama cambiaron o que una de sus apps publicó un archivo, y nada más: ni cuál de las dos, ni cuáles ni cuántas. El agente lo manda a sus pares alcanzables un segundo después de publicar o retirar ofertas y, desde el agente 0.24.0, de un `app_publish` que cambió su archivo ([agente §5](nu9ve-agent-v1.md#5-qué-ve-una-app)); varios cambios juntos son un solo aviso. Publicar el mismo contenido no avisa, y `app_append` tampoco. El que lo recibe publica el aviso local de §6; la app decide si vuelve a leer. Nadie pregunta cada cierto tiempo.
 - **Debe:** un `method` que no está en la tabla es `unknown_method`; un parámetro que falta o sobra, `invalid_params`.
 
 ## 4. Ofertas
@@ -119,7 +119,7 @@ Viaja por el socket del motor `suite` del agente ([agente §5](nu9ve-agent-v1.md
 | `link_remote` | `device`, `app` (opcional) | `hello` y `offers` de ese par, en un solo paso |
 | `link_sync` | `device` (opcional) | Trae ahora el `exchange` de ese par, o de todos los alcanzables, y lo lee |
 
-**Aviso local:** `app.nu9ve.link.changed`, por `DistributedNotificationCenter`, sin objeto ni datos: lo que ofrecen los pares, o cuáles están aquí, pudo cambiar. Sale al recibir `changed`, al aparecer o irse un par en Bonjour, al cambiar los pares por la cuenta, al despertar y al cambiar de red. Puede repetirse o perderse: la app relee también al abrir. En QA no se publica.
+**Aviso local:** `app.nu9ve.link.changed`, por `DistributedNotificationCenter`, sin objeto ni datos: lo que ofrecen los pares, lo que publicaron sus apps o cuáles están aquí pudo cambiar. La app que espera un archivo de otra máquina pide `link_sync` y lo lee con `app_read`. Sale al recibir `changed`, al aparecer o irse un par en Bonjour, al cambiar los pares por la cuenta, al despertar y al cambiar de red. Puede repetirse o perderse: la app relee también al abrir. En QA no se publica.
 
 Los bytes no caben en un marco del motor (1 MiB), así que **la entrega va por un socket local del canal**, que el `engine_info` del motor `suite` da en `link.socket`, junto al puerto en `link.port`. Es Unix, `0600`, y el agente atiende sólo a procesos del mismo usuario (`getpeereid`). Por él:
 

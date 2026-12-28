@@ -598,7 +598,18 @@ fn dispatch(served: &Served, request: Request<'_>) -> nu9ve_engine::Result {
         method if READ_TOOLS.contains(&method) || EDIT_TOOLS.contains(&method) => {
             call(&a, method, request.params, None).map(Reply::Data)
         }
-        method => super::trade::method(&a, method, request.params).map(Reply::Data),
+        method => {
+            let out = super::trade::method(&a, method, request.params)?;
+            // nu9ve-link-v1 §3: a file of an app that changed is something its peers can pull. The same body again
+            // is not a change, so two apps that publish what they read never answer each other forever.
+            if method == "app_publish"
+                && out["written"] == true
+                && let Some(link) = link
+            {
+                link.record_published();
+            }
+            Ok(Reply::Data(out))
+        }
     }
 }
 

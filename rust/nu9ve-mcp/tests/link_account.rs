@@ -325,3 +325,52 @@ fn a_change_of_offers_reaches_the_other_machine_once() {
     // Reading is not a change.
     assert_eq!(m1.notices(), before + 1);
 }
+
+#[test]
+fn a_published_file_reaches_the_other_machine_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (cloud, module) = account(tmp.path());
+    let mut m1 = Machine::new(tmp.path(), &cloud, &module, "M1");
+    let mut m4 = Machine::new(tmp.path(), &cloud, &module, "M4");
+    for m in [&m1, &m4] {
+        m.ok(&["exchange", m.root.join("exchange").to_str().unwrap()]);
+    }
+    m1.pass();
+    m4.pass();
+    m1.pass();
+    m1.serve();
+    m4.serve();
+    m4.ask(
+        "link_address",
+        json!({"device": m1.id, "address": m1.address()}),
+    );
+    m1.ask(
+        "link_address",
+        json!({"device": m4.id, "address": m4.address()}),
+    );
+    std::thread::sleep(Duration::from_secs(1));
+    let (before, own) = (m4.notices(), m1.notices());
+    let publish = |job: &str, state: &str| {
+        m1.ask(
+            "app_publish",
+            json!({"app": "media", "file": format!("{job}.json"), "body": {"state": state}}),
+        )
+    };
+    // Two files together are one notice, and the machine that published hears nothing of its own.
+    assert_eq!(publish("a", "completed")["written"], true);
+    assert_eq!(publish("b", "completed")["written"], true);
+    assert!(eventually(10, || m4.notices() > before));
+    std::thread::sleep(Duration::from_secs(2));
+    assert_eq!((m4.notices(), m1.notices()), (before + 1, own));
+    // The notice is what the other machine needs to read them.
+    m4.ask("link_sync", json!({"device": m1.id}));
+    let read = m4.ask("app_read", json!({"app": "media"}));
+    assert_eq!(read["files"].as_array().unwrap().len(), 2, "{read}");
+    // The same body is not written again, and nobody is told.
+    assert_eq!(publish("a", "completed")["written"], false);
+    std::thread::sleep(Duration::from_secs(3));
+    assert_eq!(m4.notices(), before + 1);
+    // A changed one is.
+    assert_eq!(publish("a", "undone")["written"], true);
+    assert!(eventually(10, || m4.notices() == before + 2));
+}
