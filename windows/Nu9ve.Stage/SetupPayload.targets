@@ -27,6 +27,18 @@
     <None Include="$(Nu9veSetupCertificate)" Link="package\%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
     <AssemblyMetadata Include="Nu9veSetupCertificateSha256" Value="$(Nu9veSetupCertificateSha256)" />
   </ItemGroup>
+  <!-- WinUI busca sus recursos en resources.pri o, si no está, en <nombre del .exe>.pri. Quien descarga un Setup le cambia el
+       nombre (la versión, o el «(1)» del navegador), y sin recursos la ventana se cae al primer control que los pide: la barra
+       de avance, justo al instalar. Con el nombre fijo ya no depende de cómo se llame el .exe. -->
+  <Target Name="Nu9veSetupResources" BeforeTargets="_ComputeFilesToBundle" Condition="'$(Nu9veSetupPackage)' != ''">
+    <ItemGroup>
+      <_Nu9veSetupResources Include="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.RelativePath)' == '$(AssemblyName).pri'" />
+    </ItemGroup>
+    <Error Condition="'@(_Nu9veSetupResources)' == ''" Text="No hay $(AssemblyName).pri entre lo que se publica: el Setup se caería al cambiarle el nombre." />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(_Nu9veSetupResources)" RelativePath="resources.pri" />
+    </ItemGroup>
+  </Target>
   <Target Name="Nu9veCheckSetupPayload" BeforeTargets="BeforeBuild" Condition="'$(Nu9veSetupPackage)' != ''">
     <Error Condition="!Exists('$(Nu9veSetupPackage)')" Text="No existe el paquete $(Nu9veSetupPackage)." />
     <Error Condition="'$(Nu9veSetupPackageSha256)' == ''" Text="Falta Nu9veSetupPackageSha256: el Setup no lleva un paquete que no pueda comprobar." />
