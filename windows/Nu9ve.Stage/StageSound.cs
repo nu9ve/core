@@ -48,7 +48,7 @@ public sealed partial class StageSound : IDisposable
     }
 
     sealed class Voice(float[] samples, float gain) { public readonly float[] Samples = samples; public readonly float Gain = gain; public int At; }
-    sealed class Playing(Take take) { public readonly Take Take = take; public long At; public float Gain; public bool Leaving; }
+    sealed class Playing(Take take) { public readonly Take Take = take; public long At; public double Part; public float Gain; public bool Leaving; }
 
     readonly object sync = new();
     readonly Dictionary<StageTrack, Task<Take?>> takes = [];
@@ -59,6 +59,7 @@ public sealed partial class StageSound : IDisposable
     AudioGraph? graph;
     AudioFrameInputNode? input;
     float energy, energyGoal, master, masterGoal;
+    double rate = 1, rateGoal = 1;
     int heardAt;
     double beat = -1;
     bool disposed;
@@ -96,6 +97,12 @@ public sealed partial class StageSound : IDisposable
 
     /// <summary>0: the calm take; 1: the full one. It goes from one to the other in about a second.</summary>
     public double Energy { set { lock (sync) energyGoal = (float)Math.Clamp(value, 0, 1); } }
+
+    /// <summary>
+    /// The speed of the music, as a hand moves a record: 1 its own, 0 stopped, back in negative. The effects keep theirs.
+    /// At 1 every sample is the one of the file.
+    /// </summary>
+    public double Pace { set { lock (sync) rateGoal = value; } }
 
     /// <summary>An effect of the style by name; with variants (<c>hover0</c>, <c>hover1</c>…), <paramref name="variant"/> or one at random. False when it does not sound.</summary>
     public bool Effect(StageTrack track, string name, int? variant = null, double gain = 1)
@@ -247,10 +254,22 @@ public sealed partial class StageSound : IDisposable
             {
                 energy += (energyGoal - energy) * 0.00004f;
                 master += (masterGoal - master) * 0.0004f;
+                // About 5 ms: a hand sends 60 positions a second and the ear would hear the steps.
+                rate = Math.Abs(rateGoal - rate) < 0.0005 ? rateGoal : rate + (rateGoal - rate) * 0.0045;
+                var own = rate == 1;
+                // A record that barely turns barely sounds; still, it would leave the speaker pushed to one side.
+                var touch = own ? 1 : (float)Math.Min(1, Math.Abs(rate) * 4);
                 float left = 0, right = 0;
                 foreach (var one in music)
                 {
                     one.Gain += ((one.Leaving ? 0 : 1) - one.Gain) * (one.Leaving ? 0.00022f : 0.002f);
+                    if (own) one.Part = 0;
+                    else
+                    {
+                        Between(one, touch, ref left, ref right);
+                        Move(one, rate);
+                        continue;
+                    }
                     var k = one.At * 2;
                     Add(one.Take, k, one.Gain, ref left, ref right);
                     // The last 20 ms before the jump lean on the music it jumps to.
@@ -283,6 +302,28 @@ public sealed partial class StageSound : IDisposable
             music.RemoveAll(one => one.Leaving && one.Gain < 0.001f);
             voices.RemoveAll(voice => voice.At + 1 >= voice.Samples.Length);
         }
+    }
+
+    /// <summary>The music between two samples, for any speed but its own.</summary>
+    void Between(Playing one, float touch, ref float left, ref float right)
+    {
+        Span<float> l = stackalloc float[4], r = stackalloc float[4];
+        for (var i = 0; i < 4; i++)
+        {
+            float a = 0, b = 0;
+            Add(one.Take, StagePace.Around(one.At + i - 1, one.Take.End, one.Take.Loop) * 2, one.Gain * touch, ref a, ref b);
+            (l[i], r[i]) = (a, b);
+        }
+        left += StagePace.Between(l, one.Part);
+        right += StagePace.Between(r, one.Part);
+    }
+
+    static void Move(Playing one, double by)
+    {
+        var next = one.Part + by;
+        var whole = Math.Floor(next);
+        one.Part = next - whole;
+        one.At = StagePace.Around(one.At + (long)whole, one.Take.End, one.Take.Loop);
     }
 
     void Add(Take take, long k, float gain, ref float left, ref float right)

@@ -39,6 +39,28 @@ public class StagePaceTests
     [InlineData(1600, 400)]
     public void Loops_without_skipping_a_sample(long position, long expected) => Assert.Equal(expected, StagePace.Wrap(position, 1000, 600));
 
+    [Theory]
+    [InlineData(999, 999)]
+    [InlineData(1000, 400)]
+    [InlineData(-1, 599)]
+    [InlineData(-600, 0)]
+    [InlineData(-601, 599)]
+    public void Going_back_stays_inside_the_music(long position, long expected) => Assert.Equal(expected, StagePace.Around(position, 1000, 600));
+
+    [Fact]
+    public void Between_two_samples_there_is_a_smooth_way()
+    {
+        Assert.Equal(2, StagePace.Between([1, 2, 3, 4], 0));
+        Assert.Equal(3, StagePace.Between([1, 2, 3, 4], 1), 5);
+        Assert.Equal(2.25f, StagePace.Between([1, 2, 3, 4], 0.25), 5);
+        // A tone at half speed keeps its shape.
+        for (var i = 1; i < 60; i++)
+        {
+            float At(double x) => (float)Math.Sin(x * 0.2);
+            Assert.Equal(At(i + 0.5), StagePace.Between([At(i - 1), At(i), At(i + 1), At(i + 2)], 0.5), 0.0005f);
+        }
+    }
+
     [Fact]
     public void Finds_a_tone_where_it_is()
     {

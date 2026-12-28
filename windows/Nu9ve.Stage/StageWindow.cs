@@ -39,6 +39,7 @@ public sealed partial class StageWindow : Window
     readonly Grid root = new() { Background = null };
     readonly Canvas desk = new();
     readonly Border page = new();
+    readonly StageHand platter = new();
     readonly StackPanel buttons = new() { Orientation = Orientation.Horizontal };
     readonly ScaleTransform fit = new();
     readonly TextBlock status = new() { Width = 1, Height = 1, Opacity = 0, IsHitTestVisible = false };
@@ -89,6 +90,7 @@ public sealed partial class StageWindow : Window
         desk.Children.Add(page);
         desk.Children.Add(buttons);
         root.Children.Add(view.Panel);
+        root.Children.Add(platter);
         root.Children.Add(desk);
         root.Children.Add(status);
         root.Opacity = 0;
@@ -101,6 +103,9 @@ public sealed partial class StageWindow : Window
         Content = root;
         Names();
         root.Loaded += async (_, _) => await OpenAsync();
+        platter.Taken += () => view.Platter.Grab(platter.Angle);
+        platter.Moved += () => view.Platter.Drag(platter.Angle);
+        platter.Left += () => view.Platter.Release();
         VisibilityChanged += (_, e) => Awake(e.Visible);
         AppWindow.Closing += (_, e) => { if (installing is not null) { e.Cancel = true; installing.Cancel(); } };
         view.Lost += () => _ = LoadAsync();
@@ -137,7 +142,7 @@ public sealed partial class StageWindow : Window
         await SceneAsync(style);
         wait = await asked;
         if (closed) return;
-        view.Show(scenes[style.Id]);
+        Show();
         Repaint();
         if (Asks)
         {
@@ -186,6 +191,7 @@ public sealed partial class StageWindow : Window
         if (first) ShapedWindow.Apply(this, spec.Width * unit, spec.Height * unit, shaped, outline, drag);
         else ShapedWindow.Reshape(this, spec.Width * unit, spec.Height * unit, shaped, outline, drag);
         view.Resize(unit, shaped);
+        platter.Place(view.Moves ? view.Record : null, unit);
     }
 
     async Task SceneAsync(StageStyle one)
@@ -201,7 +207,13 @@ public sealed partial class StageWindow : Window
     {
         foreach (var scene in scenes.Values) await scene.LoadAsync(CanvasDevice.GetSharedDevice(), Unit * shaped);
         view.Resize(Unit, shaped);
+        Show();
+    }
+
+    void Show()
+    {
         view.Show(scenes[style.Id]);
+        platter.Place(view.Moves ? view.Record : null, Unit);
     }
 
     void Awake(bool seen)
@@ -246,7 +258,8 @@ public sealed partial class StageWindow : Window
             root.Scale = Vector3.One;
         }
         style = next;
-        view.Show(scenes[style.Id]);
+        Show();
+        view.Platter.Start();
         view.Flash(0.55);
         Names();
         Repaint();
@@ -314,6 +327,7 @@ public sealed partial class StageWindow : Window
         buttons.Children.Add(Small(muted ? "\uE74F" : "\uE767", mute, () =>
         {
             muted = !muted;
+            view.Platter.Start();
             _ = sound.TurnAsync(!muted);
             Buttons();
             ((Control)buttons.Children[0]).Focus(FocusState.Programmatic);
@@ -670,6 +684,7 @@ public sealed partial class StageWindow : Window
         if (closed) return;
         home = false;
         (view.Frame.Step, view.Progress) = (StageStep.Installing, 0);
+        view.Platter.Start();
         sound.Energy = 1;
         Effect("start");
         var percent = Heading("0 %", 60);
@@ -763,6 +778,7 @@ public sealed partial class StageWindow : Window
         var ok = result.Code == InstallerExit.Installed;
         if (view.Frame.Step == StageStep.Installing) { Effect(ok ? "done" : "back"); if (ok) view.Burst(); }
         (view.Frame.Step, view.Progress) = ok ? (StageStep.Done, 1) : (StageStep.Welcome, 0);
+        view.Platter.Start();
         sound.Energy = ok ? 1 : 0;
         var title = ok ? $"{style.AppName} {style.Ready}" : result.Code == InstallerExit.Cancelled ? "Cancelado" : "No se pudo instalar";
         var body = new List<UIElement> { Heading(title), Text(result.Message) };

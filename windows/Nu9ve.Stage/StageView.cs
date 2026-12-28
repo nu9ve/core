@@ -40,6 +40,11 @@ public sealed partial class StageView : IDisposable
 
     public bool Moves { get; set; } = true;
 
+    /// <summary>The scene's record under the hand (<see cref="StageScene.Record"/>).</summary>
+    public StagePlatter Platter { get; } = new();
+
+    public StageRecord? Record => scene?.Record;
+
     /// <summary>Frames painted since it started: for a test that the drawing lives.</summary>
     public long Painted { get; private set; }
 
@@ -100,6 +105,14 @@ public sealed partial class StageView : IDisposable
         progress = Moves && Progress > progress ? StagePace.Ease(progress, Progress, delta, 0.18) : Progress;
         Frame.Progress = progress;
         Frame.Drive = StagePace.Ease(Frame.Drive, StagePace.Drive(Frame.Step, progress), Moves ? delta : 10, Frame.Step == StageStep.Done ? 0.35 : 1.2);
+        if (scene.Record is { } record)
+        {
+            // In silence nothing plays, so nothing turns; an install turns it because it advances.
+            Platter.Tick(Frame.Delta, sound.On || Frame.Step == StageStep.Installing ? record.Speed(Frame.Drive) : 0, record.Full);
+            Frame.Turn = Platter.Turn;
+            sound.Pace = Platter.Rate;
+        }
+        else sound.Pace = 1;
         Frame.Beat *= Math.Exp(-delta * 7);
         if (!Moves || !sound.Read(Frame, delta))
         {

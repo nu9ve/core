@@ -25,6 +25,17 @@ public static class StagePace
     /// </summary>
     public static long Wrap(long position, long end, long loop) => position < end || loop <= 0 ? position : end - loop + (position - end) % loop;
 
+    /// <summary><see cref="Wrap"/> also for a record that goes back: before the start comes the turn that would have been there.</summary>
+    public static long Around(long position, long end, long loop) =>
+        position >= 0 ? Wrap(position, end, loop) : loop <= 0 ? 0 : (position % loop + loop) % loop;
+
+    /// <summary>A value at <paramref name="part"/> (0…1) of the way from the second to the third of four samples in a row, along a smooth curve.</summary>
+    public static float Between(ReadOnlySpan<float> four, double part)
+    {
+        float t = (float)part, a = four[0], b = four[1], c = four[2], d = four[3];
+        return b + 0.5f * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+    }
+
     /// <summary>Splits a magnitude spectrum in bands half an octave wide, in 0…1 over 60 dB, as an analyser shows it.</summary>
     public static void Bands(ReadOnlySpan<float> magnitude, Span<double> bands)
     {

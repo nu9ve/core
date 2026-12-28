@@ -20,6 +20,12 @@ public sealed class StageFrame
     /// </summary>
     public double Drive { get; internal set; }
 
+    /// <summary>
+    /// Where the scene's <see cref="StageScene.Record"/> is, in turns 0…1: with its motor, or under the person's hand. Its
+    /// motor is off while the Setup is silent, except when it installs.
+    /// </summary>
+    public double Turn { get; internal set; }
+
     /// <summary>0…1 at a beat of the music, falling after it.</summary>
     public double Beat { get; internal set; }
 

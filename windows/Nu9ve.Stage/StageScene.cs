@@ -21,6 +21,9 @@ public abstract class StageScene : IDisposable
     /// </summary>
     public virtual double Burst => 0.5;
 
+    /// <summary>What a hand can grab of this drawing, when it has a record; null: nothing.</summary>
+    public virtual StageRecord? Record => null;
+
     public abstract void Dispose();
 
     protected static Color Rgb(uint color, double alpha = 1) =>
