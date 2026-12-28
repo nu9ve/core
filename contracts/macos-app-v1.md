@@ -88,6 +88,16 @@ Solo para apps que editan archivos propios.
 - **Debe** reemplazar sin destruir: no borrar una app en uso ni cerrar sesiones del usuario para probar.
 - Las actualizaciones se declaran: o hay actualizador, o la app dice cómo actualizarse.
 
+### Nombres de búsqueda
+
+Una app con más de un nombre se encuentra por todos en Spotlight y en los lanzadores que leen su índice, como Raycast. Cuáles son sus alias lo dice [ícono §1](nu9ve-icon-v1.md#1-nombres).
+
+- **Debe** declararlos en `Info.plist` en los dos sitios: `CFBundleAlternateNames`, una lista, y `MDItemKeywords`, los mismos en un texto separado por comas. Van antes de firmar.
+- **Debe** ser la misma lista en los dos, sin repetir el nombre que se muestra.
+- **Debe** quedar una sola copia registrada: el script de instalación registra la instalada (`lsregister -f`), quita del registro la de `dist/` (`lsregister -u`) y la vuelve a indexar (`mdimport`).
+- **Debe**, si la app cambia de nombre, conservar el identificador del bundle, y el instalador reemplaza la copia con el nombre anterior: con dos copias del mismo identificador, el sistema abre cualquiera.
+- Si la app no sale ni por su nombre, el índice del sistema está vacío o a medias, no la app: `mdutil -s /System/Volumes/Data`.
+
 ## 10. Validación
 
 - **Debe** tener un modo de QA aislado por variable de entorno: no lee ni escribe datos, preferencias ni recientes de producción.

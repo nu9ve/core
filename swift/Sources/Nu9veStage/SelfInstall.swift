@@ -27,47 +27,66 @@ public struct SelfInstall: Sendable {
     public let folder: URL
     /// Shows everything and changes nothing.
     public let demo: Bool
+    /// The names the same app was installed under before: a copy with one of them and the same identifier is the
+    /// previous version, and it goes once the new one is in place.
+    public let formerly: [String]
     public var target: URL { folder.appendingPathComponent(app + ".app", isDirectory: true) }
 
-    public init(app: String, source: URL, folder: URL, demo: Bool) {
-        (self.app, self.source, self.folder, self.demo) = (app, source, folder, demo)
+    public init(app: String, source: URL, folder: URL, demo: Bool, formerly: [String] = []) {
+        (self.app, self.source, self.folder, self.demo, self.formerly) = (app, source, folder, demo, formerly)
+    }
+
+    /// The copies under a former name in this folder. Another app that happens to have that name is not one of them.
+    var former: [URL] {
+        guard let id = Self.identifier(of: source) else { return [] }
+        return formerly.filter { $0 != app }.map { folder.appendingPathComponent($0 + ".app", isDirectory: true) }
+            .filter { Self.identifier(of: $0) == id }
     }
 
     /// What this launch should do instead of opening the app, or nil. `variable` in the environment = `demo` shows the
     /// installer from any place without installing; a folder path installs there, for a test. `--no-install` opens the
     /// app from its disk. The app asks this before it reads or writes anything of its own.
-    public static func offered(app: String, variable: String, bundle: URL = Bundle.main.bundleURL,
+    public static func offered(app: String, formerly: [String] = [], variable: String, bundle: URL = Bundle.main.bundleURL,
                                arguments: [String] = CommandLine.arguments,
                                environment: [String: String] = ProcessInfo.processInfo.environment) -> SelfInstall? {
         guard bundle.pathExtension == "app" else { return nil }
+        func install(_ folder: URL, demo: Bool = false) -> SelfInstall {
+            SelfInstall(app: app, source: bundle, folder: folder, demo: demo, formerly: formerly)
+        }
+        func usual() -> URL { applications(for: app, formerly: formerly, identifier: identifier(of: bundle)) }
         switch environment[variable] {
-        case "demo": return SelfInstall(app: app, source: bundle, folder: applications(for: app), demo: true)
+        case "demo": return install(usual(), demo: true)
         case let path? where path.hasPrefix("/"):
-            return SelfInstall(app: app, source: bundle, folder: URL(fileURLWithPath: path, isDirectory: true), demo: false)
+            return install(URL(fileURLWithPath: path, isDirectory: true))
         default: break
         }
         guard !arguments.contains("--no-install"),
               (try? bundle.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly == true else { return nil }
-        return SelfInstall(app: app, source: bundle, folder: applications(for: app), demo: false)
+        return install(usual())
     }
 
     /// Where the app already is, so there is never a second one; without it, the shared folder, or the person's own when
     /// their account cannot write there.
-    static func applications(for app: String, shared: URL = URL(fileURLWithPath: "/Applications", isDirectory: true),
+    static func applications(for app: String, formerly: [String] = [], identifier id: String? = nil, shared: URL = URL(fileURLWithPath: "/Applications", isDirectory: true),
                              own: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications", isDirectory: true)) -> URL {
         let writable = FileManager.default.isWritableFile(atPath: shared.path)
-        func has(_ folder: URL) -> Bool { version(of: folder.appendingPathComponent(app + ".app")) != nil }
+        func has(_ folder: URL) -> Bool {
+            version(of: folder.appendingPathComponent(app + ".app")) != nil
+                || id != nil && formerly.contains { identifier(of: folder.appendingPathComponent($0 + ".app")) == id }
+        }
         if writable, has(shared) { return shared }
         return !writable || has(own) ? own : shared
     }
 
-    public static func version(of app: URL) -> String? {
-        let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist"))
-        return info?["CFBundleShortVersionString"] as? String
+    public static func version(of app: URL) -> String? { info(app, "CFBundleShortVersionString") }
+    static func identifier(of app: URL) -> String? { info(app, "CFBundleIdentifier") }
+
+    private static func info(_ app: URL, _ key: String) -> String? {
+        NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist"))?[key] as? String
     }
 
     public func found() -> Found {
-        guard let there = Self.version(of: target) else { return .nothing }
+        guard let there = ([target] + former).lazy.compactMap(Self.version(of:)).first else { return .nothing }
         switch there.compare(Self.version(of: source) ?? "0", options: .numeric) {
         case .orderedAscending: return .older(there)
         case .orderedSame: return .same(there)
@@ -77,10 +96,10 @@ public struct SelfInstall: Sendable {
 
     /// The installed copy that is open now: replacing it under its feet would lose what it has not saved.
     public func running() -> NSRunningApplication? {
-        guard let id = Bundle(url: source)?.bundleIdentifier else { return nil }
-        let path = target.resolvingSymlinksInPath().path
+        guard let id = Self.identifier(of: source) else { return nil }
+        let paths = ([target] + former).map { $0.resolvingSymlinksInPath().path }
         return NSRunningApplication.runningApplications(withBundleIdentifier: id).first {
-            $0.processIdentifier != getpid() && $0.bundleURL?.resolvingSymlinksInPath().path == path
+            $0.processIdentifier != getpid() && $0.bundleURL.map { paths.contains($0.resolvingSymlinksInPath().path) } == true
         }
     }
 
@@ -114,6 +133,8 @@ public struct SelfInstall: Sendable {
             if files.fileExists(atPath: target.path) { _ = try files.replaceItemAt(target, withItemAt: copy) }
             else { try files.moveItem(at: copy, to: target) }
         } catch { throw fail(.copy(error.localizedDescription)) }
+        // The new one is in place: one that cannot be taken away does not undo it.
+        for old in former { try? files.removeItem(at: old) }
     }
 
     private struct Entry { let path: String, size: Int, isFolder: Bool }

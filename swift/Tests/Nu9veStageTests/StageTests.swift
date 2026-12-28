@@ -12,14 +12,14 @@ private final class Bench {
     init() throws { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
     deinit { try? FileManager.default.removeItem(at: folder) }
 
-    func app(_ place: String, version: String) throws -> URL {
-        let files = FileManager.default, app = folder.appendingPathComponent(place + "/Muestra.app")
+    func app(_ place: String, version: String, name: String = "Muestra", id: String = "app.nu9ve.stage-test") throws -> URL {
+        let files = FileManager.default, app = folder.appendingPathComponent(place + "/\(name).app")
         try files.createDirectory(at: app.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
         try files.createDirectory(at: app.appendingPathComponent("Contents/Resources"), withIntermediateDirectories: true)
         try files.copyItem(atPath: "/usr/bin/true", toPath: app.path + "/Contents/MacOS/Muestra")
         try Data(repeating: 7, count: 200_000).write(to: app.appendingPathComponent("Contents/Resources/uno"))
         try files.createSymbolicLink(atPath: app.path + "/Contents/Resources/dos", withDestinationPath: "uno")
-        let info: NSDictionary = ["CFBundleIdentifier": "app.nu9ve.stage-test", "CFBundleExecutable": "Muestra",
+        let info: NSDictionary = ["CFBundleIdentifier": id, "CFBundleExecutable": "Muestra",
                                   "CFBundleShortVersionString": version, "CFBundlePackageType": "APPL"]
         #expect(info.write(to: app.appendingPathComponent("Contents/Info.plist"), atomically: true))
         try run("/usr/bin/codesign", "--force", "--sign", "-", app.path)
@@ -84,6 +84,30 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
     try files.setAttributes([.posixPermissions: 0o555], ofItemAtPath: shared.path)
     defer { try? files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: shared.path) }
     #expect(place() == "mia", "an account that cannot write in Aplicaciones")
+}
+
+/// An app that changed its name takes the place of its previous self; one of somebody else with that name stays.
+@Test func aNewNameReplacesTheFormerOne() throws {
+    let bench = try Bench(), files = FileManager.default
+    _ = try bench.app("Aplicaciones", version: "1.0", name: "Antes")
+    _ = try bench.app("Aplicaciones", version: "5.0", name: "Otra", id: "com.example.otra")
+    let source = try bench.app("a", version: "2.0"), names = ["Antes", "Otra", "Nunca"]
+    let install = SelfInstall(app: "Muestra", source: source, folder: bench.to, demo: false, formerly: names)
+    #expect(install.found() == .older("1.0"))
+    let shared = bench.folder.appendingPathComponent("todos")
+    try files.createDirectory(at: shared, withIntermediateDirectories: true)
+    func place(_ names: [String]) -> String {
+        SelfInstall.applications(for: "Muestra", formerly: names, identifier: "app.nu9ve.stage-test", shared: shared, own: bench.to).lastPathComponent
+    }
+    #expect(place(names) == "Aplicaciones" && place(["Otra"]) == "todos")
+    // One that fails leaves the previous one under its former name.
+    try Data("otra cosa".utf8).write(to: source.appendingPathComponent("Contents/Resources/uno"))
+    #expect(throws: SelfInstall.Failure(app: "Muestra", reason: .signature)) { try install.run { _ in } }
+    #expect(try files.contentsOfDirectory(atPath: bench.to.path).sorted() == ["Antes.app", "Otra.app"])
+    let good = SelfInstall(app: "Muestra", source: try bench.app("b", version: "2.0"), folder: bench.to, demo: false, formerly: names)
+    try good.run { _ in }
+    #expect(try files.contentsOfDirectory(atPath: bench.to.path).sorted() == ["Muestra.app", "Otra.app"])
+    #expect(good.found() == .same("2.0"))
 }
 
 @Test func theDemoChangesNothing() throws {

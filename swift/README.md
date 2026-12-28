@@ -761,7 +761,7 @@ if let install = SelfInstall.offered(app: "App", variable: "APP_INSTALLER") { St
 
 | Pieza | Qué hace |
 | --- | --- |
-| `SelfInstall` | Va donde la app ya está, en Aplicaciones o en la de la persona, para que no queden dos; nunca pide contraseña. Copia al lado, comprueba la firma y que sea del mismo firmante, y sólo entonces reemplaza: si algo falla, la anterior queda como estaba. Si la app está abierta le pide cerrarse y espera hasta 10 s. La copia no lleva la marca de cuarentena |
+| `SelfInstall` | Va donde la app ya está, en Aplicaciones o en la de la persona, para que no queden dos; nunca pide contraseña. Si la app cambió de nombre, `formerly` dice los de antes: la copia con uno de ellos y el mismo identificador cuenta como la anterior y se quita al quedar la nueva. Copia al lado, comprueba la firma y que sea del mismo firmante, y sólo entonces reemplaza: si algo falla, la anterior queda como estaba. Si la app está abierta le pide cerrarse y espera hasta 10 s. La copia no lleva la marca de cuarentena |
 | `StageSpec` | Los textos, el tamaño del dibujo y dónde va la página. `before` dice qué tiene que acabar antes, como una grabación (`StageWait`): se pregunta cada segundo y al pulsar Instalar. `keep` guarda el estilo elegido, sólo tras instalar de verdad |
 | `StageStyle` | Un aspecto: colores, letra, música y escena. Con más de uno, la bienvenida deja elegir |
 | `StagePainter`, `StageFrame` | La escena es una vista de SwiftUI que se pide en cada cuadro. Del cuadro lee `time`, `delta`, `progress`, `step`, `stepTime`, `drive`, `beat`, `level`, `flash` y 16 `bands`. Lo que no se redibuja va en vistas aparte, fuera del `Canvas` |

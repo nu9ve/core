@@ -129,6 +129,7 @@ Para lo que lanzan herramientas externas usa **alias MSIX con un solo rol permit
 - **Debe:** decidir y documentar dónde viven los datos. Lo que debe sobrevivir a desinstalar (la biblioteca) va en `%LOCALAPPDATA%\<App>` **sin virtualizar** (`unvirtualizedResources`). Lo que no debe heredarse (concesiones, tokens) va en `LocalState` del paquete, que Windows borra.
 - **Debe:** quedar una sola versión instalada. Entre MSIX de la misma identidad y la misma firma lo hace Windows. Para él, otra firma u otra identidad es otra app: el Setup lo dice en la primera página y quita la anterior después de instalar bien, sin cerrarla si está abierta. Por eso los datos de la persona nunca van sólo en el paquete. Si la app tuvo otro instalador, el Setup quita lo que dejó con su propio desinstalador, después de instalar bien, sin tocar los datos y habiéndolo dicho en la primera página.
 - **Debe:** desinstalar quita tareas, helpers y StartupTask. Borrar la biblioteca es una acción explícita.
+- **Nombres de búsqueda** ([ícono §1](nu9ve-icon-v1.md#1-nombres)): Inicio busca por el `DisplayName` del manifiesto. No hemos comprobado un campo del MSIX para los alias, así que en Windows la app se encuentra sólo por el nombre que muestra hasta que se compruebe uno.
 - Una app de Tauri puede ir en MSIX con su Setup, como las demás, o usar los instaladores de Tauri (NSIS/MSI). Lo que elija se documenta con firma, actualización y desinstalación.
 
 ### Instalador con identidad

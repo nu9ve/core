@@ -23,7 +23,15 @@ Cada app tiene **dos íconos**: el **Bender**, por omisión, que es el de la lí
 
 - **Debe:** el nombre Bender se escribe en title case y va con el ícono Bender. El nombre original va siempre en minúsculas, también dentro de su ícono.
 - **Debe:** el acento del ícono es sólo del ícono. Dentro de la app manda su color por defecto ([tema §7](nu9ve-theme-v1.md#7-identidad-de-cada-app)). devyat, kyū y curado nacieron rojos; en el ícono se separan en carmesí, naranja 朱 y rosa para distinguirse en el Dock.
-- El nombre del bundle, del ejecutable y de la tienda no cambia con este contrato: decidir si la app se llama por su nombre Bender, el original o el de hoy es aparte.
+- **Debe:** la app **se muestra con su nombre original**, el de la segunda columna: el `.app`, el menú, Acerca de, el instalador y la tienda. El ícono por omisión sigue siendo el Bender. Las claves, el identificador del bundle, las carpetas de datos y las extensiones no cambian con el nombre: de ellos cuelgan permisos, licencias y archivos.
+- **Debe:** la app **se encuentra por cualquiera de sus nombres** en el buscador del sistema. Los alias comunes a todas salen de esta tabla; cómo se declaran está en [macOS §9](macos-app-v1.md#nombres-de-búsqueda):
+
+| Alias | Regla | Con `soundbender` |
+| --- | --- | --- |
+| Bender | Junto y separado | SoundBender, Sound Bender |
+| Bend | Al revés, junto y separado | BendSound, Bend Sound |
+| Sin signos | Si el original lleva alguno fuera del ASCII (nüün, kyū) | — |
+| Anteriores | Todo nombre con el que la app haya salido | SoundShop |
 
 ## 2. El ícono Bender
 
@@ -146,3 +154,4 @@ En macOS corre con `rsvg-convert` y `magick` (Homebrew), `iconutil`, Pillow y fo
 - **2026-12-07:** el original y el Bender de jiu dibujados: el 九 de un tipo móvil en LXGW WenKai sobre porcelana con borde de 青花, y la marca de registro de la imprenta entre marcas de corte. Se revisan al verlos en el Dock.
 - **2026-12-21:** el generador corre también fuera de macOS (§4, §8): `resvg-py` y Pillow en lugar de `rsvg-convert`, `magick` e `iconutil`, sin `AppIcon.icns` ni PDF; caché de fuentes por sistema (§7). Los logos del MSIX salen del generador en `<clave>/bender/msix/`, en los dos sistemas. No cambia ningún archivo que ya existía.
 - **2026-12-23:** en Windows, la loseta llega al borde, los logos del MSIX cubren todos los tamaños de la barra de tareas y van registrados en `resources.pri` (§4), y el Original se aplica con `AppIcon.Apply` (§6): `SetIcon` solo no bastaba en una app empaquetada. La Mac y la web no cambian.
+- **2026-12-28:** la app se muestra con su nombre original y se busca por todos sus nombres (§1, decisión del usuario). El ícono por omisión no cambia.
