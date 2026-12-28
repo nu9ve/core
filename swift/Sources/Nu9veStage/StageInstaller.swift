@@ -1,0 +1,91 @@
+#if os(macOS)
+import AppKit
+import SwiftUI
+
+/// The whole app while it installs itself: one window without a frame, with the shape of the drawing. A click outside
+/// the drawing goes to what is behind it. The app calls it first thing in its `main`:
+///
+///     if let install = SelfInstall.offered(app: "App", variable: "APP_INSTALLER") { StageInstaller.run(install, spec) }
+@MainActor
+public final class StageInstaller: NSObject, NSApplicationDelegate {
+    private let model: StageModel
+    private var window: NSWindow?
+
+    private init(_ model: StageModel) { self.model = model }
+
+    /// Shows the installer until the person closes it or opens the app. `silent` starts without sound; with VoiceOver
+    /// it always does, so its voice is heard first.
+    public static func run(_ install: SelfInstall, _ spec: StageSpec, silent: Bool = false) {
+        let app = NSApplication.shared, work = NSWorkspace.shared
+        let delegate = StageInstaller(StageModel(install: install, spec: spec, moves: !work.accessibilityDisplayShouldReduceMotion,
+                                                 silent: silent || work.isVoiceOverEnabled))
+        app.delegate = delegate
+        app.setActivationPolicy(.regular)
+        withExtendedLifetime(delegate) { app.run() }
+    }
+
+    public func applicationDidFinishLaunching(_ notification: Notification) {
+        guard model.painter != nil else { NSApp.terminate(nil); return }
+        let size = model.spec.size, room = (NSScreen.main?.visibleFrame ?? .zero).size
+        let scale = room.height > 0 ? min(1, room.height * 0.97 / size.height, room.width * 0.97 / size.width) : 1
+        let window = StageWindow(contentRect: NSRect(x: 0, y: 0, width: size.width * scale, height: size.height * scale),
+                                 styleMask: [.borderless], backing: .buffered, defer: false)
+        window.title = "Instalar \(model.install.app)" + (model.install.demo ? " (demostración)" : "")
+        (window.isOpaque, window.backgroundColor, window.hasShadow) = (false, .clear, false)
+        window.isMovableByWindowBackground = true
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: StageView(model: model, scale: scale))
+        window.center()
+        model.close = { [weak self] in self?.leave(entering: $0) }
+        self.window = window
+        window.alphaValue = model.moves ? 0 : 1
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        if model.moves { NSAnimationContext.runAnimationGroup { $0.duration = 0.5; window.animator().alphaValue = 1 } }
+        model.start()
+    }
+
+    private func leave(entering: Bool) {
+        let model = model, window = window
+        if !entering { model.sound.turn(false) }
+        if model.moves { NSAnimationContext.runAnimationGroup { $0.duration = 0.45; window?.animator().alphaValue = 0 } }
+        Task {
+            if model.moves { try? await Task.sleep(for: .milliseconds(480)) }
+            window?.orderOut(nil)
+            // The entrance ends with the app already open; 4 s at most.
+            for _ in 0..<40 where entering && model.sound.busy { try? await Task.sleep(for: .milliseconds(100)) }
+            model.sound.stop()
+            NSApp.terminate(nil)
+        }
+    }
+
+    public func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        model.page == .installing ? .terminateCancel : .terminateNow
+    }
+
+    // MARK: - Stills
+
+    public enum Still: Sendable { case welcome, installing(Double), done, failed(String) }
+
+    /// A step as a picture at twice its size, without opening a window: to look at a scene, or to compare it in a test.
+    public static func picture(_ install: SelfInstall, _ spec: StageSpec, _ still: Still) -> CGImage? {
+        let model = StageModel(install: install, spec: spec, moves: false, silent: true)
+        guard model.painter != nil else { return nil }
+        switch still {
+        case .welcome: model.pose(.welcome, progress: 0)
+        case .installing(let progress): model.pose(.installing, progress: progress)
+        case .done: model.pose(.done, progress: 1)
+        case .failed(let why): model.pose(.failed(why), progress: 0)
+        }
+        model.frame.advance(to: 0, goal: model.progress, sound: nil, moves: false)
+        let renderer = ImageRenderer(content: StageView(model: model, scale: 1, still: true))
+        renderer.scale = 2
+        return renderer.cgImage
+    }
+}
+
+private final class StageWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+}
+#endif

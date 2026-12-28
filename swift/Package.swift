@@ -55,6 +55,7 @@ let package = Package(
         .library(name: "Nu9veAccountTesting", targets: ["Nu9veAccountTesting"]),
         .library(name: "Nu9veAgentOffer", targets: ["Nu9veAgentOffer"]),
         .library(name: "Nu9veUpdates", targets: ["Nu9veUpdates"]),
+        .library(name: "Nu9veStage", targets: ["Nu9veStage"]),
         .library(name: "Nu9veSound", targets: ["Nu9veSound"]),
         .library(name: "Nu9veSoundUI", targets: ["Nu9veSoundUI"]),
         .library(name: "Nu9veRegistry", targets: ["Nu9veRegistry"]),
@@ -141,6 +142,9 @@ let package = Package(
         .target(name: "Nu9veAgentOffer", dependencies: ["Nu9vePeriod", "Nu9veRegistry", "Nu9veTheme"], swiftSettings: strictSettings),
         // nu9ve-updates-v1: whether there is a newer version of the app and when to say so. Foundation, Observation; no UI.
         .target(name: "Nu9veUpdates", swiftSettings: strictSettings),
+        // An app that installs itself from its disk image, with a drawn scene, music and pages: the Mac's side of
+        // windows/Nu9ve.Stage. AppKit, SwiftUI, AVFoundation, ImageIO, Security; macOS, compiled empty elsewhere.
+        .target(name: "Nu9veStage", swiftSettings: strictSettings),
         // The interface sounds of nu9ve-sound-v1: the web's engine v2 synthesized here (no audio files), its player,
         // and the settings, mix and silence rules every app shares.
         .target(name: "Nu9veSound", swiftSettings: strictSettings),
@@ -190,6 +194,7 @@ let package = Package(
         // (scripts/test-nu9ve-screens.py). Not a product.
         .executableTarget(name: "NuMacShellFixture", dependencies: ["NuMacShell", "Nu9veTheme", "Nu9veCommands"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9veThemeTests", dependencies: ["Nu9veTheme", "Nu9veJSON"], swiftSettings: strictSettings),
+        .testTarget(name: "Nu9veStageTests", dependencies: ["Nu9veStage"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9veUpdatesTests", dependencies: ["Nu9veUpdates"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9veFormatTests", dependencies: ["Nu9veFormat"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9vePeriodTests", dependencies: ["Nu9vePeriod"], swiftSettings: strictSettings),

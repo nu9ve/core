@@ -1,0 +1,149 @@
+#if os(macOS)
+import AppKit
+import Security
+
+/// An app that installs itself: opened from its disk image, or from wherever macOS runs a download read-only, it copies
+/// its own bundle to Aplicaciones instead of opening. Dragging it there still works and never shows this. There is no
+/// second program to sign and notarize, and it never asks for a password.
+public struct SelfInstall: Sendable {
+    public enum Found: Equatable, Sendable { case nothing, older(String), same(String), newer(String) }
+
+    public struct Failure: LocalizedError, Equatable {
+        public enum Reason: Equatable, Sendable { case running, space, copy(String), signature }
+        public let app: String, reason: Reason
+        public var errorDescription: String? {
+            switch reason {
+            case .running: "\(app) está abierto. Ciérralo y vuelve a intentarlo."
+            case .space: "No hay espacio suficiente en el disco."
+            case .copy(let why): "No se pudo copiar: \(why)"
+            case .signature: "La copia no conserva la firma de \(app), así que la quité. Vuelve a descargar el disco."
+            }
+        }
+    }
+
+    /// The bundle's name without `.app`, as the person reads it.
+    public let app: String
+    public let source: URL
+    public let folder: URL
+    /// Shows everything and changes nothing.
+    public let demo: Bool
+    public var target: URL { folder.appendingPathComponent(app + ".app", isDirectory: true) }
+
+    public init(app: String, source: URL, folder: URL, demo: Bool) {
+        (self.app, self.source, self.folder, self.demo) = (app, source, folder, demo)
+    }
+
+    /// What this launch should do instead of opening the app, or nil. `variable` in the environment = `demo` shows the
+    /// installer from any place without installing; a folder path installs there, for a test. `--no-install` opens the
+    /// app from its disk. The app asks this before it reads or writes anything of its own.
+    public static func offered(app: String, variable: String, bundle: URL = Bundle.main.bundleURL,
+                               arguments: [String] = CommandLine.arguments,
+                               environment: [String: String] = ProcessInfo.processInfo.environment) -> SelfInstall? {
+        guard bundle.pathExtension == "app" else { return nil }
+        switch environment[variable] {
+        case "demo": return SelfInstall(app: app, source: bundle, folder: applications(for: app), demo: true)
+        case let path? where path.hasPrefix("/"):
+            return SelfInstall(app: app, source: bundle, folder: URL(fileURLWithPath: path, isDirectory: true), demo: false)
+        default: break
+        }
+        guard !arguments.contains("--no-install"),
+              (try? bundle.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly == true else { return nil }
+        return SelfInstall(app: app, source: bundle, folder: applications(for: app), demo: false)
+    }
+
+    /// Where the app already is, so there is never a second one; without it, the shared folder, or the person's own when
+    /// their account cannot write there.
+    static func applications(for app: String, shared: URL = URL(fileURLWithPath: "/Applications", isDirectory: true),
+                             own: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications", isDirectory: true)) -> URL {
+        let writable = FileManager.default.isWritableFile(atPath: shared.path)
+        func has(_ folder: URL) -> Bool { version(of: folder.appendingPathComponent(app + ".app")) != nil }
+        if writable, has(shared) { return shared }
+        return !writable || has(own) ? own : shared
+    }
+
+    public static func version(of app: URL) -> String? {
+        let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist"))
+        return info?["CFBundleShortVersionString"] as? String
+    }
+
+    public func found() -> Found {
+        guard let there = Self.version(of: target) else { return .nothing }
+        switch there.compare(Self.version(of: source) ?? "0", options: .numeric) {
+        case .orderedAscending: return .older(there)
+        case .orderedSame: return .same(there)
+        case .orderedDescending: return .newer(there)
+        }
+    }
+
+    /// The installed copy that is open now: replacing it under its feet would lose what it has not saved.
+    public func running() -> NSRunningApplication? {
+        guard let id = Bundle(url: source)?.bundleIdentifier else { return nil }
+        let path = target.resolvingSymlinksInPath().path
+        return NSRunningApplication.runningApplications(withBundleIdentifier: id).first {
+            $0.processIdentifier != getpid() && $0.bundleURL?.resolvingSymlinksInPath().path == path
+        }
+    }
+
+    /// Copies next to the target, checks the signature there, and only then takes the place of the one that was. Any
+    /// failure leaves the previous one as it was. `progress` goes from 0 to 1 and arrives on the copying thread.
+    public func run(progress: @Sendable (Double) -> Void) throws {
+        let files = FileManager.default
+        func fail(_ reason: Failure.Reason) -> Failure { Failure(app: app, reason: reason) }
+        if demo { progress(1); return }
+        let copy = folder.appendingPathComponent(".\(app)-\(UUID().uuidString).app", isDirectory: true)
+        defer { try? files.removeItem(at: copy) }
+        do {
+            let entries = try Self.entries(of: source), total = max(1, entries.reduce(0) { $0 + $1.size })
+            try files.createDirectory(at: folder, withIntermediateDirectories: true)
+            if let free = try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage,
+               free < Int64(total) * 11 / 10 { throw fail(.space) }
+            var done = 0
+            for entry in entries {
+                let to = entry.path.isEmpty ? copy : copy.appendingPathComponent(entry.path)
+                if entry.isFolder { try files.createDirectory(at: to, withIntermediateDirectories: true) }
+                else { try files.copyItem(at: source.appendingPathComponent(entry.path), to: to) }
+                // The person already accepted this app when they opened it from the disk: macOS does not ask again.
+                removexattr(to.path, "com.apple.quarantine", XATTR_NOFOLLOW)
+                done += entry.size
+                progress(Double(done) / Double(total))
+            }
+        } catch let error as Failure { throw error } catch { throw fail(.copy(error.localizedDescription)) }
+        guard Self.signed(copy, like: source) else { throw fail(.signature) }
+        guard running() == nil else { throw fail(.running) }
+        do {
+            if files.fileExists(atPath: target.path) { _ = try files.replaceItemAt(target, withItemAt: copy) }
+            else { try files.moveItem(at: copy, to: target) }
+        } catch { throw fail(.copy(error.localizedDescription)) }
+    }
+
+    private struct Entry { let path: String, size: Int, isFolder: Bool }
+
+    private static func entries(of root: URL) throws -> [Entry] {
+        let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey]
+        var result = [Entry(path: "", size: 0, isFolder: true)]
+        for path in try FileManager.default.subpathsOfDirectory(atPath: root.path) {
+            let values = try root.appendingPathComponent(path).resourceValues(forKeys: keys)
+            let folder = values.isDirectory == true && values.isSymbolicLink != true
+            result.append(Entry(path: path, size: folder ? 0 : values.fileSize ?? 0, isFolder: folder))
+        }
+        return result
+    }
+
+    /// Whole and valid, nested code too, and by the same signer as the one that is running.
+    static func signed(_ copy: URL, like source: URL) -> Bool {
+        var original: SecStaticCode?, code: SecStaticCode?, requirement: SecRequirement?
+        guard SecStaticCodeCreateWithPath(source as CFURL, [], &original) == errSecSuccess, let original,
+              SecStaticCodeCreateWithPath(copy as CFURL, [], &code) == errSecSuccess, let code,
+              SecCodeCopyDesignatedRequirement(original, [], &requirement) == errSecSuccess else { return false }
+        let flags = SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckNestedCode | kSecCSCheckAllArchitectures)
+        return SecStaticCodeCheckValidity(code, flags, requirement) == errSecSuccess
+    }
+
+    @MainActor public func open() async throws {
+        let how = NSWorkspace.OpenConfiguration()
+        // This process has the same identifier: without it, macOS would only bring this window forward.
+        how.createsNewApplicationInstance = true
+        _ = try await NSWorkspace.shared.openApplication(at: target, configuration: how)
+    }
+}
+#endif

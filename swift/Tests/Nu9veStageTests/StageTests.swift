@@ -1,0 +1,212 @@
+import AppKit
+import AVFoundation
+import Darwin
+import SwiftUI
+import Testing
+@testable import Nu9veStage
+
+/// A temporary folder with small signed apps: a system tool as the executable, and a link inside, as frameworks have.
+private final class Bench {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Stage-\(UUID().uuidString)", isDirectory: true)
+    var to: URL { folder.appendingPathComponent("Aplicaciones") }
+    init() throws { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+    deinit { try? FileManager.default.removeItem(at: folder) }
+
+    func app(_ place: String, version: String) throws -> URL {
+        let files = FileManager.default, app = folder.appendingPathComponent(place + "/Muestra.app")
+        try files.createDirectory(at: app.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
+        try files.createDirectory(at: app.appendingPathComponent("Contents/Resources"), withIntermediateDirectories: true)
+        try files.copyItem(atPath: "/usr/bin/true", toPath: app.path + "/Contents/MacOS/Muestra")
+        try Data(repeating: 7, count: 200_000).write(to: app.appendingPathComponent("Contents/Resources/uno"))
+        try files.createSymbolicLink(atPath: app.path + "/Contents/Resources/dos", withDestinationPath: "uno")
+        let info: NSDictionary = ["CFBundleIdentifier": "app.nu9ve.stage-test", "CFBundleExecutable": "Muestra",
+                                  "CFBundleShortVersionString": version, "CFBundlePackageType": "APPL"]
+        #expect(info.write(to: app.appendingPathComponent("Contents/Info.plist"), atomically: true))
+        try run("/usr/bin/codesign", "--force", "--sign", "-", app.path)
+        return app
+    }
+    func install(_ source: URL, demo: Bool = false) -> SelfInstall { SelfInstall(app: "Muestra", source: source, folder: to, demo: demo) }
+    func run(_ tool: String, _ arguments: String...) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: tool)
+        process.arguments = arguments
+        process.standardError = FileHandle.nullDevice
+        try process.run(); process.waitUntilExit()
+        #expect(process.terminationStatus == 0, "\(tool) \(arguments.first ?? "")")
+    }
+}
+
+private final class Last: @unchecked Sendable { var value = 0.0 }
+
+@Test func installsReplacesAndTellsWhatIsThere() throws {
+    let bench = try Bench(), files = FileManager.default
+    let first = bench.install(try bench.app("a", version: "0.9.0"))
+    #expect(first.found() == .nothing)
+    setxattr(first.source.path + "/Contents/Resources/uno", "com.apple.quarantine", "0081;0;x;", 9, 0, 0)
+    let last = Last()
+    try first.run { last.value = $0 }
+    #expect(last.value == 1)
+    #expect(first.found() == .same("0.9.0"))
+    #expect(try files.destinationOfSymbolicLink(atPath: first.target.path + "/Contents/Resources/dos") == "uno")
+    #expect(getxattr(first.target.path + "/Contents/Resources/uno", "com.apple.quarantine", nil, 0, 0, 0) == -1)
+
+    // By number, not by letters: 0.10 comes after 0.9.
+    let second = bench.install(try bench.app("b", version: "0.10.0"))
+    #expect(second.found() == .older("0.9.0"))
+    try second.run { _ in }
+    #expect(first.found() == .newer("0.10.0"))
+    #expect(try files.contentsOfDirectory(atPath: bench.to.path) == ["Muestra.app"], "nothing left behind")
+}
+
+/// A download that was changed does not replace the good one.
+@Test func aBrokenSignatureLeavesThePreviousOne() throws {
+    let bench = try Bench()
+    try bench.install(try bench.app("a", version: "1.0")).run { _ in }
+    let broken = bench.install(try bench.app("b", version: "2.0"))
+    try Data("otra cosa".utf8).write(to: broken.source.appendingPathComponent("Contents/Resources/uno"))
+    #expect(throws: SelfInstall.Failure(app: "Muestra", reason: .signature)) { try broken.run { _ in } }
+    #expect(SelfInstall.version(of: broken.target) == "1.0")
+    #expect(try FileManager.default.contentsOfDirectory(atPath: bench.to.path) == ["Muestra.app"])
+}
+
+/// Never a second one: it goes where the one there is.
+@Test func itGoesWhereItAlreadyIs() throws {
+    let bench = try Bench(), files = FileManager.default
+    let shared = bench.folder.appendingPathComponent("todos"), own = bench.folder.appendingPathComponent("mia")
+    for place in [shared, own] { try files.createDirectory(at: place, withIntermediateDirectories: true) }
+    func place() -> String { SelfInstall.applications(for: "Muestra", shared: shared, own: own).lastPathComponent }
+    let app = try bench.app("a", version: "1.0")
+    #expect(place() == "todos")
+    try SelfInstall(app: "Muestra", source: app, folder: own, demo: false).run { _ in }
+    #expect(place() == "mia")
+    try SelfInstall(app: "Muestra", source: app, folder: shared, demo: false).run { _ in }
+    #expect(place() == "todos")
+    try files.setAttributes([.posixPermissions: 0o555], ofItemAtPath: shared.path)
+    defer { try? files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: shared.path) }
+    #expect(place() == "mia", "an account that cannot write in Aplicaciones")
+}
+
+@Test func theDemoChangesNothing() throws {
+    let bench = try Bench()
+    try bench.install(try bench.app("a", version: "1.0"), demo: true).run { _ in }
+    #expect(!FileManager.default.fileExists(atPath: bench.to.path))
+}
+
+@Test func onlyAReadOnlyPlaceOffersIt() throws {
+    let bench = try Bench(), app = try bench.app("a", version: "1.0")
+    func offered(_ bundle: URL, _ arguments: [String] = [], _ environment: [String: String] = [:]) -> SelfInstall? {
+        SelfInstall.offered(app: "Muestra", variable: "MUESTRA_INSTALLER", bundle: bundle, arguments: arguments, environment: environment)
+    }
+    #expect(offered(app) == nil, "a folder of this Mac opens the app")
+    #expect(offered(app, [], ["MUESTRA_INSTALLER": "demo"])?.demo == true)
+    #expect(offered(app, [], ["MUESTRA_INSTALLER": "/x"])?.folder.path == "/x")
+    #expect(offered(bench.folder, [], ["MUESTRA_INSTALLER": "demo"]) == nil, "swift run has no bundle")
+    // A real disk image, as the one a person downloads.
+    let image = bench.folder.appendingPathComponent("disco.dmg").path, mount = bench.folder.appendingPathComponent("disco").path
+    try bench.run("/usr/bin/hdiutil", "create", "-quiet", "-srcfolder", app.deletingLastPathComponent().path, "-volname", "Prueba", image)
+    try bench.run("/usr/bin/hdiutil", "attach", "-quiet", "-nobrowse", "-noautoopen", "-readonly", "-mountpoint", mount, image)
+    defer { try? bench.run("/usr/bin/hdiutil", "detach", "-quiet", "-force", mount) }
+    let there = URL(fileURLWithPath: mount + "/Muestra.app")
+    #expect(offered(there)?.demo == false)
+    #expect(offered(there, ["--no-install"]) == nil)
+}
+
+@Test func theDrawingFollowsTheInstall() {
+    #expect(StagePace.drive(.welcome, 1) == StagePace.idle)
+    #expect(abs(StagePace.drive(.installing, 1) - 0.62) < 1e-9)
+    #expect(StagePace.drive(.done, 0) == 1)
+    // A tone lights its band and no other far from it.
+    let tone = (0..<StageSound.listen).map { Float(sin(2 * .pi * 76 * Double($0) / Double(StageSound.listen))) }
+    let bands = StagePace.bands(StagePace.spectrum(tone))
+    #expect(bands.firstIndex(of: bands.max()!) == 12)
+    #expect(bands[4] < 0.2)
+}
+
+// MARK: - The steps
+
+@MainActor private func spec(styles: Int = 2, before: (@MainActor () -> StageWait?)? = nil, keep: (@MainActor (StageStyle) -> Void)? = nil) -> StageSpec {
+    let look = StageLook(ink: 0xFFFFFF, paper: 0x101010, accent: 0xFF4A4A, line: 0x606060, selected: 0x303030, go: (0xFF7A72, 0xE23030, 0x100000))
+    return StageSpec(styles: (0..<styles).map { i in
+        StageStyle(id: "s\(i)", label: "Estilo \(i)", look: look, track: nil) { { _ in AnyView(Color.black) } }
+    }, page: CGRect(x: 144, y: 356, width: 474, height: 304), what: "Una muestra.", details: [], doing: "Copiando.", before: before, keep: keep)
+}
+@MainActor private func until(_ done: () -> Bool) async throws {
+    for _ in 0..<500 where !done() { try await Task.sleep(for: .milliseconds(20)) }
+    #expect(done())
+}
+
+@MainActor @Test func itWaitsForWhatHasToEndAndKeepsTheStyleOnlyAtTheEnd() async throws {
+    let bench = try Bench()
+    var busy: StageWait? = StageWait(title: "Está grabando", text: "Espero."), kept: [String] = []
+    let model = StageModel(install: bench.install(try bench.app("a", version: "1.0")),
+                           spec: spec(before: { busy }, keep: { kept.append($0.id) }), moves: false, silent: true)
+    #expect(model.wait == busy)
+    model.begin()
+    #expect(model.page == .welcome, "nothing is touched while it waits")
+    busy = nil
+    model.choose(model.spec.styles[1])
+    model.begin()
+    #expect(model.page == .installing)
+    #expect(kept.isEmpty)
+    try await until { model.page == .done }
+    #expect(kept == ["s1"])
+    #expect(model.found == .nothing && model.install.found() == .same("1.0"))
+}
+
+@MainActor @Test func aFailureSaysWhyAndKeepsNothing() async throws {
+    let bench = try Bench(), app = try bench.app("a", version: "1.0")
+    try Data("otra cosa".utf8).write(to: app.appendingPathComponent("Contents/Resources/uno"))
+    var kept = 0
+    let model = StageModel(install: bench.install(app), spec: spec(keep: { _ in kept += 1 }), moves: false, silent: true)
+    model.begin()
+    try await until { model.page != .installing }
+    guard case .failed(let why) = model.page else { Issue.record("it had to fail"); return }
+    #expect(why.contains("firma de Muestra"))
+    #expect(kept == 0)
+    model.back()
+    #expect(model.page == .welcome)
+}
+
+@MainActor @Test func aDemonstrationNeverAsksNorKeeps() async throws {
+    let bench = try Bench()
+    let model = StageModel(install: bench.install(try bench.app("a", version: "1.0"), demo: true),
+                           spec: spec(before: { StageWait(title: "x", text: "y") }, keep: { _ in Issue.record("kept") }), moves: false, silent: true)
+    #expect(model.canInstall)
+    model.begin()
+    try await until { model.page == .done }
+    #expect(!FileManager.default.fileExists(atPath: bench.to.path))
+}
+
+@MainActor @Test func everyPageIsDrawn() throws {
+    let bench = try Bench(), install = bench.install(try bench.app("a", version: "1.0"))
+    for still in [StageInstaller.Still.welcome, .installing(0.4), .done, .failed("No hay espacio.")] {
+        let picture = try #require(StageInstaller.picture(install, spec(), still))
+        #expect(picture.width == 1520 && picture.height == 1540)
+    }
+}
+
+/// The mix without a device: a track that is read plays, changes for another and leaves.
+@Test func aTrackIsReadAtItsRateOnly() async throws {
+    let bench = try Bench()
+    func write(_ name: String, rate: Double, seconds: Double) throws -> URL {
+        let url = bench.folder.appendingPathComponent(name), format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2)!
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(rate * seconds))!
+        buffer.frameLength = buffer.frameCapacity
+        for i in 0..<Int(buffer.frameLength) { for c in 0..<2 { buffer.floatChannelData![c][i] = 0.3 * sinf(Float(i) * 0.06) } }
+        try AVAudioFile(forWriting: url, settings: format.settings).write(from: buffer)
+        return url
+    }
+    func track(_ url: URL) -> StageTrack { StageTrack(calm: url, full: url, effects: url, intro: 0.1, loop: 0.4, beat: 0.1, slot: 0.2, names: ["a", "b"]) }
+    let good = track(try write("bien.wav", rate: 44_100, seconds: 1)), slow = track(try write("mal.wav", rate: 48_000, seconds: 1))
+    let sound = StageSound()
+    await sound.load(good); await sound.load(slow)
+    #expect(sound.peak(1000) == 0)
+    sound.play(slow)
+    sound.turnForTest()
+    #expect(sound.peak(44_100) == 0, "at another rate it stays silent")
+    sound.play(good)
+    #expect(sound.peak(88_200) > 0.05, "past the jump of the loop too")
+    sound.leave()
+    _ = sound.peak(88_200)
+    #expect(sound.peak(4_410) < 0.001)
+}

@@ -148,7 +148,7 @@ El manifiesto:
 
 #### La ventana del `.dmg`
 
-Sin más, el `.dmg` abre una ventana blanca con la app y Aplicaciones. Con `--window <carpeta>`, `release` le pone la imagen de la app: es lo que en la Mac corresponde al Setup con identidad de Windows ([`Nu9ve.Stage`](../windows/README.md#escena-de-un-setup-nu9vestage)). macOS sólo admite ahí una imagen quieta y los dos íconos: sin animación, música ni botones, así que la identidad va en el dibujo.
+Sin más, el `.dmg` abre una ventana blanca con la app y Aplicaciones. Con `--window <carpeta>`, `release` le pone la imagen de la app: es lo que en la Mac corresponde al Setup con identidad de Windows ([`Nu9ve.Stage`](../windows/README.md#escena-de-un-setup-nu9vestage)). macOS sólo admite ahí una imagen quieta y los dos íconos: sin animación, música ni botones, así que la identidad va en el dibujo. La escena viva va dentro de la app: [`Nu9veStage`](../swift/README.md#nu9vestage-instalarse-desde-el-disco) la enseña al abrirla desde el disco, y se instala sola.
 
 La carpeta lleva `window.json` y su PNG al doble de tamaño; [`nu9ve_dmg.py`](../scripts/nu9ve_dmg.py) dice los campos. La app fija ese script junto a `nu9ve_sign.py`.
 
