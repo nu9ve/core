@@ -10,6 +10,8 @@ function Set-PrivatePaths([Parameter(Mandatory = $true)][string]$Repo, [Paramete
     # The last prefix that matches wins in Rust; the first, in C#.
     $env:CARGO_ENCODED_RUSTFLAGS = (@($Flags) + "--remap-path-prefix=$env:USERPROFILE=home" + "--remap-path-prefix=$root=$Name") -join [string][char]0x1f
     $env:PathMap = "$root=$Name,$env:USERPROFILE=home"
+    # SourceLink writes the folder of the checkout in the .pdb, and PathMap does not reach it.
+    $env:EnableSourceLink = 'false'
 }
 
 function Assert-NoPersonalPaths([Parameter(Mandatory = $true)][string[]]$Path) {
