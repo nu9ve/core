@@ -49,6 +49,12 @@ public sealed record StageSpec
     public required InstallerVoice Voice { get; init; }
     /// <summary>The identity of the only package this Setup installs.</summary>
     public required string Identity { get; init; }
+    /// <summary>
+    /// The identities the app had before, when it changed its name. Their packages, and the one of <see cref="Identity"/>
+    /// from another signer, are removed after installing (<see cref="StageFormer"/>), so the app must keep nothing of the
+    /// person's inside its package (windows-app-v1 §9).
+    /// </summary>
+    public string[] Former { get; init; } = [];
     public required StageStyle[] Styles { get; init; }
     public string? First { get; init; }
     public double Width { get; init; } = 760;

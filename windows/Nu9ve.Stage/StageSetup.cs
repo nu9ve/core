@@ -55,6 +55,7 @@ public static class StageSetup
         else if (problem is null && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             Refuse($"{spec.Voice.AppName} necesita Windows 11 (compilación 22000 o más nueva) y éste es {Environment.OSVersion.Version}.");
         else if (problem is null && spec.Check?.Invoke() is { } lack) Refuse(lack);
+        if (arguments.Package is not null) spec = spec with { After = StageFormer.After(Replaced, PackageInstaller.IsOpen, p => PackageInstaller.RemoveAsync(p).GetAwaiter().GetResult(), spec.After) };
         if (args.Contains("--quiet")) return Quiet(executable);
         Application.Start(init =>
         {
@@ -76,6 +77,16 @@ public static class StageSetup
         try { return File.OpenRead(package); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
     }
+
+    /// <summary>What this Setup's package leaves behind on this PC (<see cref="InstalledPackage.Replaced"/>).</summary>
+    static InstalledPackage[] Replaced()
+    {
+        using var file = OpenPackage(arguments.Package!);
+        return file is not null && PackageIdentity.Read(file) is { } mine ? Replaced(mine, spec!) : [];
+    }
+
+    internal static InstalledPackage[] Replaced(PackageIdentity mine, StageSpec setup) =>
+        InstalledPackage.Replaced(PackageInstaller.Installed([setup.Identity, .. setup.Former]), mine, setup.Former);
 
     static SetupPayload? Carried => arguments.Package is { } package && package == payload?.Package ? payload : null;
 

@@ -41,29 +41,67 @@ public static class PackageInstaller
 
     static InstallResult Cancelled => new(InstallerExit.Cancelled, InstallerTexts.Cancelled);
 
-    /// <summary>The version of the package <paramref name="identityName"/> installed for this person, or null (read-only).</summary>
-    public static string? InstalledVersion(string identityName)
+    /// <summary>
+    /// The version of the package <paramref name="identityName"/> installed for this person, or null (read-only). With
+    /// <paramref name="publisher"/>, only the one of that signer: Windows does not update the one of another.
+    /// </summary>
+    public static string? InstalledVersion(string identityName, string? publisher = null) =>
+        Installed(identityName).Where(p => publisher is null || p.Publisher == publisher)
+            .OrderByDescending(p => Version.Parse(p.Version)).FirstOrDefault()?.Version;
+
+    /// <summary>The packages with those identities that this person has, from any signer (read-only).</summary>
+    public static InstalledPackage[] Installed(params string[] identityNames)
     {
         try
         {
-            var found = new PackageManager().FindPackagesForUser(string.Empty)
-                .Where(p => p.Id.Name == identityName)
-                .Select(p => p.Id.Version)
-                .OrderByDescending(v => (v.Major, v.Minor, v.Build, v.Revision))
-                .ToList();
-            if (found.Count == 0) return null;
-            var v = found[0];
-            return $"{v.Major}.{v.Minor}.{v.Build}.{v.Revision}";
+            return [.. new PackageManager().FindPackagesForUser(string.Empty).Where(p => identityNames.Contains(p.Id.Name)).Select(Describe)];
         }
-        catch (Exception error) when (error is UnauthorizedAccessException or COMException) { return null; }
+        catch (Exception error) when (error is UnauthorizedAccessException or COMException) { return []; }
     }
+
+    static InstalledPackage Describe(Windows.ApplicationModel.Package package)
+    {
+        var (id, label, folder) = (package.Id, "", "");
+        // One that is half removed answers its identity and nothing else.
+        try { (label, folder) = (package.DisplayName, package.InstalledPath); }
+        catch (Exception error) when (error is COMException or IOException or UnauthorizedAccessException) { }
+        var v = id.Version;
+        return new(id.Name, id.Publisher, $"{v.Major}.{v.Minor}.{v.Build}.{v.Revision}", label is "" ? id.Name : label, id.FullName, folder);
+    }
+
+    /// <summary>A process runs from that package's folder: the app, or something of it that another app opened.</summary>
+    public static bool IsOpen(InstalledPackage package)
+    {
+        if (package.Folder is "") return false;
+        var open = false;
+        foreach (var process in Process.GetProcesses())
+            using (process)
+                try { open |= process.MainModule?.FileName?.StartsWith(package.Folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) == true; }
+                catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException) { } // Someone else's, or already gone.
+        return open;
+    }
+
+    /// <summary>Removes a package for this person, as Settings does. Null, or why it could not. What the app keeps outside its package stays.</summary>
+    public static async Task<string?> RemoveAsync(InstalledPackage package)
+    {
+        try
+        {
+            var result = await new PackageManager().RemovePackageAsync(package.FullName);
+            return result.ExtendedErrorCode is { HResult: < 0 } error ? ByHand(package, error) : null;
+        }
+        catch (Exception error) when (error is COMException or UnauthorizedAccessException or ArgumentException) { return ByHand(package, error); }
+    }
+
+    static string ByHand(InstalledPackage package, Exception error) =>
+        $"Windows no quitó {package.Label} {package.Version} (0x{error.HResult:X8}). Hazlo en Configuración, Aplicaciones.";
 
     /// <summary>Opens the installed app from its entry in the app list, the same as Inicio. False when it could not.</summary>
     public static async Task<bool> OpenAsync(string identityName)
     {
         try
         {
-            var package = new PackageManager().FindPackagesForUser(string.Empty).FirstOrDefault(p => p.Id.Name == identityName);
+            // The last one installed: one from another signer may still be there.
+            var package = new PackageManager().FindPackagesForUser(string.Empty).Where(p => p.Id.Name == identityName).OrderByDescending(p => p.InstalledDate).FirstOrDefault();
             if (package is null) return false;
             var entries = await package.GetAppListEntriesAsync();
             return entries.Count > 0 && await entries[0].LaunchAsync();

@@ -10,6 +10,7 @@
 # nu9ve_release.py con «py -3»: la app fija scripts/nu9ve_release.py en vendor/nu9ve-core.paths. La versión es la del
 # paquete sin su revisión (la cuarta cifra), la misma que en la Mac. La firma se lee del Setup: con un certificado de
 # desarrollo todo dice que es una versión de prueba, y nu9ve_release.py se niega a publicarla.
+# Se niega si algo nombra la carpeta de quien lo compiló (private-paths.ps1).
 # No publica nada: deja todo en <Dist>\release. Subirlo es otro paso (nu9ve_release.py upload). Lo usa el script propio de cada app
 # después de package-msix.ps1 -Sign con su Setup.
 #
@@ -42,6 +43,10 @@ $development = $signature.SignerCertificate.Subject -eq $signature.SignerCertifi
 if (-not $development -and $signature.Status -ne 'Valid') { throw "Windows no acepta la firma de $($setupExe.Name): $($signature.StatusMessage)" }
 $certificate = Join-Path $Dist 'nu9ve-dev.cer'
 if ($development -and -not (Test-Path $certificate)) { throw "Falta ${certificate}: el paquete no se firmó (package-msix.ps1 -Sign)." }
+
+# Inside the Setup the package is compressed, so its files are read where they were before packing.
+. (Join-Path $PSScriptRoot 'private-paths.ps1')
+Assert-NoPersonalPaths @(@($setupFolder, (Join-Path $Dist 'stage')) | Where-Object { Test-Path $_ })
 
 # The .sha256 and the manifest, which nu9ve_release.py uploads with the file.
 if ($BuildDate -eq '') { $BuildDate = $msix.LastWriteTimeUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'") }

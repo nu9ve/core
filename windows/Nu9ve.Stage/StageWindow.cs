@@ -30,6 +30,7 @@ public sealed partial class StageWindow : Window
     readonly StageSpec spec;
     readonly InstallerArguments arguments;
     readonly PackageIdentity? package;
+    InstalledPackage[] replaced = [];
     /// <summary>The package this Setup carries inside, when that is the one to install, and taking it out: why it cannot be used, or null.</summary>
     readonly SetupPayload? carried;
     Task<string?> ready = Task.FromResult<string?>(null);
@@ -546,13 +547,16 @@ public sealed partial class StageWindow : Window
         home = true;
         if (problem is not null) { Refused(); return; }
         if (wait is not null) { Waiting(wait); return; }
-        var installed = package is null ? null : PackageInstaller.InstalledVersion(spec.Identity);
+        var installed = package is null ? null : PackageInstaller.InstalledVersion(spec.Identity, package.Publisher);
+        // Windows takes these for other apps; the person sees one that is replaced.
+        replaced = package is null ? [] : StageSetup.Replaced(package, spec);
         var upgrade = package?.Upgrade(installed) ?? PackageUpgrade.New;
         var version = package is null ? "Demostración: no instala nada" : upgrade switch
         {
             PackageUpgrade.Newer => $"{package.Version}, sobre la {installed}",
             PackageUpgrade.Same => $"{package.Version}, la que ya tienes: Windows no la repite",
             PackageUpgrade.Older => $"{package.Version}, más vieja que tu {installed}: Windows no la instala",
+            _ when replaced is [var one, ..] => $"{package.Version}, reemplaza a {one.Label} {one.Version}",
             _ => $"{package.Version}, {package.Size}",
         };
         var title = Heading($"Instalar {style.AppName}");
@@ -600,6 +604,7 @@ public sealed partial class StageWindow : Window
         var column = new StackPanel { Spacing = 10, Width = 380 };
         var rows = spec.Details.ToList();
         if (package is not null) rows.Insert(0, ("Paquete", $"{package.Name}, {package.Architecture}, {package.Size}, firmado por {package.Publisher}."));
+        if (replaced.Length > 0) rows.Insert(1, ("Qué quita", $"Al terminar, {string.Join(" y ", replaced.Select(p => $"{p.Label} {p.Version}"))}. Tus datos se quedan. Los permisos y el inicio con Windows que le habías dado se eligen otra vez."));
         foreach (var (label, text) in rows)
         {
             var one = new StackPanel { Spacing = 1 };

@@ -30,16 +30,21 @@ public sealed record StageWait(string Title, string Text)
 
     /// <summary>
     /// After installing (<see cref="StageSpec.After"/>): does what is part of installing, an act that may run
-    /// <see cref="StageWaitAct.Unattended"/>, once, and returns what is still left, with why it could not be done.
+    /// <see cref="StageWaitAct.Unattended"/>, once each, and returns what is still left, with why it could not be done.
     /// </summary>
     /// <param name="working">Told before the act runs.</param>
     public static (StageWait? Left, string? Why) Settle(Func<StageWait?> ask, Action<StageWaitAct>? working = null)
     {
-        if (ask() is not { } left) return (null, null);
-        if (left.Act is not { Unattended: true } act) return (left, null);
-        working?.Invoke(act);
-        var why = act.Run();
-        return ask() is { } still ? (still, why) : (null, null);
+        // One is known by its words: the same one asked twice was not done.
+        (StageWait Wait, string? Why)? last = null;
+        while (ask() is { } left)
+        {
+            if (last is { } tried && (tried.Wait.Title, tried.Wait.Text) == (left.Title, left.Text)) return (left, tried.Why);
+            if (left.Act is not { Unattended: true } act) return (left, null);
+            working?.Invoke(act);
+            last = (left, act.Run());
+        }
+        return (null, null);
     }
 }
 
