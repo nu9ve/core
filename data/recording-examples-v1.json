@@ -48,8 +48,8 @@
       "env": {
         "HOME": "/Users/ana"
       },
-      "qa_root": "/tmp/qa-stalker",
-      "dir": "/tmp/qa-stalker/Library/Application Support/nu9ve/recording"
+      "qa_root": "/tmp/qa-devyat",
+      "dir": "/tmp/qa-devyat/Library/Application Support/nu9ve/recording"
     },
     {
       "platform": "windows",
@@ -65,13 +65,13 @@
         "HOME": "/Users/ana",
         "NU9VE_RECORDING_DIR": "/tmp/qa/recording"
       },
-      "qa_root": "/tmp/qa-stalker",
+      "qa_root": "/tmp/qa-devyat",
       "dir": "/tmp/qa/recording"
     }
   ],
   "names": [
     {
-      "file": "stalker.json",
+      "file": "devyat.json",
       "listed": true
     },
     {
@@ -79,53 +79,53 @@
       "listed": true
     },
     {
-      "file": ".stalker.json.3f2a.tmp",
+      "file": ".devyat.json.3f2a.tmp",
       "listed": false
     },
     {
-      "file": "Stalker.json",
+      "file": "Devyat.json",
       "listed": false
     },
     {
-      "file": "stalker",
+      "file": "devyat",
       "listed": false
     }
   ],
   "records": [
     {
       "name": "recording",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": null
     },
     {
       "name": "idle",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":1,\"state\":\"idle\",\"session_id\":null,\"epoch\":null,\"epoch_wall_clock\":null,\"captures\":[],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":1,\"state\":\"idle\",\"session_id\":null,\"epoch\":null,\"epoch_wall_clock\":null,\"captures\":[],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": null
     },
     {
       "name": "preparing: session, no epoch yet",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":6,\"state\":\"preparing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":null,\"epoch_wall_clock\":null,\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":6,\"state\":\"preparing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":null,\"epoch_wall_clock\":null,\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": null
     },
     {
       "name": "finalizing with ended_at",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":8,\"state\":\"finalizing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":\"2026-11-27T18:12:31Z\",\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":8,\"state\":\"finalizing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":\"2026-11-27T18:12:31Z\",\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": null
     },
     {
       "name": "only the camera",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"camera\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"camera\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": null
     },
     {
       "name": "unknown fields are ignored",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\",\"library\":\"personal\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\",\"library\":\"personal\"}",
       "problem": null
     },
     {
@@ -136,203 +136,203 @@
     },
     {
       "name": "epoch with another timescale",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789,\"timescale\":1000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789,\"timescale\":1000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": null
     },
     {
       "name": "recording on Windows",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"qpc\",\"value\":987654321012,\"timescale\":10000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"qpc\",\"value\":987654321012,\"timescale\":10000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": null
     },
     {
       "name": "finalizing on Windows",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":8,\"state\":\"finalizing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"qpc\",\"value\":987654321012,\"timescale\":10000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":\"2026-11-27T18:12:31Z\",\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":8,\"state\":\"finalizing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"qpc\",\"value\":987654321012,\"timescale\":10000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":\"2026-11-27T18:12:31Z\",\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": null
     },
     {
       "name": "not JSON",
-      "file": "stalker.json",
+      "file": "devyat.json",
       "text": "{\"contract\":",
       "problem": "not_json"
     },
     {
       "name": "NaN is not JSON",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":NaN,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":NaN,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "not_json"
     },
     {
       "name": "too large",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\",\"note\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\",\"note\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
       "problem": "too_large"
     },
     {
       "name": "BOM",
-      "file": "stalker.json",
-      "text": "﻿{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "﻿{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bom",
-      "bytes_base64": "77u/eyJjb250cmFjdCI6Im51OXZlLXJlY29yZGluZy8xIiwiYXBwIjoic3RhbGtlciIsImFwcF92ZXJzaW9uIjoiMC42LjAiLCJwaWQiOjUxMjAsInByb2Nlc3Nfc3RhcnRfdXMiOjE3OTU2MDAwMDAxMjM0NTYsInNlcSI6Nywic3RhdGUiOiJyZWNvcmRpbmciLCJzZXNzaW9uX2lkIjoiZGVkNmZjZDEtNzAxOS00MmUxLTgzNWUtYzI1ODk2MTQ3YTdmIiwiZXBvY2giOnsiY2xvY2siOiJjb3JlbWVkaWEtaG9zdC1jbG9jayIsInZhbHVlIjoxMjM0NTY3ODkwMDAsInRpbWVzY2FsZSI6MTAwMDAwMDAwMH0sImVwb2NoX3dhbGxfY2xvY2siOiIyMDI2LTExLTI3VDE4OjAwOjAwLjEyM1oiLCJjYXB0dXJlcyI6WyJzY3JlZW4iLCJzeXN0ZW1fYXVkaW8iLCJtaWNyb3Bob25lIl0sImVuZGVkX2F0IjpudWxsLCJ3cml0dGVuX2F0IjoiMjAyNi0xMS0yN1QxODowMDowMC4xMjVaIn0="
+      "bytes_base64": "77u/eyJjb250cmFjdCI6Im51OXZlLXJlY29yZGluZy8xIiwiYXBwIjoiZGV2eWF0IiwiYXBwX3ZlcnNpb24iOiIwLjYuMCIsInBpZCI6NTEyMCwicHJvY2Vzc19zdGFydF91cyI6MTc5NTYwMDAwMDEyMzQ1Niwic2VxIjo3LCJzdGF0ZSI6InJlY29yZGluZyIsInNlc3Npb25faWQiOiJkZWQ2ZmNkMS03MDE5LTQyZTEtODM1ZS1jMjU4OTYxNDdhN2YiLCJlcG9jaCI6eyJjbG9jayI6ImNvcmVtZWRpYS1ob3N0LWNsb2NrIiwidmFsdWUiOjEyMzQ1Njc4OTAwMCwidGltZXNjYWxlIjoxMDAwMDAwMDAwfSwiZXBvY2hfd2FsbF9jbG9jayI6IjIwMjYtMTEtMjdUMTg6MDA6MDAuMTIzWiIsImNhcHR1cmVzIjpbInNjcmVlbiIsInN5c3RlbV9hdWRpbyIsIm1pY3JvcGhvbmUiXSwiZW5kZWRfYXQiOm51bGwsIndyaXR0ZW5fYXQiOiIyMDI2LTExLTI3VDE4OjAwOjAwLjEyNVoifQ=="
     },
     {
       "name": "missing seq",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "missing_seq"
     },
     {
       "name": "missing ended_at even when null",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "missing_ended_at"
     },
     {
       "name": "another major",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/2\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/2\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_contract"
     },
     {
       "name": "app does not match the file",
       "file": "nuun.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "app_mismatch"
     },
     {
       "name": "pid zero",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":0,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":0,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_pid"
     },
     {
       "name": "pid as text",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":\"5120\",\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":\"5120\",\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_pid"
     },
     {
       "name": "seq zero",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":0,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":0,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_seq"
     },
     {
       "name": "seq true is not an integer",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":true,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":true,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_seq"
     },
     {
       "name": "unknown state",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"paused\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"paused\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_state"
     },
     {
       "name": "session id in capitals",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"DED6FCD1-7019-42E1-835E-C25896147A7F\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"DED6FCD1-7019-42E1-835E-C25896147A7F\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_session_id"
     },
     {
       "name": "recording without session",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":null,\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":null,\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_session_id"
     },
     {
       "name": "idle with a session",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":1,\"state\":\"idle\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":null,\"epoch_wall_clock\":null,\"captures\":[],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":1,\"state\":\"idle\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":null,\"epoch_wall_clock\":null,\"captures\":[],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_session_id"
     },
     {
       "name": "recording without epoch",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":null,\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":null,\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_epoch"
     },
     {
       "name": "epoch timescale zero",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":0},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":0},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_epoch"
     },
     {
       "name": "epoch from another clock",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"wall-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"wall-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_epoch"
     },
     {
       "name": "clock names are exact",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"QPC\",\"value\":987654321012,\"timescale\":10000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"QPC\",\"value\":987654321012,\"timescale\":10000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_epoch"
     },
     {
       "name": "preparing with an epoch",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":6,\"state\":\"preparing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":null,\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":6,\"state\":\"preparing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":null,\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_epoch"
     },
     {
       "name": "wall clock without milliseconds",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_epoch_wall_clock"
     },
     {
       "name": "unknown capture",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"webcam\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"webcam\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_captures"
     },
     {
       "name": "repeated capture",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"screen\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"screen\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_captures"
     },
     {
       "name": "recording nothing",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_captures"
     },
     {
       "name": "idle with captures",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":1,\"state\":\"idle\",\"session_id\":null,\"epoch\":null,\"epoch_wall_clock\":null,\"captures\":[\"screen\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":1,\"state\":\"idle\",\"session_id\":null,\"epoch\":null,\"epoch_wall_clock\":null,\"captures\":[\"screen\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_captures"
     },
     {
       "name": "finalizing without ended_at",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"finalizing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"finalizing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_ended_at"
     },
     {
       "name": "recording with ended_at",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":\"2026-11-27T18:12:31Z\",\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":\"2026-11-27T18:12:31Z\",\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "problem": "bad_ended_at"
     },
     {
       "name": "written_at in local time",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T11:00:00-07:00\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T11:00:00-07:00\"}",
       "problem": "bad_written_at"
     }
   ],
   "liveness": [
     {
       "name": "the process that wrote it",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "processes": {
         "5120": {
           "own_user": true,
@@ -343,15 +343,15 @@
     },
     {
       "name": "the process is gone: it died recording",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "processes": {},
       "status": "stale"
     },
     {
       "name": "pid reused by another process",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "processes": {
         "5120": {
           "own_user": true,
@@ -362,8 +362,8 @@
     },
     {
       "name": "pid of another user",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "processes": {
         "5120": {
           "own_user": false,
@@ -374,8 +374,8 @@
     },
     {
       "name": "an invalid file is never live",
-      "file": "stalker.json",
-      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":0,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+      "file": "devyat.json",
+      "text": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":0,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
       "processes": {
         "5120": {
           "own_user": true,
@@ -404,7 +404,7 @@
     {
       "name": "recording",
       "files": {
-        "stalker.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
+        "devyat.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
       },
       "processes": {
         "5120": {
@@ -417,7 +417,7 @@
         "quiet": true,
         "sessions": [
           {
-            "app": "stalker",
+            "app": "devyat",
             "session_id": "ded6fcd1-7019-42e1-835e-c25896147a7f",
             "state": "recording",
             "captures": [
@@ -437,7 +437,7 @@
     {
       "name": "recording on Windows",
       "files": {
-        "stalker.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"qpc\",\"value\":987654321012,\"timescale\":10000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
+        "devyat.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"qpc\",\"value\":987654321012,\"timescale\":10000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
       },
       "processes": {
         "5120": {
@@ -450,7 +450,7 @@
         "quiet": true,
         "sessions": [
           {
-            "app": "stalker",
+            "app": "devyat",
             "session_id": "ded6fcd1-7019-42e1-835e-c25896147a7f",
             "state": "recording",
             "captures": [
@@ -470,7 +470,7 @@
     {
       "name": "preparing: quiet, not capturing yet",
       "files": {
-        "stalker.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":6,\"state\":\"preparing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":null,\"epoch_wall_clock\":null,\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
+        "devyat.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":6,\"state\":\"preparing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":null,\"epoch_wall_clock\":null,\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
       },
       "processes": {
         "5120": {
@@ -483,7 +483,7 @@
         "quiet": true,
         "sessions": [
           {
-            "app": "stalker",
+            "app": "devyat",
             "session_id": "ded6fcd1-7019-42e1-835e-c25896147a7f",
             "state": "preparing",
             "captures": [
@@ -499,7 +499,7 @@
     {
       "name": "finalizing: neither quiet nor capturing",
       "files": {
-        "stalker.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":8,\"state\":\"finalizing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":\"2026-11-27T18:12:31Z\",\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
+        "devyat.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":8,\"state\":\"finalizing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":\"2026-11-27T18:12:31Z\",\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
       },
       "processes": {
         "5120": {
@@ -512,7 +512,7 @@
         "quiet": false,
         "sessions": [
           {
-            "app": "stalker",
+            "app": "devyat",
             "session_id": "ded6fcd1-7019-42e1-835e-c25896147a7f",
             "state": "finalizing",
             "captures": [
@@ -532,7 +532,7 @@
     {
       "name": "idle",
       "files": {
-        "stalker.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":1,\"state\":\"idle\",\"session_id\":null,\"epoch\":null,\"epoch_wall_clock\":null,\"captures\":[],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
+        "devyat.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":1,\"state\":\"idle\",\"session_id\":null,\"epoch\":null,\"epoch_wall_clock\":null,\"captures\":[],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
       },
       "processes": {
         "5120": {
@@ -549,7 +549,7 @@
     {
       "name": "died recording: counts as idle",
       "files": {
-        "stalker.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
+        "devyat.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
       },
       "processes": {},
       "derived": {
@@ -561,7 +561,7 @@
     {
       "name": "an invalid file counts as idle",
       "files": {
-        "stalker.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":null,\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
+        "devyat.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":null,\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
       },
       "processes": {
         "5120": {
@@ -578,7 +578,7 @@
     {
       "name": "temporaries are not listed",
       "files": {
-        ".stalker.json.3f2a.tmp": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
+        ".devyat.json.3f2a.tmp": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":7,\"state\":\"recording\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
       },
       "processes": {
         "5120": {
@@ -595,7 +595,7 @@
     {
       "name": "two producers at once",
       "files": {
-        "stalker.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"stalker\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":8,\"state\":\"finalizing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":\"2026-11-27T18:12:31Z\",\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
+        "devyat.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"devyat\",\"app_version\":\"0.6.0\",\"pid\":5120,\"process_start_us\":1795600000123456,\"seq\":8,\"state\":\"finalizing\",\"session_id\":\"ded6fcd1-7019-42e1-835e-c25896147a7f\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"screen\",\"system_audio\",\"microphone\"],\"ended_at\":\"2026-11-27T18:12:31Z\",\"written_at\":\"2026-11-27T18:00:00.125Z\"}",
         "escenario.json": "{\"contract\":\"nu9ve-recording/1\",\"app\":\"escenario\",\"app_version\":\"0.6.0\",\"pid\":6200,\"process_start_us\":1795600050000000,\"seq\":7,\"state\":\"recording\",\"session_id\":\"0b1c2d3e-4f50-4617-8899-aabbccddeeff\",\"epoch\":{\"clock\":\"coremedia-host-clock\",\"value\":123456789000,\"timescale\":1000000000},\"epoch_wall_clock\":\"2026-11-27T18:00:00.123Z\",\"captures\":[\"camera\"],\"ended_at\":null,\"written_at\":\"2026-11-27T18:00:00.125Z\"}"
       },
       "processes": {
@@ -613,11 +613,13 @@
         "quiet": true,
         "sessions": [
           {
-            "app": "escenario",
-            "session_id": "0b1c2d3e-4f50-4617-8899-aabbccddeeff",
-            "state": "recording",
+            "app": "devyat",
+            "session_id": "ded6fcd1-7019-42e1-835e-c25896147a7f",
+            "state": "finalizing",
             "captures": [
-              "camera"
+              "screen",
+              "system_audio",
+              "microphone"
             ],
             "epoch": {
               "clock": "coremedia-host-clock",
@@ -626,13 +628,11 @@
             }
           },
           {
-            "app": "stalker",
-            "session_id": "ded6fcd1-7019-42e1-835e-c25896147a7f",
-            "state": "finalizing",
+            "app": "escenario",
+            "session_id": "0b1c2d3e-4f50-4617-8899-aabbccddeeff",
+            "state": "recording",
             "captures": [
-              "screen",
-              "system_audio",
-              "microphone"
+              "camera"
             ],
             "epoch": {
               "clock": "coremedia-host-clock",

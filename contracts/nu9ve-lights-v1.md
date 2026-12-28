@@ -1,6 +1,6 @@
 # Luces de la suite v1
 
-Estado: **borrador** (2026-11-29), implementado en el core en L0 y L1: agente `nu9ve` 0.4.0 y cliente `Nu9veLights`. Desde el agente 0.5.3 (2026-12-04), tras la primera prueba con aparatos reales en la M1: escritura de Kasa con el protocolo antiguo, búsqueda en cada interfaz, `skipped` con su motivo y un estado que sólo dice lo que el aparato confirmó (§2, §8, §10). Dice cómo las apps de la suite controlan luces (Philips Hue y TP-Link Kasa primero; DMX después) a través del **agente `nu9ve`**, el único dueño de los puentes y aparatos de la máquina, como lo es del controlador MIDI ([`nu9ve-surface-v1`](nu9ve-surface-v1.md)). El plan, las fases y las decisiones del usuario están en luces en la suite; el diseño desde Stalker, en [luces y aparatos de la casa](https://github.com/nu9ve/stalker/blob/main/docs/2026-11-29-luces-e-iot.md). Ejemplos: [`data/lights-examples-v1.json`](../data/lights-examples-v1.json).
+Estado: **borrador** (2026-11-29), implementado en el core en L0 y L1: agente `nu9ve` 0.4.0 y cliente `Nu9veLights`. Desde el agente 0.5.3 (2026-12-04), tras la primera prueba con aparatos reales en la M1: escritura de Kasa con el protocolo antiguo, búsqueda en cada interfaz, `skipped` con su motivo y un estado que sólo dice lo que el aparato confirmó (§2, §8, §10). Dice cómo las apps de la suite controlan luces (Philips Hue y TP-Link Kasa primero; DMX después) a través del **agente `nu9ve`**, el único dueño de los puentes y aparatos de la máquina, como lo es del controlador MIDI ([`nu9ve-surface-v1`](nu9ve-surface-v1.md)). El plan, las fases y las decisiones del usuario están en luces en la suite; el diseño desde devyat, en luces y aparatos de la casa. Ejemplos: [`data/lights-examples-v1.json`](../data/lights-examples-v1.json).
 
 **Debe** es obligatorio. **Conviene** es lo recomendado. «Agente» es el binario `nu9ve` como servicio ([`nu9ve-agent-v1`](nu9ve-agent-v1.md)). «Aparato» (*fixture*) es una luz o un enchufe. «Puente» es lo que habla por varios aparatos (el puente Hue); un aparato que se habla directo (un Kasa) no tiene puente. «*Look*» es un estado deseado con nombre. «Retención» (*hold*) es un *look* temporal que devuelve lo que había al soltarse.
 
@@ -103,7 +103,7 @@ En `~/Library/Application Support/nu9ve/lights/` (en Windows, `%LOCALAPPDATA%\nu
 ```
 
 - **Debe:** UTF-8 sin BOM, un objeto, como mucho 256 KiB; `contract` `nu9ve-lights/1`; `layer` el de la tabla; en `app` y `profile`, `app` igual al nombre del archivo. Sin campos de primer nivel que no sean los de la tabla. Un archivo inválido se trata como ausente, y el agente lo dice en `lights_library` con su problema.
-- **Debe — escritor único:** sólo el agente escribe estos archivos, con escritura atómica ([`nu9ve-fs`](nu9ve-fs-v1.md)). Las apps (Stalker y nüün editan la capa suite) mandan el documento entero con `lights_library_write` (§8).
+- **Debe — escritor único:** sólo el agente escribe estos archivos, con escritura atómica ([`nu9ve-fs`](nu9ve-fs-v1.md)). Las apps (devyat y nüün editan la capa suite) mandan el documento entero con `lights_library_write` (§8).
 - **Cómo se resuelve** lo que una app ve en un perfil:
   1. Los propios son los de `<app>.json`; los de `<perfil>/<app>.json` reemplazan por id y suman los suyos al final.
   2. La `selection` del perfil, si tiene, reemplaza **entera** a la de la app.
@@ -138,7 +138,7 @@ Al grabar se enciende un *look* («EN EL AIRE») y al detener todo vuelve, con f
 - `suite:recording` lleva `:`, que no cabe en la retención de una app: ninguna puede tomarla ni soltarla por error (`lights_look_release` la rechaza con `invalid_params`). Sale en `holds` del inventario y en los eventos `look` y `released`, con `app: null`.
 - Sin `recording` en `suite.json`, grabar no cambia ninguna luz; si se quita mientras se graba, al detener igual se devuelve lo que se tomó.
 - En macOS el agente vigila la carpeta por kqueue: nada sondea mientras nadie graba. Mientras se graba la relee cada 5 s, porque un productor que muere deja su archivo en `recording` sin escribir nada más. Donde no hay kqueue, la relee cada 2 s.
-- La app que configura la grabación (Stalker) escribe `recording` en la capa suite con `lights_library_write`, y deja de poner y soltar el *look* por su cuenta.
+- La app que configura la grabación (devyat) escribe `recording` en la capa suite con `lights_library_write`, y deja de poner y soltar el *look* por su cuenta.
 
 ## 7. Cola por puente
 
@@ -221,7 +221,7 @@ macOS 15 pide el permiso «Red local» la primera vez que un proceso habla con o
 
 ## 14. Decisiones
 
-1. **Decidido (el usuario, 2026-11-29):** en el core desde el principio; tres capas de nombres; *looks* de la suite con capas, favoritos y acceso a los globales; restaurar al soltar con transición larga; Stalker y nüün editan la capa suite a través del agente; el transporte es el motor `suite`.
+1. **Decidido (el usuario, 2026-11-29):** en el core desde el principio; tres capas de nombres; *looks* de la suite con capas, favoritos y acceso a los globales; restaurar al soltar con transición larga; devyat y nüün editan la capa suite a través del agente; el transporte es el motor `suite`.
 2. **Abierta:** fijar la CA de Signify además de la huella del puente, para que un cambio de certificado del puente (una actualización) no pida emparejar de nuevo.
 3. **Abierta:** Entertainment de Hue (DTLS-PSK) entra en L3 con su dependencia; fuera de v1.
 4. **Abierta:** si las retenciones deben sobrevivir a un reinicio del agente.

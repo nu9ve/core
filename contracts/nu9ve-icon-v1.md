@@ -22,7 +22,7 @@ Cada app tiene **dos íconos**: el **Bender**, por omisión, que es el de la lí
 | `benders` | Benders, la línea | — | `#7FD8FF` |
 
 - **Debe:** el nombre Bender se escribe en title case y va con el ícono Bender. El nombre original va siempre en minúsculas, también dentro de su ícono.
-- **Debe:** el acento del ícono es sólo del ícono. Dentro de la app manda su color por defecto ([tema §7](nu9ve-theme-v1.md#7-identidad-de-cada-app)). Stalker, kyū y curado nacieron rojos; en el ícono se separan en carmesí, naranja 朱 y rosa para distinguirse en el Dock.
+- **Debe:** el acento del ícono es sólo del ícono. Dentro de la app manda su color por defecto ([tema §7](nu9ve-theme-v1.md#7-identidad-de-cada-app)). devyat, kyū y curado nacieron rojos; en el ícono se separan en carmesí, naranja 朱 y rosa para distinguirse en el Dock.
 - El nombre del bundle, del ejecutable y de la tienda no cambia con este contrato: decidir si la app se llama por su nombre Bender, el original o el de hoy es aparte.
 
 ## 2. El ícono Bender
@@ -98,7 +98,7 @@ Implementado en `Nu9veTheme` (`AppIconStyle`) y en `Nu9ve.Core` (`AppIconStyle`,
 | Web | Favicon del Bender | Se cambia el `<link rel="icon">` |
 
 - **No debe** escribir un ícono dentro del bundle de macOS (`NSWorkspace.setIcon`) ni cambiar el del ejecutable de Windows: rompe la firma.
-- **Debe:** el ícono de la barra de menús es siempre la plantilla del Bender, en monocromo; la app conserva sus estados (Stalker sigue en rojo al grabar).
+- **Debe:** el ícono de la barra de menús es siempre la plantilla del Bender, en monocromo; la app conserva sus estados (devyat sigue en rojo al grabar).
 - **Debe:** la app aplica la preferencia al arrancar, antes de mostrar su primera ventana, para que no se vea el cambio.
 - **Debe:** todas las marcas tienen el mismo peso de línea que la de Fractos: ninguna se engruesa para verse a 20 pt.
 - **Debe:** en la barra de título, la marca va antes del nombre Bender, tintada con el rol `accentText` del tema y alta como la letra del nombre. Es la misma con los dos íconos: la preferencia cambia el ícono, no la marca. Como el `BrandMark` de SoundBender, que la app puede conservar mientras no adopte la suya. En las barras de época la dibuja `PeriodWindowBar` con la que la app da en `.windowMark { … }` ([tema §8](nu9ve-theme-v1.md#8-barras-del-sistema-menús-y-controles)).

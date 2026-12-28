@@ -11,7 +11,7 @@ La regla es de [macos-app-v1 §10](../contracts/macos-app-v1.md#10-validación):
 | nüün | `NUUN_QA_ROOT` (y `NUUN_QA_SCRIPT`) | Motor y app |
 | nove | `NOVE_QA_ROOT`, más `NOVE_QA_ENGINE`, `NOVE_QA_MCP_CONFIRM` y `NOVE_QA_TOAST_LOG` | `dev-mac.sh` abre la app con su biblioteca en `.qa/` |
 | SoundBender | `SOUNDSHOP_QA_ROOT`, más `SOUNDSHOP_QA_SHELL`, `SOUNDSHOP_QA_KEEP` y `SOUNDSHOP_QA_EXPECT_OPEN` | App; las copias de QA son otro bundle id («SoundBender QA.app») |
-| Stalker | `STALKER_QA_ROOT` (ruta absoluta), que hace de carpeta de inicio | README de Stalker |
+| devyat | `DEVYAT_QA_ROOT` (ruta absoluta), que hace de carpeta de inicio | README de devyat |
 | neuf | `NEUF_QA_SERVICE_HOME` y `NEUF_QA_ENGINE_MODE` | Sus scripts `qa_*.py` |
 | kyu | Un argumento, `--qa-snapshot DIR`, con fixtures | STATUS de kyu |
 | curado | Sólo en pruebas: `CURADO_TEST_DB` y `CURADO_TEST_DEVICE` | Pruebas de Rust |
@@ -33,7 +33,7 @@ Todas las apps se instalan con un script del repo, sin instalador, en la carpeta
 | curado | `scripts/install-local.ts` | `~/Applications` | Se aparta mientras se promueve la nueva y vuelve si algo falla | — |
 | SoundBender | `scripts/install.sh` | `~/Applications` (`SOUNDBENDER_INSTALL_DIR` para otra) | Se aparta en una carpeta de preparación y vuelve si falla | Se cierra por bundle id; las copias de QA no se tocan |
 | kyu | `scripts/install.sh` | `~/Applications` (`KYU_INSTALL_DIR`) | Se borra después de instalar | Nunca cierra un Kyū abierto |
-| Stalker | `scripts/install.sh` | `~/Applications` (`STALKER_INSTALL_DIR`) | No se guarda: se copia encima | Se cierra por bundle id |
+| devyat | `scripts/install.sh` | `~/Applications` (`DEVYAT_INSTALL_DIR`) | No se guarda: se copia encima | Se cierra por bundle id |
 | nove | A mano | `/Applications/Nove.app` | Se respaldan antes **la app y su biblioteca**, en `~/Library/Application Support/nove-update-backups/<fecha>` | Se sustituye con la app cerrada |
 
 Lo que comparten casi todas:
@@ -44,15 +44,15 @@ Lo que comparten casi todas:
 nove es la única que además respalda la biblioteca, porque su versión de datos sube con la app.
 
 **Diferencias:**
-- Stalker no guarda la versión anterior.
+- devyat no guarda la versión anterior.
 - kyu la borra.
 - nove instala en `/Applications` en vez de `~/Applications`, y a mano.
 
 ### 2.1 Firmar y notarizar
 
-nüün (`install_media_app.py` y `build_media_app.py`), nove (`package-macos.py`) y Stalker (`build-app.sh`) repetían lo mismo con pequeñas diferencias. Desde el 2026-11-27 está en [`scripts/nu9ve_sign.py`](../scripts/nu9ve_sign.py), con sus pruebas en `scripts/test-nu9ve-sign.py`: biblioteca estándar y Python 3.9, para correr la copia fijada con el Python del sistema.
+nüün (`install_media_app.py` y `build_media_app.py`), nove (`package-macos.py`) y devyat (`build-app.sh`) repetían lo mismo con pequeñas diferencias. Desde el 2026-11-27 está en [`scripts/nu9ve_sign.py`](../scripts/nu9ve_sign.py), con sus pruebas en `scripts/test-nu9ve-sign.py`: biblioteca estándar y Python 3.9, para correr la copia fijada con el Python del sistema.
 
-- **Identidad, en este orden:** `--ad-hoc`; la de la app (`STALKER_SIGNING_IDENTITY`, `NOVE_SIGN_IDENTITY`…, que la app pasa como `--identity`); `NU9VE_SIGN_IDENTITY`; la única «Apple Development» válida del llavero, o la única «Developer ID Application» con `--distribution`; y si no, ad hoc. Dos candidatas son ambiguas: firma ad hoc y lo dice. Con ad hoc, macOS pide otra vez los permisos (pantalla, micrófono, discos) en cada build.
+- **Identidad, en este orden:** `--ad-hoc`; la de la app (`DEVYAT_SIGNING_IDENTITY`, `NOVE_SIGN_IDENTITY`…, que la app pasa como `--identity`); `NU9VE_SIGN_IDENTITY`; la única «Apple Development» válida del llavero, o la única «Developer ID Application» con `--distribution`; y si no, ad hoc. Dos candidatas son ambiguas: firma ad hoc y lo dice. Con ad hoc, macOS pide otra vez los permisos (pantalla, micrófono, discos) en cada build.
 - **El log nunca lleva el nombre del certificado**, que trae el de la persona: sólo el principio de su SHA-1.
 - **De dentro hacia fuera:** cada Mach-O de las carpetas `--nested` (el runtime de Python de nüün), los más profundos primero; después cada `--inner` en el orden dado (motor, ayudantes, el agente); al final la app, la única con `--entitlements`. Siempre con runtime endurecido (`--options runtime`). El sello de tiempo seguro, sólo con `--distribution`, porque necesita red. Después, `codesign --verify --deep --strict`.
 - **Requisito por equipo** (`--team-requirement <ruta>`, desde el 2026-11-29): firma otra vez esa pieza (una `--inner`, o `.` para la app) con `designated => identifier "<su identificador>" and anchor apple generic and certificate leaf[subject.OU] = "<su equipo>"`. El requisito por omisión de `codesign` fija el nombre del certificado, y el llavero y los permisos del sistema confían en el código por ese requisito: con él vuelven a preguntar al renovar el certificado, al firmar en otra Mac con otro Apple Development o al pasar a Developer ID. Con el del equipo no, después de una última aprobación al cambiarlo. Lo lleva el agente `nu9ve` (`xyz.nu9ve.agent`), que guarda la clave del dispositivo en el llavero, en cada bundle que lo trae ([agente §3.2](../contracts/nu9ve-agent-v1.md)). Con ad hoc no hay equipo y queda el de siempre.
@@ -71,7 +71,7 @@ Cómo firma cada app de Mac hoy (releído el 2026-12-14):
 | App | Firma | Su variable de identidad | El agente en el bundle | Fecha de build (`Nu9veBuildDate`) | Release |
 | --- | --- | --- | --- | --- | --- |
 | SoundBender | `nu9ve_sign.py` en `package-app.sh` | `SOUNDBENDER_SIGN_IDENTITY` | No | Sí, con `Nu9veBuildID` | `scripts/release.sh` sobre `nu9ve_sign.py release`; sin publicar, espera el Developer ID |
-| Stalker | `nu9ve_sign.py` en `build-app.sh`, con requisito por equipo en el agente | `STALKER_SIGNING_IDENTITY` | `Contents/MacOS/nu9ve` | Sí | No |
+| devyat | `nu9ve_sign.py` en `build-app.sh`, con requisito por equipo en el agente | `DEVYAT_SIGNING_IDENTITY` | `Contents/MacOS/nu9ve` | Sí | No |
 | nüün | `nu9ve_sign` importado en `build_media_app.py` | — (`NU9VE_SIGN_IDENTITY`) | `Contents/Resources/backend/nu9ve` | Sí | No |
 | nove | `nu9ve_sign.py` en `package-macos.py`; notariza con `--notary-profile` | `NOVE_SIGN_IDENTITY` | No | No | No (sin `.dmg` ni `.zip`) |
 | kyu | `nu9ve_sign.py` en `package-app.sh` | `KYU_SIGN_IDENTITY` | No | Sí | No |
@@ -80,7 +80,7 @@ Cómo firma cada app de Mac hoy (releído el 2026-12-14):
 | curado | `nu9ve_sign.py` en `sign-local.ts` (Tauri) | `CURADO_SIGNING_IDENTITY` | `Contents/Helpers/nu9ve` | Sí, con `Nu9veBuildID` | `bun run desktop:release` sobre `nu9ve_sign.py release`, publicada con `nu9ve_release.py`; Windows tiene el suyo |
 | Fractos | Xcode, firma manual con Apple Development | — | No | Sí | No |
 
-Sólo curado se ha publicado con Developer ID. De las tres que traen el agente, cada una en una carpeta distinta, curado lo ofrece al primer uso; Stalker y nüün, sólo en Ajustes.
+Sólo curado se ha publicado con Developer ID. De las tres que traen el agente, cada una en una carpeta distinta, curado lo ofrece al primer uso; devyat y nüün, sólo en Ajustes.
 
 ### 2.2 Publicar una release
 
@@ -187,7 +187,7 @@ Decisión del usuario del 2026-11-16 (CI sólo a mano): **el CI no corre en cada
 | --- | --- | --- |
 | kyu | `scripts/validate.sh`: Rust (formato, lint y pruebas), el framework del motor y Swift | Sí, primero |
 | SoundBender | `scripts/validate.sh`: motor en Rust (formato, lints, dorados), Swift; `cargo-deny` si está instalado | Sí, primero |
-| Stalker | `scripts/check.sh` | Sí |
+| devyat | `scripts/check.sh` | Sí |
 | curado | `bun run check` (TypeScript y pruebas), `bun run check:rust` y `bun run core:check` | Sí, como comando propio |
 | nüün | Su gate de motor y app, con dorados de Python y Rust | Sí |
 | core | `scripts/check-swift.sh`, `scripts/check-ts.sh`, `scripts/test-sync-core.sh`, el workspace de Rust y los `--check` de los ejemplos | — |
@@ -226,17 +226,17 @@ Releído en los repos el 2026-11-28. Cada práctica, con quién ya la tiene; la 
 
 | Práctica | Ya la tienen | Falta en |
 | --- | --- | --- |
-| `vendor/nu9ve-core/** -text` en `.gitattributes` ([README](../README.md#cómo-lo-usa-una-app)) | neuf; nüün y curado fuerzan LF en todo el repo | Clipper, kyu, SoundBender, Stalker y Fractos; nove pasa de `text eol=lf` a `-text` |
-| Un gate local de un comando que corre `--check` (§3) | kyu y SoundBender (`scripts/validate.sh`), Stalker (`scripts/check.sh`), Fractos (`scripts/verify-packages.sh`) | Clipper, nove y nüün (está en su CI, no en un script); neuf (lo corre al construir); curado (repartido en varios comandos) |
-| Firmar con `scripts/nu9ve_sign.py` (§2.1) | SoundBender, Stalker, nüün, nove, kyu, jiu, neuf y curado | Fractos (firma con Xcode) |
-| Publicar con `nu9ve_sign.py release` y estampar `Nu9veBuildDate` (§2.2) | curado; SoundBender (lista, sin publicar); la fecha, también Stalker, nüün, kyu, jiu y Fractos | Las demás |
-| Guardar la build anterior al instalar (§2) | nüün, Fractos | kyu (la borra), Stalker (copia encima), nove (a mano), Clipper (sin instalador) |
-| QA por `<APP>_QA_ROOT` (§1) | nüün, nove, Stalker, neuf | curado (sólo propuesto), kyu (un argumento), Clipper (raíces sueltas), Fractos (`MAC_QA_*`); SoundBender usa el nombre viejo `SOUNDSHOP_` |
+| `vendor/nu9ve-core/** -text` en `.gitattributes` ([README](../README.md#cómo-lo-usa-una-app)) | neuf; nüün y curado fuerzan LF en todo el repo | Clipper, kyu, SoundBender, devyat y Fractos; nove pasa de `text eol=lf` a `-text` |
+| Un gate local de un comando que corre `--check` (§3) | kyu y SoundBender (`scripts/validate.sh`), devyat (`scripts/check.sh`), Fractos (`scripts/verify-packages.sh`) | Clipper, nove y nüün (está en su CI, no en un script); neuf (lo corre al construir); curado (repartido en varios comandos) |
+| Firmar con `scripts/nu9ve_sign.py` (§2.1) | SoundBender, devyat, nüün, nove, kyu, jiu, neuf y curado | Fractos (firma con Xcode) |
+| Publicar con `nu9ve_sign.py release` y estampar `Nu9veBuildDate` (§2.2) | curado; SoundBender (lista, sin publicar); la fecha, también devyat, nüün, kyu, jiu y Fractos | Las demás |
+| Guardar la build anterior al instalar (§2) | nüün, Fractos | kyu (la borra), devyat (copia encima), nove (a mano), Clipper (sin instalador) |
+| QA por `<APP>_QA_ROOT` (§1) | nüün, nove, devyat, neuf | curado (sólo propuesto), kyu (un argumento), Clipper (raíces sueltas), Fractos (`MAC_QA_*`); SoundBender usa el nombre viejo `SOUNDSHOP_` |
 | Comprobar que no falte ninguna cadena traducida (`scripts/check_localization.py`) | nüün | curado, nove y SoundBender, que tienen interfaz en dos idiomas |
 | Comprobar los enlaces de los documentos sin red | SoundBender (`scripts/check-docs.py` en `validate.sh`), Fractos (`scripts/verify-docs.sh`) | Todas las demás |
-| Registro de decisiones | curado (`DECISIONS.md`), SoundBender (`docs/decisions/`), nove (`docs/decisions.md`) | Clipper, neuf y Stalker; kyu, nüün y Fractos lo tienen a medias |
-| Certificado de desarrollo estable, para que los permisos de macOS (micrófono, pantalla) sigan entre builds | Stalker (`scripts/create-dev-certificate.sh`) | Las que piden permisos: nüün, nove, Fractos |
-| Fijar el motor de otra app por commit y comprobarlo | neuf (`engine.lock.json`, `check-engine.py`) | Kyū y Stalker, cuando fijen el motor de nüün |
+| Registro de decisiones | curado (`DECISIONS.md`), SoundBender (`docs/decisions/`), nove (`docs/decisions.md`) | Clipper, neuf y devyat; kyu, nüün y Fractos lo tienen a medias |
+| Certificado de desarrollo estable, para que los permisos de macOS (micrófono, pantalla) sigan entre builds | devyat (`scripts/create-dev-certificate.sh`) | Las que piden permisos: nüün, nove, Fractos |
+| Fijar el motor de otra app por commit y comprobarlo | neuf (`engine.lock.json`, `check-engine.py`) | Kyū y devyat, cuando fijen el motor de nüün |
 | `cargo deny` con el `deny.toml` del core en el gate | SoundBender (`validate.sh`) | Las demás con Rust: nüün, Clipper, nove, curado |
 | Respaldar la base antes de migrarla, y una copia diaria con `VACUUM INTO` | kyu (su decisión 9) | Las que migran una base SQLite: nüün, nove, Clipper |
 | `sys.dont_write_bytecode` para no dejar `__pycache__` dentro de `vendor/` | Clipper, nove y nüün | Las que corren Python de la copia |
@@ -252,7 +252,7 @@ Dónde están hoy, app por app:
 | neuf | Sí | Parcial | Parcial | No | No | No | Sí | No | Sí |
 | kyu | Parcial | No | Sí | Parcial | No | No | Sí | No | No |
 | SoundBender | Sí | Parcial | Sí | Sí | No | Sí | Sí | No | No |
-| Stalker | Sí | No | Sí | No | No | Parcial | Sí | No | No |
+| devyat | Sí | No | Sí | No | No | Parcial | Sí | No | No |
 | nüün | Sí | Sí | Parcial | Parcial | Sí | Sí | Sí | Sí | Parcial |
 | Fractos | Parcial | Sí | Sí | Parcial | No | Parcial | No | No | No |
 
@@ -260,7 +260,7 @@ El CI está a mano en todas. nüün conserva un `.gitlab-ci.yml` sin remoto que 
 
 ## 7. Apps con controlador
 
-Lo que aprendió nüün en E2 (efectos en el controlador (documento retirado)) al ser cliente de [`nu9ve-surface-v1`](../contracts/nu9ve-surface-v1.md) con el agente 0.5.0 y el Launchpad Pro, pedido por el usuario el 2026-11-30 para Stalker, SoundBender y las que vengan. El contrato dice qué se manda; esto, cómo lo hace bien una app.
+Lo que aprendió nüün en E2 (efectos en el controlador (documento retirado)) al ser cliente de [`nu9ve-surface-v1`](../contracts/nu9ve-surface-v1.md) con el agente 0.5.0 y el Launchpad Pro, pedido por el usuario el 2026-11-30 para devyat, SoundBender y las que vengan. El contrato dice qué se manda; esto, cómo lo hace bien una app.
 
 - **La vida del aparato es la de [surface §7.1](../contracts/nu9ve-surface-v1.md#71-la-vida-del-aparato)**, con o sin agente: abrir con `init` y todo apagado, redibujar al volver al frente, soltarlo cuando aparece el agente, `blackout` como último mensaje en modo directo, y las señales `SIGTERM` y `SIGINT` por el mismo camino que salir del menú (la señal sólo marca una bandera).
 - **Al salir, apagar y esperar antes del `bye`.** Acciones a `off`, efectos fuera, unos 350 ms y `bye`: `SurfaceClient.leave(after:then:)` de `Nu9veSurface`, o `Client::leave(LEAVE_DELAY)` de [`nu9ve-surface`](../rust/nu9ve-surface/README.md) en Rust. En `applicationShouldTerminate`, `surface.leave { NSApp.reply(toApplicationShouldTerminate: true) }` y `return .terminateLater`. Desde la 0.5.1 el agente también apaga el aparato al irse la última app, pero así la app no depende de eso y otra app que siga conectada no hereda sus luces.
@@ -270,7 +270,7 @@ Lo que aprendió nüün en E2 (efectos en el controlador (documento retirado)) a
 - **En las pruebas, esperar «contiene», no «el último efecto».** El orden de los mensajes varía (estados, efectos y `focus` salen por caminos distintos): esperar con un plazo (`eventually`) a que lo enviado contenga lo esperado, nunca a que el último mensaje sea uno dado. En nüün dos esperas por tiempo eran frágiles y se pasaron a `eventually`.
 - **Firmar siempre con la identidad del equipo.** Una build ad hoc (por ejemplo, olvidar `--identity`) hace que macOS vuelva a pedir permisos y el llavero vuelva a preguntar ([§2.1](#21-firmar-y-notarizar)). Si una build salió ad hoc, se reinstala firmada.
 
-Quién lo tiene hoy: nüün, todo (en su copia, con su `CatchupSurface.leave` y su `FakeAgent`; pasa a los del core al volver a fijarlo). Stalker y SoundBender, ninguno todavía.
+Quién lo tiene hoy: nüün, todo (en su copia, con su `CatchupSurface.leave` y su `FakeAgent`; pasa a los del core al volver a fijarlo). devyat y SoundBender, ninguno todavía.
 
 ## 8. Mantener esta guía
 

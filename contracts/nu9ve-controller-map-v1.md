@@ -1,6 +1,6 @@
 # Controladores: perfil físico v2 y mapa v1
 
-Estado: **vigente** desde el 2026-12-04, con versiones menores del 2026-12-07 (`range`, y `argument` como texto u objeto) y del 2026-12-11 (clases, papeles y mapeo por omisión, §7). Cambia sólo por versión. Dice cómo se describe un controlador físico (qué manda cada control y cómo se encienden sus luces) y cómo una app guarda qué hace cada control. Nace de M0 de Stalker: el Launchpad Pro con sus LEDs, probado en el aparato ([diseño](https://github.com/nu9ve/stalker/blob/main/docs/2026-11-27-diseno-m0-midi-y-e1-escena.md#2-m0-midi)). La forma del mapa es la del preset de curado, con la acción como id de catálogo. Lo implementan [`Nu9veMIDI`](../swift/README.md#nu9vemidi) en Swift y, desde el 2026-11-27, [`nu9ve-midi`](../rust/nu9ve-midi/README.md#perfil-físico-v2-y-luces) en Rust, con los mismos casos ([`data/midi/controller-vectors-v1.json`](../data/midi/controller-vectors-v1.json)).
+Estado: **vigente** desde el 2026-12-04, con versiones menores del 2026-12-07 (`range`, y `argument` como texto u objeto) y del 2026-12-11 (clases, papeles y mapeo por omisión, §7). Cambia sólo por versión. Dice cómo se describe un controlador físico (qué manda cada control y cómo se encienden sus luces) y cómo una app guarda qué hace cada control. Nace de M0 de devyat: el Launchpad Pro con sus LEDs, probado en el aparato. La forma del mapa es la del preset de curado, con la acción como id de catálogo. Lo implementan [`Nu9veMIDI`](../swift/README.md#nu9vemidi) en Swift y, desde el 2026-11-27, [`nu9ve-midi`](../rust/nu9ve-midi/README.md#perfil-físico-v2-y-luces) en Rust, con los mismos casos ([`data/midi/controller-vectors-v1.json`](../data/midi/controller-vectors-v1.json)).
 
 **Debe** es obligatorio. **Conviene** es lo recomendado. «Perfil» es el archivo de un modelo de aparato en [`data/midi/`](../data/midi/). «Mapa» es lo que guarda una app: control → acción. «Catálogo» es el de [interacción §1](nu9ve-interaction-v1.md#1-un-solo-catálogo).
 
@@ -63,7 +63,7 @@ Una app no escribe bytes: pide una luz por su sentido y el perfil la dibuja.
 | Parte | Valores |
 | --- | --- |
 | Color | Uno de los nueve de la §1, o ninguno (apagada) |
-| Color exacto | Opcional: `#rrggbb`, sólo con un color. Lo dibuja el perfil que tiene `rgb` (§1); los demás dibujan el color, que la app elige como el más cercano de los nueve. Versión menor del 2026-11-29, pedida por Stalker para el color de un *look* |
+| Color exacto | Opcional: `#rrggbb`, sólo con un color. Lo dibuja el perfil que tiene `rgb` (§1); los demás dibujan el color, que la app elige como el más cercano de los nueve. Versión menor del 2026-11-29, pedida por devyat para el color de un *look* |
 | Tenue | Sí o no |
 | Movimiento | `solid`, `flash` o `pulse` |
 
@@ -110,7 +110,7 @@ Las luces siguen el estado de cada acción (`off`, `available`, `active`, `warni
 - **Debe:** si un archivo editado a mano repite un control, gana el primero y la app lo dice.
 - **Debe:** se escribe con las reglas de [`nu9ve-fs-v1`](nu9ve-fs-v1.md) (temporal hermano y rename) en modo `Plain`, sin vaciar la caché del disco, dentro de la carpeta de la app (en QA, la de su raíz de QA).
 - **Conviene:** «volver a fábrica», con el mapa de fábrica de la app.
-- Hoy cada app guarda un mapa (Stalker: `~/Library/Application Support/Stalker/controllers.json`). Guardarlo por aparato, app, modo y perfil de la persona es [`nu9ve-surface-v1` §6](nu9ve-surface-v1.md#6-mapas-por-aparato-app-modo-y-perfil).
+- Hoy cada app guarda un mapa (devyat: `~/Library/Application Support/devyat/controllers.json`). Guardarlo por aparato, app, modo y perfil de la persona es [`nu9ve-surface-v1` §6](nu9ve-surface-v1.md#6-mapas-por-aparato-app-modo-y-perfil).
 
 ## 4. Lectura en vivo
 

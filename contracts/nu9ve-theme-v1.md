@@ -179,7 +179,7 @@ Decisión del usuario (2026-11-07). Cada app ofrece el mismo juego en tres parte
 | nove | Por definir (Atlántico / Carta náutica / Anochecer) | Por preguntar | Pendientes |
 | neuf | Por definir (cine francés) | Por preguntar | Pendientes |
 | SoundShop | Original (lienzo espectral) | Por preguntar | Pendientes |
-| Stalker | Cristal con el rojo constructivista (Красный) | Por preguntar (tiene Gótico) | Macintosh, Windows 9x y Terminal hechos (2026-11-26) |
+| devyat | Cristal con el rojo constructivista (Красный) | Por preguntar (tiene Gótico) | Macintosh, Windows 9x y Terminal hechos (2026-11-26) |
 
 - **Debe:** el mismo skin tiene las mismas medidas, textura y fuentes por rol en todas las apps. Eso es lo que hace que se sienta como un skin compartido.
 - **Debe:** dither con la matriz Bayer 8×8 común, umbral `(m + 0.5) / 64`:
@@ -223,7 +223,7 @@ Cada app se llama «nueve» en un idioma, y ese idioma da su referencia cultural
 | **neuf** | Francés | El cine francés | Por definir | Direcciones posibles: blanco y negro de nouvelle vague, grano de película, cartela con serif Didone. El video y el preview no se tiñen |
 | **Fractos** | — | El universo de Fractos | Por tema | Todo el catálogo, sonido y háptica por tema y el lenguaje Crystal |
 | **SoundShop** | — | El sonido como lienzo | Original · lima | La pincelada de espectrograma de `BrandMark` |
-| **Stalker** | Ruso: «Девять» (desde el 2026-11-26; sólo la identidad visual, la app sigue llamándose Stalker) | El constructivismo y la «zona» de *Stalker*, de Tarkovski | Cristal · rojo constructivista (Красный) | Presets Красный, Зона, Сепия y Бетон: rojo, negro y crema, diagonales, grotesca condensada; sin símbolos políticos, como la cruz suiza en nüün. El ícono de la barra sigue monocromo en plantilla (rojo al grabar, naranja con problemas) y nada del tema corre mientras se graba |
+| **devyat** | Ruso: «Девять» (desde el 2026-11-26; sólo la identidad visual, la app sigue llamándose devyat) | El constructivismo y la «zona» de *devyat*, de Tarkovski | Cristal · rojo constructivista (Красный) | Presets Красный, Зона, Сепия y Бетон: rojo, negro y crema, diagonales, grotesca condensada; sin símbolos políticos, como la cruz suiza en nüün. El ícono de la barra sigue monocromo en plantilla (rojo al grabar, naranja con problemas) y nada del tema corre mientras se graba |
 
 [product.md de nove]: ../../nove/docs/product.md
 
@@ -261,7 +261,7 @@ El comportamiento está en [macos-app-v1](macos-app-v1.md). Aquí va solo el asp
 - **Secciones** (2026-12-08, desde nüün): la cabecera de una sección de contenido **debe** ser `Nu9veSectionHeader`: el título en el rol `heading` (§6) y `ink`, la cuenta en `muted` con cifras de ancho fijo (Terminal entre corchetes, Macintosh y Windows 9x en una caja de 1 pt, Gótico en una placa de `raised` con `line`, Cristal en una cápsula de `raised`), un indicador pequeño mientras carga y las acciones a la derecha en tamaño pequeño. VoiceOver la lee como encabezado con su cuenta. Puede llevar debajo un subtítulo en `muted`, con lo que la persona necesita para decidir, y junto al título una ⓘ (`Nu9veInfoButton`) que abre en un popover lo que basta leer una vez. Una lista o un panel sin nada **debe** decirlo con `Nu9veEmptyState`: icono decorativo y una línea en `muted`, con una acción opcional, o un título en `heading` e `ink` que dice qué no hay y un mensaje en `muted` que dice qué aparecerá y cómo llega; centrado en su espacio, o compacto en una línea para un panel que se pliega en su cabecera. En Terminal el texto va en monoespaciada, con `>` una vez al principio y sin icono.
 - **Ajustes:** barra lateral con secciones; la sección activa en `accentSoft`. Apariencia e Idioma son secciones separadas.
 - **Menús (`NSMenu`) y menús contextuales:** nativos y sin tema. Los popovers propios siguen el skin.
-- **Icono en la barra de menús:** SF Symbol en plantilla monocromo, que el sistema adapta. La actividad se indica con un sufijo: `•` necesita atención, `…` trabaja (nüün). Solo los estados críticos llevan color de sistema: rojo al grabar, naranja con problemas (Stalker). Nunca se tiñe con el acento de la app.
+- **Icono en la barra de menús:** SF Symbol en plantilla monocromo, que el sistema adapta. La actividad se indica con un sufijo: `•` necesita atención, `…` trabaja (nüün). Solo los estados críticos llevan color de sistema: rojo al grabar, naranja con problemas (devyat). Nunca se tiñe con el acento de la app.
 - **Señales de interacción:** una app que añade sonido o háptica usa el vocabulario de Fractos (`hover`, `press`, `select`, `tab`, `toggleOn`/`toggleOff`, `expand`/`collapse`, `popupOpen`/`popupClose`). La háptica es solo para Force Touch y se puede apagar en Ajustes. Un gesto da una sola señal.
 
 ## 9. Idioma

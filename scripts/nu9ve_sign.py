@@ -1,4 +1,4 @@
-"""Signing, notarizing and releasing a macOS app of the suite, as nüün, nove and Stalker each did on their own.
+"""Signing, notarizing and releasing a macOS app of the suite, as nüün, nove and devyat each did on their own.
 
 Standard library only and Python 3.9, so an app runs its pinned copy with the system Python:
 

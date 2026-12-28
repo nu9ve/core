@@ -1,13 +1,13 @@
 # Un controlador para toda la suite v1
 
-Estado: **vigente** desde el 2026-12-04. Cambia sólo por versión. Transporte: un socket local con marcos (§2). Dice cómo un mismo controlador físico sirve a varias apps a la vez: el **agente `nu9ve`** ([`nu9ve-agent-v1`](nu9ve-agent-v1.md)) es el único que abre el aparato y pinta sus luces, y cada app le declara su catálogo, le avisa sus estados y recibe sus acciones. La pidió el usuario después de M0 de Stalker ([diseño §7](https://github.com/nu9ve/stalker/blob/main/docs/2026-11-27-diseno-m0-midi-y-e1-escena.md#7-dirección-un-controlador-para-toda-la-suite)). El perfil del aparato y el mapa de cada app son de [`nu9ve-controller-map-v1`](nu9ve-controller-map-v1.md).
+Estado: **vigente** desde el 2026-12-04. Cambia sólo por versión. Transporte: un socket local con marcos (§2). Dice cómo un mismo controlador físico sirve a varias apps a la vez: el **agente `nu9ve`** ([`nu9ve-agent-v1`](nu9ve-agent-v1.md)) es el único que abre el aparato y pinta sus luces, y cada app le declara su catálogo, le avisa sus estados y recibe sus acciones. La pidió el usuario después de M0 de devyat. El perfil del aparato y el mapa de cada app son de [`nu9ve-controller-map-v1`](nu9ve-controller-map-v1.md).
 
 **Debe** es obligatorio. **Conviene** es lo recomendado. «Superficie» es el aparato visto por la suite: sus controles, sus luces y quién manda en cada uno. «Página» es la app que el aparato controla ahora. «Zona» son controles que pertenecen a una app aunque no tenga la página.
 
 ## 0. Lo que decidió el usuario (2026-11-27)
 
 - Lo genérico va al core para que todas las apps lo reusen y lo mejoren: entrada y salida MIDI, perfiles, mapas, luces y sus animaciones, y el configurador. Lo que se acciona es de cada app.
-- Un mismo aparato controla la app que está al frente y, a la vez, la que graba de fondo. Por ejemplo, Stalker graba mientras se usa SoundBender: se cambia de página desde el aparato y se controlan las dos.
+- Un mismo aparato controla la app que está al frente y, a la vez, la que graba de fondo. Por ejemplo, devyat graba mientras se usa SoundBender: se cambia de página desde el aparato y se controlan las dos.
 - Hay modos y perfiles: según el perfil de la persona ([`nu9ve-profile-v1`](nu9ve-profile-v1.md)) y según si se está grabando ([`nu9ve-recording-v1`](nu9ve-recording-v1.md)).
 - Sin un proceso por app: lo resuelve el agente para todas, lo más eficiente posible. Nada corre en reposo y todo va por eventos.
 - Cada app configura a su manera, sobre piezas comunes. nüün ve los perfiles y mapas de todas.
@@ -23,7 +23,7 @@ Estado: **vigente** desde el 2026-12-04. Cambia sólo por versión. Transporte: 
 | nüün | Lee todos los mapas y muestra aparatos, apps, perfiles y conflictos. No edita los de otras apps |
 
 - **Debe:** las luces de un aparato tienen **un solo dueño**. CoreMIDI deja que varias apps lean el mismo aparato, pero si dos pintan, se pisan. WinMM suele dar cada puerto a un solo programa: ver §2.1.
-- **Debe — modo directo:** sin agente, o con un agente sin `surface_v1`, cada app abre el aparato sola, como Stalker en M0. Es la regla del agente: no hace falta para que una app funcione ([agente §0](nu9ve-agent-v1.md#0-para-qué-y-para-qué-no)).
+- **Debe — modo directo:** sin agente, o con un agente sin `surface_v1`, cada app abre el aparato sola, como devyat en M0. Es la regla del agente: no hace falta para que una app funcione ([agente §0](nu9ve-agent-v1.md#0-para-qué-y-para-qué-no)).
 - **Debe:** una app en modo directo que encuentra un agente con `surface_v1` **suelta** el aparato antes de conectarse: apaga lo que encendió y cierra su puerto. Después el agente lo abre y lo limpia entero.
 - **Debe:** una conexión por app. Un `hello` con el nombre de una app ya conectada reemplaza la conexión anterior, que el agente cierra.
 
@@ -75,7 +75,7 @@ Cada acción del catálogo de una app tiene un estado, y la app avisa cuando cam
 | `warning` | Pide atención o confirmación | Naranja parpadeando |
 
 - La app puede pedir otra luz para un estado (color, tenue, movimiento, [mapa §2](nu9ve-controller-map-v1.md#2-luces-que-pide-una-app)). Un mapeo puede cambiar el color.
-- **Debe — confirmar en el aparato:** una acción que llega de un controlador **no** abre un diálogo modal, porque la app suele estar al fondo y el diálogo queda escondido. Si la acción necesita confirmación, la app pone esa acción en `warning` y espera una segunda pulsación del mismo control antes de un plazo corto (Stalker: 4 s). Si no llega, la acción vuelve a su estado. El aviso va también a un lugar que no interrumpa (el menú, la barra). Lo mismo dice [interacción §1](nu9ve-interaction-v1.md#1-un-solo-catálogo).
+- **Debe — confirmar en el aparato:** una acción que llega de un controlador **no** abre un diálogo modal, porque la app suele estar al fondo y el diálogo queda escondido. Si la acción necesita confirmación, la app pone esa acción en `warning` y espera una segunda pulsación del mismo control antes de un plazo corto (devyat: 4 s). Si no llega, la acción vuelve a su estado. El aviso va también a un lugar que no interrumpa (el menú, la barra). Lo mismo dice [interacción §1](nu9ve-interaction-v1.md#1-un-solo-catálogo).
 - **Debe:** el agente pinta con el perfil ([mapa §1](nu9ve-controller-map-v1.md#1-perfil-físico-v2)): al conectar, `init` y todo apagado; luego, sólo lo que cambia.
 
 ## 4. Mensajes
@@ -83,7 +83,7 @@ Cada acción del catálogo de una app tiene un estado, y la app avisa cuando cam
 App → agente:
 
 ```json
-{"type":"hello","contract":"nu9ve-surface/1","app":"stalker","pid":5120,"process_start_us":1795600000123456,
+{"type":"hello","contract":"nu9ve-surface/1","app":"devyat","pid":5120,"process_start_us":1795600000123456,
  "profile_id":"e64",
  "catalog":[
    {"id":"recording.toggle","title":"Grabar o detener","group":"Grabación","kind":"trigger"},
@@ -117,7 +117,7 @@ Agente → app:
 - Una acción `trigger` con `"momentary":true` envía `value:1` al pulsar y `value:0` al soltar, mientras la app conserve el control. En agentes anteriores cae en una pulsación sin valor. La app termina un gesto al perder la página o el aparato y al cerrar la conexión. Disponible en el agente 0.5.2.
 - **Debe:** `focus` con `"active": true` cuando la app pasa al frente (§5). `"active": false` puede mandarse y no quita la página.
 - `hidden` dice si la app tiene una ventana abierta (§7.1): `true` al cerrar la última, `false` al abrir una. `focus` con `"active": true` también lo termina. Un `hello` puede traer `"hidden": true` (una app que arranca oculta, §12.3). Un agente que lo entiende pone `hidden` en las `features` de su `welcome`; uno anterior lo ignora y la página queda como antes. Versión menor del 2026-12-14 (agente 0.9.0).
-- `welcome` y `devices` traen los aparatos abiertos: `device` (id del agente, estable mientras corre), `profile` (o `null`) y `port`. `page` dice de qué aparato es y, con `pinned`, si la página está fijada con el control de página: entonces `focus` no la mueve y el configurador puede decir «Página fijada en esta app» (pedido de Stalker, 2026-11-28).
+- `welcome` y `devices` traen los aparatos abiertos: `device` (id del agente, estable mientras corre), `profile` (o `null`) y `port`. `page` dice de qué aparato es y, con `pinned`, si la página está fijada con el control de página: entonces `focus` no la mueve y el configurador puede decir «Página fijada en esta app» (pedido de devyat, 2026-11-28).
 - **Debe:** `action` trae la acción del catálogo, su `argument` (texto; un objeto sólo con `object_arguments`, abajo; sin él, un mapeo con un objeto de argumento, [mapa §3](nu9ve-controller-map-v1.md#3-mapa), no se enruta por la página), y `value` (0 a 1, ya normalizado y filtrado) si es continua o `delta` si es relativa ([mapa §4](nu9ve-controller-map-v1.md#4-lectura-en-vivo)). Un botón en una acción continua manda `value` 1 y 0, alternando. `control` es el id del control en el perfil o, para una dirección cruda, su etiqueta (`CH 1 · NOTE 0x30`). `via` es `page` o `zone` (§5). `host_ns` es el reloj de host del mensaje MIDI, el mismo de la [señal de grabación §5](nu9ve-recording-v1.md#5-reloj-alinear-otra-línea-de-tiempo), para que una acción caiga en el instante exacto de la sesión.
 - **Debe:** una acción de disparo nunca se pierde ni se junta con otra. De una continua, si la app va atrasada, el agente manda sólo el último valor de cada control.
 - **Debe:** `released` dice que el agente soltó el aparato (va a actualizarse o a salir). La app no abre el aparato por su cuenta mientras la conexión siga viva.
@@ -180,7 +180,7 @@ Agente → app:
 
 1. **Efectos** de la app que tiene la página, en el orden en que los pidió. Dos efectos en un control se juntan tomando el canal más brillante.
 2. **Luces de acción** de esa app (§3).
-3. **Zonas** de otras apps (§5): la grabación de Stalker, siempre arriba.
+3. **Zonas** de otras apps (§5): la grabación de devyat, siempre arriba.
 4. **El control de página** (blanco, §5).
 
 - **Debe:** un efecto nunca pinta un control que una capa de arriba ocupa con una luz encendida, ni uno de una zona activa de otra app, aunque su luz esté apagada, ni el control de página.
@@ -202,7 +202,7 @@ Versión menor del 2026-11-29 (agente 0.5.0).
 
 - **Página:** por omisión es la **app que está al frente**, si tiene mapa para ese aparato. **Decidido por el usuario (2026-11-27):** cada app le avisa al agente con `focus` (§4) cuando pasa al frente; el agente no usa `NSWorkspace`. La página es de la última app con mapa que avisó `focus`; si ninguna avisó, de la primera que se conectó. Una app escondida (§7.1) no cuenta. Pasar al frente una app que no es de la suite no mueve la página. Avisa con `page` a la app que gana o pierde la página.
 - **Cambiar de página a mano:** un control reservado por aparato recorre las apps conectadas que tienen mapa. Cada pulsación fija la siguiente; después de la última, la página vuelve a seguir al frente. La página fijada gana a la del frente. El control se pinta blanco: tenue mientras la página sigue al frente, brillante mientras está fijada. Por omisión es el `pageControl` del perfil ([mapa §1](nu9ve-controller-map-v1.md#1-perfil-físico-v2)): en el Launchpad Pro, «Session» (`top-5`). La persona lo cambia, o lo quita con `"pageControl": null`, en `suite.json` (§6). Es reservado: si un mapa le da una acción, el agente la ignora y el conflicto se muestra (§5). Con la página de la suite encendida (§12), es la última parada del recorrido: apps conectadas, página de la suite y, otra vez, la del frente.
-- **Zona:** un mapa puede marcar controles como zona de su app, con una condición: `always` o `recording` (mientras esa app graba). En su zona, la app recibe las acciones aunque no tenga la página. Así «Record» y «Click» del Launchpad siguen siendo de Stalker mientras graba con SoundBender al frente.
+- **Zona:** un mapa puede marcar controles como zona de su app, con una condición: `always` o `recording` (mientras esa app graba). En su zona, la app recibe las acciones aunque no tenga la página. Así «Record» y «Click» del Launchpad siguen siendo de devyat mientras graba con SoundBender al frente.
 - **Debe:** si dos zonas activas quieren el mismo control, gana la de la app que graba; si ninguna graba, la que se conectó primero. El conflicto se muestra en el configurador de las dos apps y en nüün.
 - **Conflictos que se muestran** (`SurfaceMaps` de `Nu9veSurface`), por perfil de la persona: dos apps con el mismo control en sus zonas para el mismo aparato (`zone`); un mapeo en el control de página, que el agente ignora (`reserved`); un control o una dirección repetidos en un mapa (`repeated`); y un mapa que no se lee (`unreadable`). Dos apps con el mismo control fuera de zonas no chocan: decide la página.
 - **Modos:** `normal` y `recording`. El agente pasa a `recording` cuando la señal de grabación dice `capturing` ([grabación §4](nu9ve-recording-v1.md#4-cómo-lee-un-consumidor)), sin sondear: vigila la carpeta. En `recording` se usa la sección `modes.recording` del mapa, si la hay. Sirve para quitar las acciones que no deben dispararse sin querer mientras se graba.
@@ -214,10 +214,10 @@ Versión menor del 2026-11-29 (agente 0.5.0).
   - `zones`: `[{"when":"recording","controls":["left-8","left-2"]}]`;
   - `modes`: `{"recording":{"mappings":[…]}}`, que reemplaza los mapeos de esos controles en ese modo.
 - **Un mapa con `classes`** ([mapa §7](nu9ve-controller-map-v1.md#7-clases-papeles-y-mapeo-por-omisión)): el agente resuelve sus capas por cada puerto presente y mapea también los aparatos que reconoce por los `ports` de sus perfiles, sin entrada en `devices[]` (agente 0.7.0); con `generic`, también un aparato que ningún perfil nombra, que aprende a medida que se toca (agente 0.7.1). Un mapa sin `classes` sigue igual.
-- **Un mapa sin `zones`** (de antes de las zonas, o de una app que no las usa): sus controles son de la app sólo cuando tiene la página. El agente no adivina zonas. Si la app quiere las suyas de fábrica, las escribe en su mapa al migrarlo, como hace Stalker.
+- **Un mapa sin `zones`** (de antes de las zonas, o de una app que no las usa): sus controles son de la app sólo cuando tiene la página. El agente no adivina zonas. Si la app quiere las suyas de fábrica, las escribe en su mapa al migrarlo, como hace devyat.
 - **Debe:** cada app escribe **sólo** su archivo, con su configurador. El agente los lee y los vuelve a leer cuando cambian (eventos del sistema de archivos, no sondeo). nüün los lee todos.
 - **`suite.json`** en la raíz de `controllers/`: lo que no es de ninguna app. El control de cambiar de página por aparato: `{"schemaVersion":1,"devices":[{"match":"Launchpad Pro","pageControl":"bottom-8"}]}`, o `null` para ninguno (sin él, vale el del perfil), y la página de la suite, `suitePage` (§12). Ninguna app lo escribe salvo la que la persona usa como su editor; las demás lo leen.
-- Con agente, el archivo propio de una app (Stalker: `controllers.json`) pasa a esta carpeta. Sin agente, la app sigue leyendo el mismo archivo en modo directo, así que no hay dos verdades.
+- Con agente, el archivo propio de una app (devyat: `controllers.json`) pasa a esta carpeta. Sin agente, la app sigue leyendo el mismo archivo en modo directo, así que no hay dos verdades.
 
 ## 7. Si el agente se cae o se actualiza
 
@@ -259,9 +259,9 @@ Versión menor del 2026-12-08. Vale para toda app con controlador: la que lo abr
 | C0 | `Nu9veMIDI` en `swift/` | core, **hecho el 2026-11-27** |
 | C1 | Perfil v2 y [`nu9ve-controller-map-v1`](nu9ve-controller-map-v1.md) | core, **hecho el 2026-11-27** |
 | C2 | Este contrato | core: propuesta, con el transporte decidido |
-| C3 | El agente como dueño del aparato (`surface_v1`, MIDI en Rust con el perfil v2), con Stalker como primer cliente y su modo directo | core: **C3a, C3b y C3c hechos el 2026-11-27** (`nu9ve-midi` con luces y CoreMIDI; el agente 0.3.0 con el socket). Falta C3d, Stalker |
+| C3 | El agente como dueño del aparato (`surface_v1`, MIDI en Rust con el perfil v2), con devyat como primer cliente y su modo directo | core: **C3a, C3b y C3c hechos el 2026-11-27** (`nu9ve-midi` con luces y CoreMIDI; el agente 0.3.0 con el socket). Falta C3d, devyat |
 | C5 | El cliente en Rust, [`nu9ve-surface`](../rust/nu9ve-surface/README.md): socket, `hello`, estados, efectos, acciones, la espera de 2 s y el modo directo, los argumentos objeto y las páginas dentro de una app resueltas por la app (§11) | core, **hecho el 2026-12-08**; primera app, curado |
-| C4 | Una segunda app (SoundBender o curado), las piezas comunes del configurador en `swift/` (la cara del aparato, la fila con «Aprender», la insignia de estado; el borrador es la página «Controles» de Stalker) y la vista de conjunto en nüün | core y cada app |
+| C4 | Una segunda app (SoundBender o curado), las piezas comunes del configurador en `swift/` (la cara del aparato, la fila con «Aprender», la insignia de estado; el borrador es la página «Controles» de devyat) y la vista de conjunto en nüün | core y cada app |
 
 ## 10. Decisiones abiertas
 
@@ -362,7 +362,7 @@ En `controllers/suite.json` (§6), bajo `suitePage`. Tiene la forma de un [mapa 
 - **2026-12-08, `nu9ve agent` 0.6.1:** argumentos objeto con `features: ["object_arguments"]` en `hello` y `welcome` (§4); la vida del aparato, con y sin agente (§7.1); la propuesta de páginas dentro de una app con condiciones por capacidad (§11); el cliente en Rust (C5). Versión menor: sin `features`, nada cambia.
 - **2026-11-30, `nu9ve agent` 0.5.1:** el efecto `sweep` (§4.1), pedido por el usuario para «Transferir» en la compacta de nüün. Versión menor: un agente que no lo conoce contesta `effect_unknown`, y una app lo manda sólo si está en `effects` del `welcome`.
 - **2026-11-29, `nu9ve agent` 0.5.0:** efectos (§4.1: `effect`, `effect_stop`, `effect_done`, `effect_unknown`, y `effects` y `fps` en `welcome`), sus capas, y el aparato que se va o sale de su modo (§4.2, `mode_ok` en `devices`). Versión menor: una app vieja no los ve, y una nueva sin `effects` en el `welcome` no los manda.
-- **2026-11-28, `nu9ve agent` 0.3.1:** `pinned` en `page`; el socket aparece ya privado; regla de los mapas sin `zones`. Lo encontró Stalker en su QA de C3d.
+- **2026-11-28, `nu9ve agent` 0.3.1:** `pinned` en `page`; el socket aparece ya privado; regla de los mapas sin `zones`. Lo encontró devyat en su QA de C3d.
 - **2026-11-27, con C3c:** `focus` en lugar de `NSWorkspace` (decisión del usuario); `device` en `page`; `port` en `devices`; `color` en el catálogo y el orden de las luces; la ruta del socket en `engine_info`; `suite.json` en la raíz; una conexión por app. Sigue siendo `nu9ve-surface/1`: nadie la usaba.
 
 Un tipo de mensaje o un campo opcional nuevo es una versión menor, con el estado al día en su commit. Cambiar el significado de un mensaje o las reglas de dueño de la §1 es `nu9ve-surface/2`.

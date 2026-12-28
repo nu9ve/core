@@ -55,7 +55,7 @@ if [[ $# -eq 0 && -d swift/Sources ]]; then
 fi
 
 # The suite's apps, as their code and bundles name them.
-apps='fractos|nuun|nüün|n-creator-utils|nove|curado|kyu|soundbender|soundshop|neuf|stalker|clipper'
+apps='fractos|nuun|nüün|n-creator-utils|nove|curado|kyu|soundbender|soundshop|neuf|stalker|devyat|clipper'
 code_files=()
 while IFS= read -r f; do
     code_files+=("${f}")

@@ -16,7 +16,7 @@ Referencias leídas en el código el 2026-11-22 (el detalle, con archivos, en co
 | neuf | Código de tiempo fijo y dos relojes con nombre |
 | Fractos | Mes por teclado; editor con el problema en línea; piezas de estado |
 | Clipper | Buscar en un texto: siguiente, anterior, marcar todas |
-| Stalker | «Entrada guardada · no disponible» |
+| devyat | «Entrada guardada · no disponible» |
 
 ## 1. Vocabulario
 

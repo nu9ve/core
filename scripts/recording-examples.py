@@ -184,7 +184,7 @@ QPC = {'clock': 'qpc', 'value': 987654321012, 'timescale': 10000000}
 
 def doc(**changes):
     base = {
-        'contract': 'nu9ve-recording/1', 'app': 'stalker', 'app_version': '0.6.0', 'pid': 5120,
+        'contract': 'nu9ve-recording/1', 'app': 'devyat', 'app_version': '0.6.0', 'pid': 5120,
         'process_start_us': 1795600000123456, 'seq': 7, 'state': 'recording', 'session_id': SESSION,
         'epoch': EPOCH, 'epoch_wall_clock': '2026-11-27T18:00:00.123Z',
         'captures': ['screen', 'system_audio', 'microphone'], 'ended_at': None,
@@ -210,7 +210,7 @@ FINALIZING = dict(state='finalizing', ended_at='2026-11-27T18:12:31Z', seq=8)
 def build():
     record_cases = []
 
-    def case(name, body, want, file_name='stalker.json'):
+    def case(name, body, want, file_name='devyat.json'):
         got = problem(file_name, body)
         assert got == want, (name, got, want)
         entry = {'name': name, 'file': file_name, 'text': body, 'problem': want}
@@ -268,12 +268,12 @@ def build():
         ('pid reused by another process', {'5120': {'own_user': True, 'start_us': 1795600099000000}}, 'stale'),
         ('pid of another user', {'5120': {'own_user': False, 'start_us': 1795600000123456}}, 'stale'),
     ]:
-        got = status('stalker.json', text(doc()), procs)
+        got = status('devyat.json', text(doc()), procs)
         assert got == want, name
-        liveness_cases.append({'name': name, 'file': 'stalker.json', 'text': text(doc()), 'processes': procs,
+        liveness_cases.append({'name': name, 'file': 'devyat.json', 'text': text(doc()), 'processes': procs,
                                'status': want})
-    assert status('stalker.json', text(doc(pid=0)), live) == 'invalid'
-    liveness_cases.append({'name': 'an invalid file is never live', 'file': 'stalker.json',
+    assert status('devyat.json', text(doc(pid=0)), live) == 'invalid'
+    liveness_cases.append({'name': 'an invalid file is never live', 'file': 'devyat.json',
                            'text': text(doc(pid=0)), 'processes': live, 'status': 'invalid'})
 
     stage = {'escenario.json': text(doc(app='escenario', pid=6200, process_start_us=1795600050000000,
@@ -282,15 +282,15 @@ def build():
     derive_cases = []
     for name, files, procs in [
         ('empty folder', {}, live),
-        ('recording', {'stalker.json': text(doc())}, live),
-        ('recording on Windows', {'stalker.json': text(doc(epoch=QPC))}, live),
-        ('preparing: quiet, not capturing yet', {'stalker.json': text(doc(**PREPARING))}, live),
-        ('finalizing: neither quiet nor capturing', {'stalker.json': text(doc(**FINALIZING))}, live),
-        ('idle', {'stalker.json': text(doc(**IDLE))}, live),
-        ('died recording: counts as idle', {'stalker.json': text(doc())}, {}),
-        ('an invalid file counts as idle', {'stalker.json': text(doc(epoch=None))}, live),
-        ('temporaries are not listed', {'.stalker.json.3f2a.tmp': text(doc())}, live),
-        ('two producers at once', {'stalker.json': text(doc(**FINALIZING)), **stage}, both),
+        ('recording', {'devyat.json': text(doc())}, live),
+        ('recording on Windows', {'devyat.json': text(doc(epoch=QPC))}, live),
+        ('preparing: quiet, not capturing yet', {'devyat.json': text(doc(**PREPARING))}, live),
+        ('finalizing: neither quiet nor capturing', {'devyat.json': text(doc(**FINALIZING))}, live),
+        ('idle', {'devyat.json': text(doc(**IDLE))}, live),
+        ('died recording: counts as idle', {'devyat.json': text(doc())}, {}),
+        ('an invalid file counts as idle', {'devyat.json': text(doc(epoch=None))}, live),
+        ('temporaries are not listed', {'.devyat.json.3f2a.tmp': text(doc())}, live),
+        ('two producers at once', {'devyat.json': text(doc(**FINALIZING)), **stage}, both),
     ]:
         derive_cases.append({'name': name, 'files': files, 'processes': procs, 'derived': derive(files, procs)})
     by_name = {c['name']: c['derived'] for c in derive_cases}
@@ -299,7 +299,7 @@ def build():
         {**by_name['recording']['sessions'][0], 'epoch': QPC}]}
     assert by_name['preparing: quiet, not capturing yet'] == {
         'capturing': False, 'quiet': True,
-        'sessions': [{'app': 'stalker', 'session_id': SESSION, 'state': 'preparing',
+        'sessions': [{'app': 'devyat', 'session_id': SESSION, 'state': 'preparing',
                       'captures': ['screen', 'system_audio', 'microphone'], 'epoch': None}]}
     assert not by_name['finalizing: neither quiet nor capturing']['quiet']
     assert by_name['died recording: counts as idle'] == {'capturing': False, 'quiet': False, 'sessions': []}
@@ -344,9 +344,9 @@ def build():
         ('macos', {'HOME': '/Users/ana', 'NU9VE_RECORDING_DIR': '/tmp/qa/recording'}, None, '/tmp/qa/recording'),
         ('macos', {'HOME': '/Users/ana', 'NU9VE_RECORDING_DIR': 'qa/recording'}, None, None),
         ('windows', {}, None, None),
-        ('macos', {'HOME': '/Users/ana'}, '/tmp/qa-stalker', '/tmp/qa-stalker/Library/Application Support/nu9ve/recording'),
+        ('macos', {'HOME': '/Users/ana'}, '/tmp/qa-devyat', '/tmp/qa-devyat/Library/Application Support/nu9ve/recording'),
         ('windows', {'LOCALAPPDATA': 'C:\\Users\\ana\\AppData\\Local'}, 'D:\\qa', 'D:\\qa\\AppData\\Local\\nu9ve\\recording'),
-        ('macos', {'HOME': '/Users/ana', 'NU9VE_RECORDING_DIR': '/tmp/qa/recording'}, '/tmp/qa-stalker', '/tmp/qa/recording'),
+        ('macos', {'HOME': '/Users/ana', 'NU9VE_RECORDING_DIR': '/tmp/qa/recording'}, '/tmp/qa-devyat', '/tmp/qa/recording'),
     ]
     folder_cases = []
     for platform, env, qa_root, want in folders:
@@ -355,8 +355,8 @@ def build():
         folder_cases.append({'platform': platform, 'env': env, 'qa_root': qa_root, 'dir': want})
 
     name_cases = []
-    for file_name, want in [('stalker.json', True), ('escenario.json', True), ('.stalker.json.3f2a.tmp', False),
-                            ('Stalker.json', False), ('stalker', False)]:
+    for file_name, want in [('devyat.json', True), ('escenario.json', True), ('.devyat.json.3f2a.tmp', False),
+                            ('Devyat.json', False), ('devyat', False)]:
         assert listed(file_name) == want, file_name
         name_cases.append({'file': file_name, 'listed': want})
 

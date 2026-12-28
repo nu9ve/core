@@ -1,8 +1,8 @@
 # Señal de grabación v1
 
-Estado: **vigente** desde el 2026-12-04. Cambia sólo por versión. Dice a cualquier app de la suite **si se está grabando en esta máquina**, qué sesión es y desde qué instante cuenta su reloj. Así una app calla sus sonidos y sus avisos mientras se graba, y alinea su propia línea de tiempo con la de la grabación. Lo pidió Stalker: la decisión del usuario del 2026-11-27 es que sea un contrato propio del core y no una revisión de `stalker-clipper`. Los que la usan casi no tienen que ver con Clipper (Brave, el escenario, nove, la cámara virtual), y la señal es un estado en vivo, no un archivo entregado, así que cambia a otro ritmo ([Stalker en la suite](https://github.com/nu9ve/stalker/blob/main/docs/2026-11-18-suite-y-prioridades.md), navegador §7).
+Estado: **vigente** desde el 2026-12-04. Cambia sólo por versión. Dice a cualquier app de la suite **si se está grabando en esta máquina**, qué sesión es y desde qué instante cuenta su reloj. Así una app calla sus sonidos y sus avisos mientras se graba, y alinea su propia línea de tiempo con la de la grabación. Lo pidió devyat: la decisión del usuario del 2026-11-27 es que sea un contrato propio del core y no una revisión de `devyat-clipper`. Los que la usan casi no tienen que ver con Clipper (Brave, el escenario, nove, la cámara virtual), y la señal es un estado en vivo, no un archivo entregado, así que cambia a otro ritmo (navegador §7).
 
-**Debe** es obligatorio. **Conviene** es lo recomendado. «Productor» es la app que graba: hoy Stalker, después el escenario o una cámara. «Consumidor» es cualquier app que lee la señal. «Sesión» es la del productor, con el mismo id que va en lo que entrega (`sessionID` del manifiesto de Stalker).
+**Debe** es obligatorio. **Conviene** es lo recomendado. «Productor» es la app que graba: hoy devyat, después el escenario o una cámara. «Consumidor» es cualquier app que lee la señal. «Sesión» es la del productor, con el mismo id que va en lo que entrega (`sessionID` del manifiesto de devyat).
 
 ## 0. Para qué y para qué no
 
@@ -11,7 +11,7 @@ Estado: **vigente** desde el 2026-12-04. Cambia sólo por versión. Dice a cualq
 - **No** lleva contenido: ni rutas, ni nombre del proyecto, ni la pantalla o la ventana capturada, ni títulos. Sólo el estado (§6).
 - **No** controla la grabación. En v1 nadie empieza ni detiene una grabación por aquí: sólo se lee.
 - **No** calla el contenido. `quiet` (§4) es cuándo callan los sonidos de **interfaz**, si la persona eligió callarlos ([sonido v1 §6](nu9ve-sound-v1.md#6-cuándo-calla)), y retiene los avisos. Nunca calla el sonido del programa: un sampler, un pad o la mezcla que va a la grabación o a una llamada. Ese sonido es lo que se graba.
-- **No** sustituye lo que el productor entrega al terminar (el bundle y su manifiesto de [`stalker-clipper`](https://github.com/nu9ve/stalker/blob/main/docs/clipper-contract.md)). Una sesión que terminó se busca allí, no aquí.
+- **No** sustituye lo que el productor entrega al terminar (el bundle y su manifiesto de [`devyat-clipper`](https://github.com/nu9ve/devyat/blob/main/docs/clipper-contract.md)). Una sesión que terminó se busca allí, no aquí.
 - **Local.** La señal no sale de la máquina: el agente no la publica en la [carpeta de intercambio](nu9ve-exchange-v1.md).
 
 ## 1. Dónde
@@ -22,17 +22,17 @@ Estado: **vigente** desde el 2026-12-04. Cambia sólo por versión. Dice a cualq
 | Windows | `%LOCALAPPDATA%\nu9ve\recording\` |
 
 - **Debe:** la variable `NU9VE_RECORDING_DIR` (ruta absoluta) reemplaza la carpeta, para el productor y para el consumidor. Si la variable no es absoluta, no se escribe ni se lee nada.
-- **Debe:** una app en su modo QA (`STALKER_QA_ROOT` o similar) **no** escribe ni lee la carpeta de la persona, porque callaría las apps de verdad. Sin `NU9VE_RECORDING_DIR`, la carpeta cuelga de su raíz de QA, en la misma ruta relativa que bajo la carpeta de usuario (`<raíz de QA>/Library/Application Support/nu9ve/recording/` en macOS). Así una app en QA nunca se cruza con la señal real, aunque falte la variable. Las pruebas la fijan igual (versión menor del 2026-11-27, pedido de Stalker).
+- **Debe:** una app en su modo QA (`DEVYAT_QA_ROOT` o similar) **no** escribe ni lee la carpeta de la persona, porque callaría las apps de verdad. Sin `NU9VE_RECORDING_DIR`, la carpeta cuelga de su raíz de QA, en la misma ruta relativa que bajo la carpeta de usuario (`<raíz de QA>/Library/Application Support/nu9ve/recording/` en macOS). Así una app en QA nunca se cruza con la señal real, aunque falte la variable. Las pruebas la fijan igual (versión menor del 2026-11-27, pedido de devyat).
 - **Debe:** carpeta, permisos, temporales y lectura con tope como el [registro de motores §5](nu9ve-registry-v1.md#5-escribir-reemplazar-borrar): carpeta `0700` y archivo `0600` en macOS, sin seguir enlaces, y en Windows la DACL del perfil.
 
 ## 2. Archivo de estado
 
-Un archivo por productor: `<app>.json`, con `<app>` como en el [registro §2](nu9ve-registry-v1.md#2-archivo) (`stalker`). El archivo es **la autoridad**: la notificación de la §3 sólo avisa que cambió.
+Un archivo por productor: `<app>.json`, con `<app>` como en el [registro §2](nu9ve-registry-v1.md#2-archivo) (`devyat`). El archivo es **la autoridad**: la notificación de la §3 sólo avisa que cambió.
 
 ```json
 {
   "contract": "nu9ve-recording/1",
-  "app": "stalker",
+  "app": "devyat",
   "app_version": "0.6.0",
   "pid": 5120,
   "process_start_us": 1795600000123456,
@@ -55,14 +55,14 @@ Un archivo por productor: `<app>.json`, con `<app>` como en el [registro §2](nu
 | `pid`, `process_start_us` | Sí | El proceso que graba y su hora de inicio, con las reglas y la vida del [registro §4](nu9ve-registry-v1.md#4-vida-pid-con-hora-de-inicio) |
 | `seq` | Sí | Entero ≥ 1 que sube en cada escritura del mismo proceso. Sirve para ignorar una notificación vieja (§4) |
 | `state` | Sí | `idle`, `preparing`, `recording` o `finalizing` (tabla de abajo) |
-| `session_id` | En `preparing`, `recording` y `finalizing`; `null` en `idle` | UUID de la sesión, en minúsculas con guiones ([JSON §7](nu9ve-json-v1.md#7-ids)). Es el `sessionID` del manifiesto de Stalker, que lo escribe en mayúsculas: se compara sin distinguir mayúsculas |
+| `session_id` | En `preparing`, `recording` y `finalizing`; `null` en `idle` | UUID de la sesión, en minúsculas con guiones ([JSON §7](nu9ve-json-v1.md#7-ids)). Es el `sessionID` del manifiesto de devyat, que lo escribe en mayúsculas: se compara sin distinguir mayúsculas |
 | `epoch` | En `recording` y `finalizing`; `null` en los demás | El t = 0 de la sesión: `clock`, `value` (entero) y `timescale` (entero > 0). `clock` es `coremedia-host-clock` en macOS y `qpc` en Windows (§5); cualquier otro es inválido |
 | `epoch_wall_clock` | Con `epoch`; `null` sin él | Hora civil muestreada junto al epoch, RFC 3339 en UTC con milisegundos. Sólo para personas y para agrupar: **nunca** para alinear (§5) |
 | `captures` | Sí | Qué se graba: subconjunto sin repetir de `screen`, `system_audio`, `microphone` y `camera`. Vacío en `idle` |
 | `ended_at` | En `finalizing`; `null` en los demás | Cuándo dejó de capturar, RFC 3339 en UTC |
 | `written_at` | Sí | Cuándo se escribió, RFC 3339 en UTC. Sólo para personas: la vida la decide el [registro §4](nu9ve-registry-v1.md#4-vida-pid-con-hora-de-inicio) |
 
-| `state` | Qué pasa | En Stalker |
+| `state` | Qué pasa | En devyat |
 | --- | --- | --- |
 | `idle` | Nada se graba | Listo |
 | `preparing` | Va a empezar: cuenta atrás, permisos, apertura de dispositivos. Todavía no hay epoch | Por empezar… y Preparando… |
@@ -77,7 +77,7 @@ Un archivo por productor: `<app>.json`, con `<app>` como en el [registro §2](nu
 
 El productor:
 
-- **Debe:** escribir **sólo en cada cambio de estado**, nunca con un latido. Grabando no se toca el disco por esto. Escribe con [`nu9ve-fs`](nu9ve-fs-v1.md) en modo `Plain` (temporal hermano y rename, sin vaciar la caché del disco), como Stalker ya hace con sus presets.
+- **Debe:** escribir **sólo en cada cambio de estado**, nunca con un latido. Grabando no se toca el disco por esto. Escribe con [`nu9ve-fs`](nu9ve-fs-v1.md) en modo `Plain` (temporal hermano y rename, sin vaciar la caché del disco), como devyat ya hace con sus presets.
 - **Debe:** pasar a `recording` en cuanto fija el epoch y antes de aceptar la primera muestra. Pasa a `finalizing` cuando deja de capturar, antes de cerrar archivos, y a `idle` cuando la sesión quedó escrita, haya salido bien o no. El resultado (`completed`, `interrupted`, `failed`) lo dice su manifiesto, no esta señal.
 - **Debe:** escribir el archivo **antes** de mandar la notificación de ese cambio (§3).
 - **Debe:** no pisar el archivo **vivo** de otro proceso de la misma app. Si existe uno así, no publica la señal y lo dice en su registro local. Uno viejo o inválido lo reemplaza.
@@ -109,7 +109,7 @@ El productor:
 
 ## 5. Reloj: alinear otra línea de tiempo
 
-Es la regla de `stalker-clipper` §3, para quien no es Stalker: **`t` es el tiempo de la sesión en microsegundos desde el epoch, con el mismo reloj de la captura.** Un evento con `t = 12500000` cae en el segundo 12,5 de `screen.mov` y de `mic.wav`.
+Es la regla de `devyat-clipper` §3, para quien no es devyat: **`t` es el tiempo de la sesión en microsegundos desde el epoch, con el mismo reloj de la captura.** Un evento con `t = 12500000` cae en el segundo 12,5 de `screen.mov` y de `mic.wav`.
 
 - **macOS, Debe:** `coremedia-host-clock` es el reloj de host de CoreMedia (`CMClockGetHostTimeClock()`), el mismo de `mach_absolute_time()`. El consumidor toma «ahora» con `CMClockGetTime(CMClockGetHostTimeClock())`, o con `mach_absolute_time()` pasado a nanosegundos con `mach_timebase_info` (Rust, C), y calcula:
 
@@ -126,7 +126,7 @@ Es la regla de `stalker-clipper` §3, para quien no es Stalker: **`t` es el tiem
 
 - **Debe:** el lector acepta los dos valores en cualquier sistema, para que un archivo valga o no valga igual en todas partes. Sólo alinea quien está en la máquina que graba, con su propio reloj: los dos no se comparan entre sí.
 - **Debe:** no escribir eventos con `t < 0` (antes del epoch) ni después de que el productor pasó a `finalizing`.
-- **No debe:** alinear con la hora civil (`epoch_wall_clock`, `Date()`, `SystemTime`). En una sesión real de Stalker difirió 219 s del offset acústico ([`stalker-clipper` §3](https://github.com/nu9ve/stalker/blob/main/docs/clipper-contract.md#3-reloj-la-regla-única)).
+- **No debe:** alinear con la hora civil (`epoch_wall_clock`, `Date()`, `SystemTime`). En una sesión real de devyat difirió 219 s del offset acústico ([`devyat-clipper` §3](https://github.com/nu9ve/devyat/blob/main/docs/clipper-contract.md#3-reloj-la-regla-única)).
 - `coremedia-host-clock` no avanza con la Mac dormida, igual que la captura: los dos siguen alineados. `qpc` sí cuenta el tiempo suspendido: quien siga escribiendo después de una suspensión tiene un hueco en `t`, no un error.
 - Lo que el consumidor escribe lleva el `session_id` y llega a la sesión por su propio contrato (por ejemplo `web.ndjson` dentro del bundle, navegador §7). Cómo se entrega no es parte de este contrato.
 
@@ -144,23 +144,23 @@ Es la regla de `stalker-clipper` §3, para quien no es Stalker: **`t` es el tiem
 
 | App | Papel | Primer paso |
 | --- | --- | --- |
-| Stalker | Productor | Escribir el archivo y mandar la notificación en sus cuatro estados, con `STALKER_QA_ROOT` apuntando a una carpeta de QA; probar que un cierre forzado grabando deja de contar |
+| devyat | Productor | Escribir el archivo y mandar la notificación en sus cuatro estados, con `DEVYAT_QA_ROOT` apuntando a una carpeta de QA; probar que un cierre forzado grabando deja de contar |
 | Las apps con sonidos | Consumidores de `quiet` | Callar como pide [sonido §6](nu9ve-sound-v1.md#6-cuándo-calla) también cuando graba **otra** app |
 | nove, nüün | Consumidores de `quiet` | Retener sus avisos mientras se graba y entregarlos al terminar |
 | Extensión de Brave, escenario | Consumidores de `sessions` | `web.ndjson` sólo mientras `capturing`, con el `t` de la §5 |
-| Cámara virtual | Consumidor de `sessions` | Sumarse con el mismo epoch (Fase B de Stalker) |
+| Cámara virtual | Consumidor de `sessions` | Sumarse con el mismo epoch (Fase B de devyat) |
 
 ## 9. Decisiones abiertas
 
 1. **Notificación en Windows.** Decidido: ninguna, se vigila la carpeta (§3). Un evento con nombre por productor se vuelve a mirar si un consumidor necesita enterarse antes.
 2. **`userInfo` y el sandbox.** No se ha probado que un consumidor con App Sandbox reciba `userInfo` de una notificación distribuida. Por eso el archivo es la autoridad. Lo prueba la primera app con sandbox que consuma la señal.
-3. **Pausa.** Stalker no pausa hoy. Si llega, sería un estado `paused` en una versión menor: el epoch no cambia y `t` sigue corriendo.
+3. **Pausa.** devyat no pausa hoy. Si llega, sería un estado `paused` en una versión menor: el epoch no cambia y `t` sigue corriendo.
 4. **Control.** Empezar o detener desde otra app (MCP, un atajo de la suite) queda fuera de v1. Si llega, irá por el motor del productor ([`nu9ve-engine-v1`](nu9ve-engine-v1.md)), no por esta carpeta.
 
 ## Cambios
 
 Un campo, un estado o un valor de `clock` nuevo es una versión menor, con el estado al día en su commit. Cambiar el significado de un campo o la regla de la §5 es `nu9ve-recording/2`.
 
-- **2026-11-27, versión menor** (pedidos de Stalker tras implementarlo): en QA, la carpeta cuelga de la raíz de QA aunque falte `NU9VE_RECORDING_DIR` (§1); `quiet` sólo calla la interfaz, nunca el sonido del programa (§0); el ejemplo con BOM trae sus bytes en base64 (§7). Nadie cambia de comportamiento: Stalker ya lo hacía así.
+- **2026-11-27, versión menor** (pedidos de devyat tras implementarlo): en QA, la carpeta cuelga de la raíz de QA aunque falte `NU9VE_RECORDING_DIR` (§1); `quiet` sólo calla la interfaz, nunca el sonido del programa (§0); el ejemplo con BOM trae sus bytes en base64 (§7). Nadie cambia de comportamiento: devyat ya lo hacía así.
 - **2026-12-16:** la señal no cambia. Lo que hace un consumidor con `quiet` lo decide la persona: callar la interfaz al grabar es una opción, apagada por omisión ([sonido v1 §6](nu9ve-sound-v1.md#6-cuándo-calla), versión 1.1).
 - **2026-12-24, versión menor:** `clock` admite `qpc`, el reloj de Windows (§2, §5), y allí no hay notificación: se vigila la carpeta (§3). Un lector anterior da por inválido un archivo con `qpc` mientras se graba, así que hay que volver a fijarlo donde se lean grabaciones de Windows. En macOS no cambia nada.

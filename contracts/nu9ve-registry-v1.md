@@ -137,7 +137,7 @@ Por cada `<app>.json`, uno de cuatro estados, que es lo que dicen las herramient
 
 ## 10. Apps instaladas (versión menor del 2026-11-28)
 
-Decisión del usuario del 2026-11-28: **el motor de otra app se encuentra por el registro, no por el checkout de su código**. Lo esperaban Clipper (el worker de nüün), Kyū (su N2), Stalker (`nuun-engine` de la app instalada) y nüün (su F5 g). Hasta aquí el registro sólo tenía motores vivos; esta sección anota también la app **instalada que no corre** y dice cómo se lanza su motor sin ejecutar «un comando leído de un archivo» (decisión del 2026-11-19, [`nu9ve mcp` §4](../docs/suite-mcp.md#4-herramientas-de-cada-app)). Un cliente anterior no cambia: es otra carpeta.
+Decisión del usuario del 2026-11-28: **el motor de otra app se encuentra por el registro, no por el checkout de su código**. Lo esperaban Clipper (el worker de nüün), Kyū (su N2), devyat (`nuun-engine` de la app instalada) y nüün (su F5 g). Hasta aquí el registro sólo tenía motores vivos; esta sección anota también la app **instalada que no corre** y dice cómo se lanza su motor sin ejecutar «un comando leído de un archivo» (decisión del 2026-11-19, [`nu9ve mcp` §4](../docs/suite-mcp.md#4-herramientas-de-cada-app)). Un cliente anterior no cambia: es otra carpeta.
 
 ### 10.1 Dónde y qué
 
