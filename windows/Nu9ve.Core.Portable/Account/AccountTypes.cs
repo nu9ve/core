@@ -62,7 +62,7 @@ public sealed record AccountRevocation
     public required string RevokedAt { get; init; }
 }
 
-/// <summary>A license of the account (<c>cloud_license_claim</c>).</summary>
+/// <summary>A license of the account (<c>cloud_licenses</c>, <c>cloud_license_claim</c>).</summary>
 public sealed record AccountLicense
 {
     public required string Id { get; init; }
@@ -275,6 +275,7 @@ public sealed record ForeignDoc
 
 sealed record Cancelled { [JsonPropertyName("cancelled")] public required bool Value { get; init; } }
 sealed record DeviceList { public required IReadOnlyList<AccountDevice> Devices { get; init; } }
+sealed record LicenseList { public required IReadOnlyList<AccountLicense> Licenses { get; init; } }
 sealed record ClaimedLicense { public required AccountLicense License { get; init; } }
 sealed record EpochAnswer { public required int Epoch { get; init; } }
 sealed record EnabledAnswer { public required bool Enabled { get; init; } }
@@ -288,5 +289,5 @@ sealed record RemovedAnswer { public required bool Removed { get; init; } }
 [JsonSerializable(typeof(SpaceRejection)), JsonSerializable(typeof(SyncState)), JsonSerializable(typeof(PublishState))]
 [JsonSerializable(typeof(DocPublication)), JsonSerializable(typeof(DocReading)), JsonSerializable(typeof(Cancelled))]
 [JsonSerializable(typeof(DeviceList)), JsonSerializable(typeof(EpochAnswer)), JsonSerializable(typeof(EnabledAnswer))]
-[JsonSerializable(typeof(StartedAnswer)), JsonSerializable(typeof(RemovedAnswer)), JsonSerializable(typeof(ClaimedLicense))]
+[JsonSerializable(typeof(StartedAnswer)), JsonSerializable(typeof(RemovedAnswer)), JsonSerializable(typeof(LicenseList)), JsonSerializable(typeof(ClaimedLicense))]
 sealed partial class AccountJson : JsonSerializerContext;

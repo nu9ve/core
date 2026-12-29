@@ -11,7 +11,8 @@ namespace Nu9ve.Testing;
 /// logging in, the devices, the space's key and what the machine publishes without a browser, a module or the network.
 ///
 /// <c>cloud_login</c> answers a waiting login at once; the test then calls <see cref="FinishLogin"/> (the person came
-/// back) or <see cref="FailLogin"/>. <see cref="SetClaim"/> says what the cloud signs for <c>cloud_license_claim</c>.
+/// back) or <see cref="FailLogin"/>. <see cref="SetLicense"/> gives the account a license, and <see cref="SetClaim"/> says
+/// what the cloud signs for <c>cloud_license_claim</c>.
 /// <see cref="Fail"/> makes the next calls of one method fail.
 /// <code>var client = new AccountClient(new FakeAccount(loggedIn: true));</code>
 /// </summary>
@@ -40,6 +41,7 @@ public sealed class FakeAccount : IAgentLink
     readonly List<JsonObject> pending = [];
     readonly List<JsonObject> holders = [];
     readonly List<JsonObject> feeds = [];
+    readonly List<JsonObject> licenses = [];
     readonly SortedDictionary<string, string> apps = new(StringComparer.Ordinal);
     readonly SortedSet<string> off = new(StringComparer.Ordinal);
     readonly SortedDictionary<string, List<string>> docs = new(StringComparer.Ordinal);
@@ -120,19 +122,33 @@ public sealed class FakeAccount : IAgentLink
         }
     }
 
+    /// <summary>The account has this license; one with the same id is replaced (revoked meanwhile, for example).</summary>
+    public void SetLicense(string id, string product, string updatesUntil, string? file, bool revoked = false)
+    {
+        lock (gate)
+        {
+            licenses.RemoveAll(l => Text(l, "id") == id);
+            licenses.Add(License(id, product, updatesUntil, file, "purchase", revoked));
+        }
+    }
+
+    /// <summary>The account no longer has any license.</summary>
+    public void RemoveLicenses() { lock (gate) licenses.Clear(); }
+
+    static JsonObject License(string id, string product, string updatesUntil, string? file, string source, bool revoked = false) => new()
+    {
+        ["id"] = id, ["product"] = product, ["edition"] = "full", ["kind"] = source == "claim" ? "gift" : "purchase", ["licensee"] = "Eva",
+        ["issued_at"] = "2026-12-14T18:30:00Z", ["updates_until"] = updatesUntil, ["state"] = revoked ? "revoked" : "active",
+        ["revoked_at"] = revoked ? "2026-12-20T10:00:00Z" : null, ["source"] = source, ["order"] = null, ["file"] = file,
+    };
+
     /// <summary>
     /// What the cloud answers to the next claims: that license, with <paramref name="file"/> as it signs it for the account.
     /// Without it a claim is <c>bad_license</c>. The session needs a login with <c>claim</c>; else it is <c>missing_scope</c>.
     /// </summary>
     public void SetClaim(string id, string product, string updatesUntil, string file)
     {
-        lock (gate)
-            claim = new()
-            {
-                ["id"] = id, ["product"] = product, ["edition"] = "full", ["kind"] = "gift", ["licensee"] = "Eva",
-                ["issued_at"] = "2026-12-14T18:30:00Z", ["updates_until"] = updatesUntil, ["state"] = "active", ["revoked_at"] = null,
-                ["source"] = "claim", ["order"] = null, ["file"] = file,
-            };
+        lock (gate) claim = License(id, product, updatesUntil, file, "claim");
     }
 
     /// <summary><c>no_space</c>, <c>needs_approval</c> or <c>ready</c>.</summary>
@@ -260,11 +276,17 @@ public sealed class FakeAccount : IAgentLink
             case "cloud_devices":
                 NeedLogin();
                 return new() { ["devices"] = Array(devices.Select(Current)) };
+            case "cloud_licenses":
+                NeedLogin();
+                return new() { ["licenses"] = Array(licenses.Where(l => Text(p, "product") is not { } product || Text(l, "product") == product)) };
             case "cloud_license_claim":
                 NeedLogin();
                 if (string.IsNullOrEmpty(Text(p, "file"))) throw Error("invalid_params", "file.");
                 if (!claimScope) throw Error("missing_scope", "Vuelve a entrar para dar ese permiso.");
-                return new() { ["license"] = (claim ?? throw Error("bad_license", "Esa licencia no sirve.")).DeepClone() };
+                if (claim is null) throw Error("bad_license", "Esa licencia no sirve.");
+                licenses.RemoveAll(l => Text(l, "id") == Text(claim, "id"));
+                licenses.Add(claim.DeepClone().AsObject());
+                return new() { ["license"] = claim.DeepClone() };
             case "cloud_device_rename":
                 NeedLogin();
                 var renamed = Find(devices, p.ContainsKey("key_thumbprint") ? p : new() { ["key_thumbprint"] = ThisMachine }, "cloud_error", "No existe ese dispositivo.");

@@ -91,6 +91,19 @@ public sealed class AccountClient(IAgentLink link, TimeSpan? timeout = null)
         CallAsync("cloud_device_revoke", new() { ["key_thumbprint"] = Thumbprint(thumbprint) }, AccountJson.Default.AccountRevocation, cancel);
 
     /// <summary>
+    /// The licenses of the account for <paramref name="product"/>, or all of them, revoked ones included
+    /// (<c>cloud_licenses</c>, agent 0.18). The files come as the cloud gave them: the app checks each signature with its
+    /// own keys before keeping one. An older agent answers <c>unknown_method</c>; a session from before it,
+    /// <c>auth_error</c> until the next login.
+    /// </summary>
+    public async Task<IReadOnlyList<AccountLicense>> LicensesAsync(string? product = null, CancellationToken cancel = default)
+    {
+        var p = new JsonObject();
+        if (product is not null) p["product"] = product;
+        return (await CallAsync("cloud_licenses", p, AccountJson.Default.LicenseList, cancel).ConfigureAwait(false)).Licenses;
+    }
+
+    /// <summary>
     /// Keeps a license without account in this one (<c>cloud_license_claim</c>, agent 0.22): the same license, signed for
     /// the account. It goes to one account only, so the app asks the person first; then it checks the signature with its own
     /// keys, and that the id and the product are the same, before replacing its file. <c>missing_scope</c>: this session

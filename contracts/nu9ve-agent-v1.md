@@ -193,7 +193,7 @@ Reglas:
   - Una entrada normal no pide ese permiso, para que no lo vea quien no reclama. Con `missing_scope`, la app ofrece volver a entrar con `cloud_login {claim: true, restart: true}`: la sesión de ahora vale hasta que la nueva termina bien. `restart` hace falta porque un login en curso puede no pedirlo.
 - Una huella (`key_thumbprint`) son 43 caracteres base64url. El agente rechaza otra cosa antes de correr el módulo.
 - En Swift, el cliente de la app es `Nu9veAccount` (`AccountClient`, con `licenses` y `claimLicense`), con `Nu9veAccountTesting` para sus pruebas. Lo que muestra una pantalla «Cuenta» (la fase, los dispositivos, el aviso y, si la app lo pide, el espacio de [§5.3](#53-el-espacio-y-las-fuentes-cloud_v1-012)) lo lleva `SuiteAccountStore`.
-- En Windows, lo mismo en C# ([`windows/`](../windows/README.md#el-agente-y-la-cuenta)): `AccountClient` (con `ClaimLicenseAsync`) y `SuiteAccountStore`, también con §5.3 y §5.4; `FakeAccount` para las pruebas, y `AccountView`, la pantalla «Cuenta» común.
+- En Windows, lo mismo en C# ([`windows/`](../windows/README.md#el-agente-y-la-cuenta)): `AccountClient` (con `LicensesAsync` y `ClaimLicenseAsync`) y `SuiteAccountStore`, también con §5.3 y §5.4; `FakeAccount` para las pruebas, y `AccountView`, la pantalla «Cuenta» común.
 - **Debe:** una corrida de QA sin su propio `NU9VE_ENGINES_DIR` no muestra la cuenta: sus capturas nunca enseñan la de la persona.
 
 ### 5.3 El espacio y las fuentes (`cloud_v1` 0.12)

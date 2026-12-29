@@ -23,6 +23,12 @@
 #   6. Con -SetupProject publica el Setup en <Dist>\setup. Si su proyecto importa Nu9ve.Stage\SetupPayload.targets, con
 #      -Sign sale un solo .exe que lleva pegado al final el paquete, y dentro su SHA-256 y, con un certificado de desarrollo, su parte
 #      pública. Si no lo importa, sale una carpeta que instala el paquete que tenga al lado.
+# Con -Store sale en su lugar el paquete que se sube a la Microsoft Store: <Dist>\store\<Name>-<versión>-x64.msix, sin
+# firma (la pone la Store al publicarlo) y sin Setup. Su versión es -PackageVersion x.y.z con un 0 al final, porque la
+# cuarta cifra es de la Store, y la primera no puede ser 0; la app sigue diciendo la suya (-VersionFile o -Version). No
+# usa ni cambia el contador de revisiones. La identidad la asigna la Store: -Subject es su Package/Identity/Publisher, y
+# lo demás va en los marcadores del manifiesto con -Fill.
+# -Fill @{NAME = '…'} llena otros marcadores del manifiesto ({{NAME}}); cada valor se escapa para XML.
 # Confiar en el certificado es otro paso, como administrador y una sola vez por equipo: trust-dev-cert.ps1.
 #
 # Uso (desde la raíz de la app, normalmente a través de su propio script):
@@ -51,11 +57,19 @@ param(
     [string]$SetupProject = '',
     [string[]]$Publish = @(),
     [string]$Dist = (Join-Path (Get-Location) 'dist\windows'),
-    [string]$Subject = 'CN=nu9ve dev (local)'
+    [string]$Subject = 'CN=nu9ve dev (local)',
+    [switch]$Store,
+    [string]$PackageVersion = '',
+    [hashtable]$Fill = @{}
 )
 $ErrorActionPreference = 'Stop'
-if (-not $NoSign -and -not $Sign) { throw 'Elige -NoSign (sólo empaquetar y validar el manifiesto) o -Sign (firmar con el certificado de desarrollo).' }
-if ($NoSign -and $Sign) { throw '-NoSign y -Sign juntos no tienen sentido: elige uno.' }
+if (@($NoSign, $Sign, $Store | Where-Object { $_ }).Count -ne 1) { throw 'Elige uno: -NoSign (sólo empaquetar y validar el manifiesto), -Sign (firmar con el certificado de desarrollo) o -Store (el paquete que se sube a la Microsoft Store).' }
+if ($Store) {
+    if ($PackageVersion -notmatch '^[1-9]\d*\.\d+\.\d+$') { throw "-Store pide -PackageVersion x.y.z con la primera cifra mayor que 0 («$PackageVersion»): la Store no acepta otra." }
+    if (@($PackageVersion -split '\.' | Where-Object { [long]$_ -gt 65535 }).Count -gt 0) { throw "Una parte de -PackageVersion ($PackageVersion) pasa de 65535." }
+    if ($Subject -eq 'CN=nu9ve dev (local)') { throw '-Store pide en -Subject el Package/Identity/Publisher que asignó la Store.' }
+    if ($SetupProject -ne '') { throw '-Store no lleva Setup: instala la Store.' }
+} elseif ($PackageVersion -ne '') { throw '-PackageVersion es sólo de -Store.' }
 if (($Project -eq '') -eq ($Built -eq '')) { throw 'Pasa -Project (una app de .NET) o -Built (la carpeta de una ya construida), y sólo uno.' }
 New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 $Dist = (Resolve-Path $Dist).Path
@@ -104,12 +118,15 @@ function Get-InstalledFloor([string]$Base, [int]$Last) {
     return $Last
 }
 
-$last = Get-InstalledFloor $Version $last
-if ($Revision -le 0) { $Revision = $last + 1 }
+if (-not $Store) { $last = Get-InstalledFloor $Version $last }
+if ($Store) { $Revision = 0 }
+elseif ($Revision -le 0) { $Revision = $last + 1 }
 elseif ($Revision -le $last) { throw "La revisión $Revision no sube: la última fue $last (contador o paquete instalado). Windows no instala encima la misma versión ni una menor." }
 if ($Revision -gt 65535) { throw "La revisión $Revision pasa de 65535, el máximo de una parte de la versión del paquete." }
+# What the app says it is, and what the package is for Windows: only the Store has them apart.
 $full = "$Version.$Revision"
-Write-Output "$Name $full"
+$packaged = if ($Store) { "$PackageVersion.0" } else { $full }
+Write-Output "$Name $full$(if ($Store) { ", paquete $packaged para la Store" })"
 
 # 2. Client.
 if (-not $SkipBuild) {
@@ -162,7 +179,8 @@ if ($Icons -ne '') {
 }
 
 # 4. Manifest and resources.
-$text = (Get-Content $Manifest -Raw -Encoding UTF8).Replace('{{VERSION}}', $full).Replace('{{PUBLISHER}}', $Subject)
+$text = (Get-Content $Manifest -Raw -Encoding UTF8).Replace('{{VERSION}}', $packaged).Replace('{{PUBLISHER}}', [System.Security.SecurityElement]::Escape($Subject))
+foreach ($mark in $Fill.Keys) { $text = $text.Replace("{{$mark}}", [System.Security.SecurityElement]::Escape([string]$Fill[$mark])) }
 if ($text -match '\{\{') { throw 'El manifiesto todavía tiene marcadores {{…}} sin llenar.' }
 [System.IO.File]::WriteAllText((Join-Path $stage 'AppxManifest.xml'), $text, (New-Object System.Text.UTF8Encoding $false))
 # Los logos con sus variantes, en el índice de recursos: sin eso la barra de tareas les pone una placa.
@@ -189,12 +207,12 @@ if ($missing.Count -gt 0) {
 
 # 5. Pack (and sign).
 # Unsigned packages go to their own folder: nothing that takes the newest package of <Dist> may take one of them.
-$out = if ($Sign) { $Dist } else { Join-Path $Dist 'unsigned' }
+$out = if ($Sign) { $Dist } elseif ($Store) { Join-Path $Dist 'store' } else { Join-Path $Dist 'unsigned' }
 New-Item -ItemType Directory -Force -Path $out | Out-Null
-$msix = Join-Path $out "$Name-$full-x64.msix"
+$msix = Join-Path $out "$Name-$packaged-x64.msix"
 & (Join-Path $kit 'makeappx.exe') pack /o /d $stage /p $msix /nv | Select-Object -Last 2
 if ($LASTEXITCODE -ne 0) { throw 'makeappx falló' }
-Set-Content -Path $counter -Value $Revision
+if (-not $Store) { Set-Content -Path $counter -Value $Revision }
 
 if ($Sign) {
     $cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -eq $Subject -and $_.NotAfter -gt (Get-Date) } |
@@ -258,4 +276,5 @@ if ($SetupProject -ne '') {
     }
 }
 if ($Sign) { Write-Output 'Si Windows aún no confía en el certificado (una vez por equipo, como administrador): trust-dev-cert.ps1' }
+elseif ($Store) { Write-Output 'Es el archivo que se sube a Partner Center: la firma la pone la Store.' }
 else { Write-Output "Sin firma, en ${out}: sirve para validar el manifiesto. Para instalar, vuelve a empaquetar con -Sign." }

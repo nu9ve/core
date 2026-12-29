@@ -369,6 +369,37 @@ public class SuiteAccountTests
     }
 
     [Fact]
+    public async Task TheAccountsLicensesComeByProductWithTheRevokedOnes()
+    {
+        var fake = new FakeAccount();
+        var client = new AccountClient(fake);
+        fake.SetLicense("a", "studio", "2027-12-07", "{\"signed\":1}\n");
+        fake.SetLicense("b", "studio", "2026-12-07", null, revoked: true);
+        fake.SetLicense("c", "other", "2027-01-01", "{}");
+        var e = await Assert.ThrowsAsync<AccountException>(() => client.LicensesAsync("studio"));
+        Assert.True(e.NeedsLogin);
+
+        await client.LoginAsync(openBrowser: false);
+        fake.FinishLogin();
+        var own = await client.LicensesAsync("studio");
+        Assert.Equal(["a", "b"], own.Select(l => l.Id));
+        Assert.Equal(("2027-12-07", "{\"signed\":1}\n", false), (own[0].UpdatesUntil, own[0].File, own[0].Revoked));
+        Assert.Equal((null, true), (own[1].File, own[1].Revoked));
+        Assert.Equal("""{"product":"studio"}""", fake.ParamsOf("cloud_licenses")[^1].ToJsonString());
+        Assert.Equal(3, (await client.LicensesAsync()).Count);
+        Assert.Equal("{}", fake.ParamsOf("cloud_licenses")[^1].ToJsonString());
+
+        // The same id again replaces it: refunded meanwhile.
+        fake.SetLicense("a", "studio", "2027-12-07", null, revoked: true);
+        Assert.All(await client.LicensesAsync("studio"), l => Assert.True(l.Revoked));
+        fake.RemoveLicenses();
+        Assert.Empty(await client.LicensesAsync());
+
+        fake.Fail("cloud_licenses", "unknown_method");
+        Assert.Equal("unknown_method", (await Assert.ThrowsAsync<AccountException>(() => client.LicensesAsync())).Code);
+    }
+
+    [Fact]
     public async Task ALicenseWithoutAccountIsKeptInTheAccount()
     {
         var fake = new FakeAccount(loggedIn: true);
@@ -388,6 +419,8 @@ public class SuiteAccountTests
         Assert.Equal(("a", "studio", "2027-12-07", "{\"signed\":1}\n"), (kept.Id, kept.Product, kept.UpdatesUntil, kept.File));
         Assert.False(kept.Revoked);
         Assert.Equal("{\"license\":1}\n", (string?)fake.ParamsOf("cloud_license_claim")[^1]["file"]);
+
+        Assert.Equal("a", Assert.Single(await client.LicensesAsync("studio")).Id);
 
         fake.Fail("cloud_license_claim", "already_claimed", "Esa licencia ya es de otra cuenta.");
         Assert.Equal("already_claimed", (await Assert.ThrowsAsync<AccountException>(() => client.ClaimLicenseAsync("{}"))).Code);
