@@ -16,6 +16,9 @@ import AppKit
 /// `value` changes live. `editing(true)` comes before the first change of a gesture and `editing(false)` after the
 /// last: save there, and make there the one undo entry.
 ///
+/// Used with the pointer, on a Mac it gives the keyboard back to who had it, so a text half written goes on. Reached
+/// with Tab, it keeps the arrows until it is left.
+///
 /// ```swift
 /// Nu9veSlider(value: $gain, spec: gainSpec) { editing in if !editing { model.commit("Deshacer Ganancia") } }
 /// ```
@@ -75,7 +78,10 @@ public struct Nu9veSlider: View {
         .onKeyPress(phases: .all, action: press)
         .onChange(of: focused) { _, now in if !now, !gesture.isDragging { gesture.finish() } }
         .onDisappear { gesture.finish() }
+        // Turned off halfway, it still ends.
+        .onChange(of: enabled) { _, now in if !now { gesture.finish() } }
         .modifier(WheelOnRest(gesture: gesture, enabled: enabled))
+        .modifier(GivesKeyboardBack(focused: $focused))
         .sensoryFeedback(.alignment, trigger: gesture.notches)
         .contextMenu { Button("Restablecer a \(start)") { gesture.reset() }.disabled(spec.isDefault(value)) }
         .accessibilityElement(children: .ignore)

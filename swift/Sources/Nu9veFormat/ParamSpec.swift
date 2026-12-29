@@ -12,6 +12,14 @@ public enum ValueScale: String, Sendable, Codable, Equatable {
     case log
 }
 
+/// How the figure of a value is written and read (§3.1).
+public enum ValueFormat: String, Sendable, Codable, Equatable {
+    /// A number with its digits and its unit.
+    case number
+    /// The value is seconds, and reads as a time code (`Timecode`): `1:05.50`. The unit and the digits are not used.
+    case timecode
+}
+
 /// One step of a control: the arrows give `normal`, ⇧ (or Page Up/Down) `large`, ⌥ (Alt on Windows) `fine`.
 public enum ParamStep: String, Sendable, Codable, Equatable, CaseIterable {
     case fine, normal, large
@@ -35,6 +43,7 @@ public struct ParamSpec: Sendable, Equatable, Codable {
     public var unit: String
     public var fractionDigits: Int
     public var largeSteps: Double
+    public var format: ValueFormat
 
     public init(
         id: String,
@@ -47,7 +56,8 @@ public struct ParamSpec: Sendable, Equatable, Codable {
         scale: ValueScale = .linear,
         unit: String = "",
         fractionDigits: Int = 0,
-        largeSteps: Double = 4
+        largeSteps: Double = 4,
+        format: ValueFormat = .number
     ) {
         self.id = id
         self.label = label
@@ -60,6 +70,20 @@ public struct ParamSpec: Sendable, Equatable, Codable {
         self.unit = unit
         self.fractionDigits = fractionDigits
         self.largeSteps = largeSteps
+        self.format = format
+    }
+
+    /// Without `format`, as before it existed, a number.
+    public init(from decoder: any Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        try self.init(
+            id: fields.decode(String.self, forKey: .id), label: fields.decode(String.self, forKey: .label),
+            min: fields.decode(Double.self, forKey: .min), max: fields.decode(Double.self, forKey: .max),
+            step: fields.decode(Double.self, forKey: .step), defaultValue: fields.decode(Double.self, forKey: .defaultValue),
+            origin: fields.decode(Double.self, forKey: .origin), scale: fields.decode(ValueScale.self, forKey: .scale),
+            unit: fields.decode(String.self, forKey: .unit), fractionDigits: fields.decode(Int.self, forKey: .fractionDigits),
+            largeSteps: fields.decode(Double.self, forKey: .largeSteps),
+            format: fields.decodeIfPresent(ValueFormat.self, forKey: .format) ?? .number)
     }
 
     /// Whether the declaration can be used: finite bounds in order, a positive step, the default and the
@@ -134,13 +158,16 @@ public struct ParamSpec: Sendable, Equatable, Codable {
     }
 
     /// The readout: the value, inside its bounds, with its digits, the decimal separator of the language and its
-    /// unit. A value that is not a number reads `—`.
+    /// unit, or its time code. A value that is not a number reads `—`, and as a time, `--:--.--`.
     public func text(_ value: Double, decimalSeparator: String = ",") -> String {
+        if format == .timecode { return Timecode.format(value.isNaN ? value : clamped(value)) }
         guard !value.isNaN else { return NumberText.notANumber }
         return NumberText.format(clamped(value), fractionDigits: fractionDigits, unit: unit, decimalSeparator: decimalSeparator)
     }
 
-    /// The value a person typed (`NumberText.parse` with the unit), kept inside the bounds and not moved to a step; nil
-    /// when it is not a number.
-    public func parsed(_ text: String) -> Double? { NumberText.parse(text, unit: unit).map(clamped) }
+    /// The value a person typed (`NumberText.parse` with the unit, or `Timecode.parse`), kept inside the bounds and not
+    /// moved to a step; nil when it is not one.
+    public func parsed(_ text: String) -> Double? {
+        (format == .timecode ? Timecode.parse(text) : NumberText.parse(text, unit: unit)).map(clamped)
+    }
 }

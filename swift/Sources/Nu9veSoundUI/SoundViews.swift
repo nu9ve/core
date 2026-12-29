@@ -101,10 +101,9 @@ public struct SoundSettingsRows: View {
             note("Este skin todavía no tiene voz: con él, \(appName) calla.")
         }
         Group {
-            volume(Self.master, bind(\.volume), usual: SoundSettings.default.volume)
+            volume(Self.master, \.volume, usual: SoundSettings.default.volume)
             ForEach(channels) { channel in
-                volume(channel.title, Binding(get: { sounds.settings.level(of: channel.category) },
-                                              set: { value in sounds.change { $0.mix[channel.category] = value } }),
+                volume(channel.title, \.[levelOf: channel.category],
                        usual: SoundSettings.default.level(of: channel.category))
             }
             if rows.contains(.whilePlaying) {
@@ -158,16 +157,18 @@ public struct SoundSettingsRows: View {
         }
     }
 
-    /// The slider and its figure, drawn by the skin. The name goes outside: a channel's is a key, which a spec cannot hold.
-    private func volume(_ title: LocalizedStringKey, _ value: Binding<Double>, usual: Double) -> some View {
+    /// The slider and its figure, drawn by the skin: heard while it moves, saved once when it ends. The name goes outside: a channel's is a key, which a spec cannot hold.
+    private func volume(_ title: LocalizedStringKey, _ field: WritableKeyPath<SoundSettings, Double>, usual: Double) -> some View {
         let spec = Self.level(usual: usual)
-        let shown = Self.percent(value)
+        let shown = Self.percent(Self.live(field, of: sounds))
+        // At the start it saves what another control may have left halfway.
+        let editing: (Bool) -> Void = { [sounds] _ in sounds.keepPreview() }
         return row(title) {
             HStack {
-                Nu9veSlider(value: shown, spec: spec).frame(maxWidth: 220).accessibilityLabel(Text(title))
+                Nu9veSlider(value: shown, spec: spec, editing: editing).frame(maxWidth: 220).accessibilityLabel(Text(title))
                 // Over a clear box: a `Form` lines up its columns by any text field it finds, and would move the labels.
                 Color.clear.frame(width: 60, height: 22)
-                    .overlay { Nu9veNumberField(value: shown, spec: spec).accessibilityLabel(Text(title)) }
+                    .overlay { Nu9veNumberField(value: shown, spec: spec, editing: editing).accessibilityLabel(Text(title)) }
             }
             // The box has no text to line the label up with.
             .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
@@ -179,9 +180,22 @@ public struct SoundSettingsRows: View {
         ParamSpec(id: "volume", label: "", min: 0, max: 100, step: 1, defaultValue: (usual * 100).rounded(), unit: "%")
     }
 
+    /// A volume that is tried and not saved.
+    static func live(_ field: WritableKeyPath<SoundSettings, Double>, of sounds: AppSounds) -> Binding<Double> {
+        Binding(get: { sounds.settings[keyPath: field] }, set: { value in sounds.preview { $0[keyPath: field] = value } })
+    }
+
     /// A share of one, in percent.
     static func percent(_ share: Binding<Double>) -> Binding<Double> {
         Binding(get: { share.wrappedValue * 100 }, set: { share.wrappedValue = $0 / 100 })
+    }
+}
+
+extension SoundSettings {
+    /// The volume of a channel, as a field that can be set.
+    subscript(levelOf category: SoundCategory) -> Double {
+        get { level(of: category) }
+        set { mix[category] = newValue }
     }
 }
 

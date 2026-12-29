@@ -2761,6 +2761,452 @@
         "step" : 0.05,
         "unit" : "×"
       }
+    },
+    {
+      "cases" : [
+        {
+          "input" : 0,
+          "number" : 0,
+          "op" : "position"
+        },
+        {
+          "input" : 0,
+          "number" : 0,
+          "op" : "snapped"
+        },
+        {
+          "flag" : true,
+          "input" : 0,
+          "op" : "isDefault"
+        },
+        {
+          "count" : 1,
+          "input" : 0,
+          "kind" : "fine",
+          "number" : 0.01,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 0,
+          "kind" : "fine",
+          "number" : 0,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 0,
+          "kind" : "normal",
+          "number" : 0.1,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 0,
+          "kind" : "normal",
+          "number" : 0,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 0,
+          "kind" : "large",
+          "number" : 1,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 0,
+          "kind" : "large",
+          "number" : 0,
+          "op" : "stepped"
+        },
+        {
+          "decimalSeparator" : ",",
+          "input" : 0,
+          "op" : "text",
+          "text" : "0:00.00"
+        },
+        {
+          "decimalSeparator" : ".",
+          "input" : 0,
+          "op" : "text",
+          "text" : "0:00.00"
+        },
+        {
+          "input" : 65.5,
+          "number" : 0.009097222222222222,
+          "op" : "position"
+        },
+        {
+          "input" : 65.5,
+          "number" : 65.5,
+          "op" : "snapped"
+        },
+        {
+          "flag" : false,
+          "input" : 65.5,
+          "op" : "isDefault"
+        },
+        {
+          "count" : 1,
+          "input" : 65.5,
+          "kind" : "fine",
+          "number" : 65.51,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 65.5,
+          "kind" : "fine",
+          "number" : 65.49,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 65.5,
+          "kind" : "normal",
+          "number" : 65.60000000000001,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 65.5,
+          "kind" : "normal",
+          "number" : 65.4,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 65.5,
+          "kind" : "large",
+          "number" : 66.5,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 65.5,
+          "kind" : "large",
+          "number" : 64.5,
+          "op" : "stepped"
+        },
+        {
+          "decimalSeparator" : ",",
+          "input" : 65.5,
+          "op" : "text",
+          "text" : "1:05.50"
+        },
+        {
+          "decimalSeparator" : ".",
+          "input" : 65.5,
+          "op" : "text",
+          "text" : "1:05.50"
+        },
+        {
+          "input" : 3725.5,
+          "number" : 0.5174305555555555,
+          "op" : "position"
+        },
+        {
+          "input" : 3725.5,
+          "number" : 3725.5,
+          "op" : "snapped"
+        },
+        {
+          "flag" : false,
+          "input" : 3725.5,
+          "op" : "isDefault"
+        },
+        {
+          "count" : 1,
+          "input" : 3725.5,
+          "kind" : "fine",
+          "number" : 3725.51,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 3725.5,
+          "kind" : "fine",
+          "number" : 3725.49,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 3725.5,
+          "kind" : "normal",
+          "number" : 3725.6000000000004,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 3725.5,
+          "kind" : "normal",
+          "number" : 3725.4,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 3725.5,
+          "kind" : "large",
+          "number" : 3726.5,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 3725.5,
+          "kind" : "large",
+          "number" : 3724.5,
+          "op" : "stepped"
+        },
+        {
+          "decimalSeparator" : ",",
+          "input" : 3725.5,
+          "op" : "text",
+          "text" : "1:02:05.50"
+        },
+        {
+          "decimalSeparator" : ".",
+          "input" : 3725.5,
+          "op" : "text",
+          "text" : "1:02:05.50"
+        },
+        {
+          "input" : 7200,
+          "number" : 1,
+          "op" : "position"
+        },
+        {
+          "input" : 7200,
+          "number" : 7200,
+          "op" : "snapped"
+        },
+        {
+          "flag" : false,
+          "input" : 7200,
+          "op" : "isDefault"
+        },
+        {
+          "count" : 1,
+          "input" : 7200,
+          "kind" : "fine",
+          "number" : 7200,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 7200,
+          "kind" : "fine",
+          "number" : 7199.99,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 7200,
+          "kind" : "normal",
+          "number" : 7200,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 7200,
+          "kind" : "normal",
+          "number" : 7199.900000000001,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 7200,
+          "kind" : "large",
+          "number" : 7200,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 7200,
+          "kind" : "large",
+          "number" : 7199,
+          "op" : "stepped"
+        },
+        {
+          "decimalSeparator" : ",",
+          "input" : 7200,
+          "op" : "text",
+          "text" : "2:00:00.00"
+        },
+        {
+          "decimalSeparator" : ".",
+          "input" : 7200,
+          "op" : "text",
+          "text" : "2:00:00.00"
+        },
+        {
+          "input" : 9000,
+          "number" : 1,
+          "op" : "position"
+        },
+        {
+          "input" : 9000,
+          "number" : 7200,
+          "op" : "snapped"
+        },
+        {
+          "flag" : false,
+          "input" : 9000,
+          "op" : "isDefault"
+        },
+        {
+          "count" : 1,
+          "input" : 9000,
+          "kind" : "fine",
+          "number" : 7200,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 9000,
+          "kind" : "fine",
+          "number" : 7199.99,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 9000,
+          "kind" : "normal",
+          "number" : 7200,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 9000,
+          "kind" : "normal",
+          "number" : 7199.900000000001,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 9000,
+          "kind" : "large",
+          "number" : 7200,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 9000,
+          "kind" : "large",
+          "number" : 7199,
+          "op" : "stepped"
+        },
+        {
+          "decimalSeparator" : ",",
+          "input" : 9000,
+          "op" : "text",
+          "text" : "2:00:00.00"
+        },
+        {
+          "decimalSeparator" : ".",
+          "input" : 9000,
+          "op" : "text",
+          "text" : "2:00:00.00"
+        },
+        {
+          "input" : "NaN",
+          "number" : 0,
+          "op" : "position"
+        },
+        {
+          "input" : "NaN",
+          "number" : 0,
+          "op" : "snapped"
+        },
+        {
+          "flag" : true,
+          "input" : "NaN",
+          "op" : "isDefault"
+        },
+        {
+          "count" : 1,
+          "input" : "NaN",
+          "kind" : "fine",
+          "number" : 0.01,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : "NaN",
+          "kind" : "fine",
+          "number" : 0,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : "NaN",
+          "kind" : "normal",
+          "number" : 0.1,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : "NaN",
+          "kind" : "normal",
+          "number" : 0,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : "NaN",
+          "kind" : "large",
+          "number" : 1,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : "NaN",
+          "kind" : "large",
+          "number" : 0,
+          "op" : "stepped"
+        },
+        {
+          "decimalSeparator" : ",",
+          "input" : "NaN",
+          "op" : "text",
+          "text" : "--:--.--"
+        },
+        {
+          "decimalSeparator" : ".",
+          "input" : "NaN",
+          "op" : "text",
+          "text" : "--:--.--"
+        },
+        {
+          "input" : 0,
+          "number" : 0,
+          "op" : "value"
+        },
+        {
+          "input" : 0.5,
+          "number" : 3600,
+          "op" : "value"
+        },
+        {
+          "input" : 1,
+          "number" : 7200,
+          "op" : "value"
+        }
+      ],
+      "spec" : {
+        "defaultValue" : 0,
+        "format" : "timecode",
+        "fractionDigits" : 0,
+        "id" : "cut",
+        "largeSteps" : 10,
+        "max" : 7200,
+        "min" : 0,
+        "origin" : 0,
+        "scale" : "linear",
+        "step" : 0.1,
+        "unit" : ""
+      }
     }
   ],
   "timecodes" : [
@@ -3015,6 +3461,110 @@
       "number" : 2,
       "param" : "rate",
       "text" : "2"
+    },
+    {
+      "number" : 65,
+      "param" : "cut",
+      "text" : "1:05"
+    },
+    {
+      "number" : 65.5,
+      "param" : "cut",
+      "text" : "1:05.5"
+    },
+    {
+      "number" : 65.5,
+      "param" : "cut",
+      "text" : " 1:05,50 "
+    },
+    {
+      "number" : 3725.5,
+      "param" : "cut",
+      "text" : "1:02:05.50"
+    },
+    {
+      "number" : 90,
+      "param" : "cut",
+      "text" : "90"
+    },
+    {
+      "number" : 12.5,
+      "param" : "cut",
+      "text" : "12,5"
+    },
+    {
+      "number" : 7,
+      "param" : "cut",
+      "text" : "0:07"
+    },
+    {
+      "number" : 65,
+      "param" : "cut",
+      "text" : "1:5"
+    },
+    {
+      "number" : 30,
+      "param" : "cut",
+      "text" : "+0:30"
+    },
+    {
+      "number" : 0,
+      "param" : "cut",
+      "text" : "−0:30"
+    },
+    {
+      "number" : 7200,
+      "param" : "cut",
+      "text" : "3:00:00"
+    },
+    {
+      "number" : 6000,
+      "param" : "cut",
+      "text" : "100:00"
+    },
+    {
+      "param" : "cut",
+      "text" : "1:"
+    },
+    {
+      "param" : "cut",
+      "text" : ":30"
+    },
+    {
+      "param" : "cut",
+      "text" : "1:60"
+    },
+    {
+      "param" : "cut",
+      "text" : "1:005"
+    },
+    {
+      "param" : "cut",
+      "text" : "1.5:00"
+    },
+    {
+      "param" : "cut",
+      "text" : "1:2:3:4"
+    },
+    {
+      "param" : "cut",
+      "text" : "1:-5"
+    },
+    {
+      "param" : "cut",
+      "text" : "1:05.5.5"
+    },
+    {
+      "param" : "cut",
+      "text" : "1:05 s"
+    },
+    {
+      "param" : "cut",
+      "text" : "--:--.--"
+    },
+    {
+      "param" : "cut",
+      "text" : "٣:٠٠"
     }
   ]
 }

@@ -17,6 +17,8 @@ struct FormatVectors: Codable, Equatable {
         let unit: String
         let fractionDigits: Int
         let largeSteps: Double
+        /// Nil: a number.
+        var format: String?
     }
     /// One operation on a spec. `op`: position, value, snapped, stepped, text, isDefault.
     struct ParamCase: Codable, Equatable {
@@ -91,7 +93,8 @@ private let zones = ["UTC", "America/Hermosillo", "Europe/Madrid"]
 
 private func spec(_ s: ParamSpec) -> FormatVectors.Spec {
     .init(id: s.id, min: s.min, max: s.max, step: s.step, defaultValue: s.defaultValue, origin: s.origin,
-          scale: s.scale.rawValue, unit: s.unit, fractionDigits: s.fractionDigits, largeSteps: s.largeSteps)
+          scale: s.scale.rawValue, unit: s.unit, fractionDigits: s.fractionDigits, largeSteps: s.largeSteps,
+          format: s.format == .number ? nil : s.format.rawValue)
 }
 
 private func cases(for s: ParamSpec, values: [Double], positions: [Double]) -> [FormatVectors.ParamCase] {
@@ -119,12 +122,14 @@ func generatedFormatVectors() -> FormatVectors {
     let temperature = ParamSpec(id: "temperature", label: "Temperatura", min: 2000, max: 50_000, step: 0.01, defaultValue: 5600, scale: .log, unit: "K")
     let mix = ParamSpec(id: "mix", label: "Mezcla", min: 0, max: 100, step: 1, defaultValue: 50, unit: "%")
     let rate = ParamSpec(id: "rate", label: "Velocidad", min: 0.25, max: 4, step: 0.05, defaultValue: 1, unit: "×", fractionDigits: 2, largeSteps: 5)
+    let cut = ParamSpec(id: "cut", label: "Desde", min: 0, max: 7200, step: 0.1, defaultValue: 0, largeSteps: 10, format: .timecode)
     let params = [
         FormatVectors.Param(spec: spec(gain), cases: cases(for: gain, values: [-24, -6, -0.24, 0, 0.26, 3.75, 24, 30, .nan], positions: [0, 0.25, 0.5, 1, -1, 2])),
         FormatVectors.Param(spec: spec(frequency), cases: cases(for: frequency, values: [20, 440, 1000, 19_999, 20_000, 5], positions: [0, 0.5, 1])),
         FormatVectors.Param(spec: spec(temperature), cases: cases(for: temperature, values: [2000, 5600, 6500, 50_000], positions: [0, 0.3, 1])),
         FormatVectors.Param(spec: spec(mix), cases: cases(for: mix, values: [0, 49.5, 50, 99.6, 100], positions: [0, 0.505, 1])),
-        FormatVectors.Param(spec: spec(rate), cases: cases(for: rate, values: [0.25, 1, 1.125, 3.99, 4], positions: [0, 0.2, 1]))
+        FormatVectors.Param(spec: spec(rate), cases: cases(for: rate, values: [0.25, 1, 1.125, 3.99, 4], positions: [0, 0.2, 1])),
+        FormatVectors.Param(spec: spec(cut), cases: cases(for: cut, values: [0, 65.5, 3725.5, 7200, 9000, .nan], positions: [0, 0.5, 1]))
     ]
 
     let typedInputs: [(ParamSpec, [String])] = [
@@ -132,7 +137,9 @@ func generatedFormatVectors() -> FormatVectors {
                 "6 Hz", "seis", "1e3", "--3", "٣"]),
         (frequency, ["440", "440 hz", "5", "1000000"]),
         (mix, ["50%", "50 %", "33,3"]),
-        (rate, ["1,25×", "2"])
+        (rate, ["1,25×", "2"]),
+        (cut, ["1:05", "1:05.5", " 1:05,50 ", "1:02:05.50", "90", "12,5", "0:07", "1:5", "+0:30", "−0:30", "3:00:00", "100:00", "1:", ":30",
+               "1:60", "1:005", "1.5:00", "1:2:3:4", "1:-5", "1:05.5.5", "1:05 s", "--:--.--", "٣:٠٠"])
     ]
     let typed = typedInputs.flatMap { s, texts in texts.map { FormatVectors.TypedCase(param: s.id, text: $0, number: s.parsed($0)) } }
 

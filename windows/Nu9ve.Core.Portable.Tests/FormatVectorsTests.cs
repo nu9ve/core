@@ -36,14 +36,15 @@ public class FormatVectorsTests
     static Dictionary<string, ParamSpec> Specs() => Vectors()["params"]!.AsArray().Select(item => item!["spec"]!).Select(s => new ParamSpec(
         s["id"]!.GetValue<string>(), s["id"]!.GetValue<string>(), Number(s["min"]), Number(s["max"]), Number(s["step"]),
         Number(s["defaultValue"]), Number(s["origin"]), s["scale"]!.GetValue<string>() == "log" ? ValueScale.Log : ValueScale.Linear,
-        s["unit"]!.GetValue<string>(), s["fractionDigits"]!.GetValue<int>(), Number(s["largeSteps"]))).ToDictionary(spec => spec.Id);
+        s["unit"]!.GetValue<string>(), s["fractionDigits"]!.GetValue<int>(), Number(s["largeSteps"]),
+        s["format"]?.GetValue<string>() == "timecode" ? ValueFormat.Timecode : ValueFormat.Number)).ToDictionary(spec => spec.Id);
 
     [Fact]
     public void TypedTextMatchesTheSwiftVectors()
     {
         var specs = Specs();
         var typed = Vectors()["typed"]!.AsArray();
-        Assert.Equal(30, typed.Count);
+        Assert.Equal(53, typed.Count);
         foreach (var item in typed)
         {
             var text = item!["text"]!.GetValue<string>();
@@ -73,14 +74,15 @@ public class FormatVectorsTests
     public void ParamsMatchTheSwiftVectors()
     {
         var parameters = Vectors()["params"]!.AsArray();
-        Assert.Equal(5, parameters.Count);
+        Assert.Equal(6, parameters.Count);
         foreach (var item in parameters)
         {
             var s = item!["spec"]!;
             var spec = new ParamSpec(
                 s["id"]!.GetValue<string>(), s["id"]!.GetValue<string>(), Number(s["min"]), Number(s["max"]), Number(s["step"]),
                 Number(s["defaultValue"]), Number(s["origin"]), s["scale"]!.GetValue<string>() == "log" ? ValueScale.Log : ValueScale.Linear,
-                s["unit"]!.GetValue<string>(), s["fractionDigits"]!.GetValue<int>(), Number(s["largeSteps"]));
+                s["unit"]!.GetValue<string>(), s["fractionDigits"]!.GetValue<int>(), Number(s["largeSteps"]),
+        s["format"]?.GetValue<string>() == "timecode" ? ValueFormat.Timecode : ValueFormat.Number);
             Assert.True(spec.IsValid, spec.Id);
             foreach (var c in item["cases"]!.AsArray())
             {

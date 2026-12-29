@@ -136,3 +136,19 @@ private let frequency = ParamSpec(id: "frequency", label: "Frecuencia", min: 20,
     #expect(!range.contains(20))
     #expect(!InstantRange(start: 20, end: 20).isValid)
 }
+
+@Test func aSpecSavedBeforeTheFormatIsANumber() throws {
+    let gain = ParamSpec(id: "gain", label: "Ganancia", min: -24, max: 24, step: 0.5, defaultValue: 0, unit: "dB", fractionDigits: 1)
+    var saved = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(gain)) as? [String: Any])
+    saved["format"] = nil
+    #expect(try JSONDecoder().decode(ParamSpec.self, from: JSONSerialization.data(withJSONObject: saved)) == gain)
+    var cut = gain
+    cut.format = .timecode
+    #expect(try JSONDecoder().decode(ParamSpec.self, from: JSONEncoder().encode(cut)) == cut)
+}
+
+@Test func aTimeIsReadBackAsItIsShown() {
+    for seconds in [0, 0.07, 59.99, 65.5, 3725.5, -1.5] {
+        #expect(Timecode.parse(Timecode.format(seconds)).map { abs($0 - seconds) < 1e-9 } == true, "\(seconds)")
+    }
+}

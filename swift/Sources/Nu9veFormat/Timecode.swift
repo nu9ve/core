@@ -31,6 +31,30 @@ public enum Timecode {
         return (seconds < 0 && total > 0 ? NumberText.minus : "") + body
     }
 
+    /// The seconds of a time a person typed, or nil: `1:05`, `1:05.5`, `1:02:05,50`, `90`. Alone, a number is seconds.
+    /// Either decimal separator is read, and any sign `NumberText.parse` reads; after a `:` go one or two digits under 60.
+    public static func parse(_ text: String) -> Double? {
+        let clean = text.replacingOccurrences(of: NumberText.unitSpace, with: " ").trimmingCharacters(in: CharacterSet(charactersIn: " "))
+        guard clean.contains(":") else { return NumberText.parse(clean) }
+        var rest = Substring(clean), negative = false
+        if let sign = rest.first, "+-\(NumberText.minus)–".contains(sign) {
+            negative = sign != "+"
+            rest = rest.dropFirst()
+            while rest.first == " " { rest = rest.dropFirst() }
+        }
+        let parts = rest.split(separator: ":", omittingEmptySubsequences: false)
+        guard parts.count <= 3, rest.count <= 24 else { return nil }
+        var total = 0.0
+        for (index, part) in parts.enumerated() {
+            let isLast = index == parts.count - 1
+            let whole = part.prefix { ("0"..."9").contains($0) }
+            guard !whole.isEmpty, isLast || whole.count == part.count, index == 0 || whole.count <= 2, let value = NumberText.parse(String(part)),
+                  index == 0 || value < 60 else { return nil }
+            total = total * 60 + value
+        }
+        return negative && total != 0 ? -total : total
+    }
+
     private static func two(_ value: UInt64) -> String { pad(value, to: 2) }
 
     private static func pad(_ value: UInt64, to width: Int) -> String {

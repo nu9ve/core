@@ -18,6 +18,7 @@ public struct Nu9veNumberField: View {
     @State private var shown = ""
     @FocusState private var focused: Bool
     @Environment(\.skinControls) private var colors
+    @Environment(\.isEnabled) private var enabled
     @Environment(\.locale) private var locale
 
     public init(value: Binding<Double>, spec: ParamSpec, editing: ((Bool) -> Void)? = nil) {
@@ -52,6 +53,9 @@ public struct Nu9veNumberField: View {
                 return .handled
             }
             .onAppear(perform: fill)
+            // Gone or turned off halfway, it still ends.
+            .onDisappear { gesture.finish() }
+            .onChange(of: enabled) { _, now in if !now { gesture.finish() } }
             .onChange(of: focused) { _, now in if !now { take() } }
             .onChange(of: text) { _, _ in if !focused || gesture.isOpen { fill() } }
             .accessibilityLabel(Text(LocalizedStringKey(spec.label)))

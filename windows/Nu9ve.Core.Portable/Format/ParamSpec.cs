@@ -6,6 +6,12 @@ namespace Nu9ve.Format;
 /// <summary>How a value maps to the travel of a control. <see cref="Log"/> needs <c>Min &gt; 0</c>.</summary>
 public enum ValueScale { Linear, Log }
 
+/// <summary>
+/// How the figure is written and read: <see cref="Number"/> with its digits and unit, or <see cref="Timecode"/>, where the
+/// value is seconds and reads «1:05.50»; the unit and the digits are not used.
+/// </summary>
+public enum ValueFormat { Number, Timecode }
+
 /// <summary>One step: the arrows give <see cref="Normal"/>, Shift (or Page Up/Down) <see cref="Large"/>, Alt <see cref="Fine"/>.</summary>
 public enum ParamStep { Fine, Normal, Large }
 
@@ -38,7 +44,8 @@ public sealed record ParamSpec(
     ValueScale Scale = ValueScale.Linear,
     string Unit = "",
     int FractionDigits = 0,
-    double LargeSteps = 4)
+    double LargeSteps = 4,
+    ValueFormat Format = ValueFormat.Number)
 {
     /// <summary>Where the filled part of the track starts: <see cref="Min"/> when not given.</summary>
     public double Origin => OriginValue ?? Min;
@@ -90,10 +97,12 @@ public sealed record ParamSpec(
     /// <summary>The readout shows the default in <c>muted</c> and a changed value in <c>ink</c>.</summary>
     public bool IsDefault(double value) => Math.Abs(Clamped(value) - DefaultValue) <= Math.Max(1e-9, Step * 1e-6);
 
-    /// <summary>The readout, inside the bounds; a value that is not a number reads «—».</summary>
+    /// <summary>The readout, inside the bounds; a value that is not a number reads «—», and as a time, «--:--.--».</summary>
     public string Text(double value, string decimalSeparator = ",") =>
-        double.IsNaN(value) ? NumberText.NotANumber : NumberText.Format(Clamped(value), FractionDigits, Unit, decimalSeparator);
+        Format == ValueFormat.Timecode ? Timecode.Format(double.IsNaN(value) ? value : Clamped(value))
+        : double.IsNaN(value) ? NumberText.NotANumber : NumberText.Format(Clamped(value), FractionDigits, Unit, decimalSeparator);
 
-    /// <summary>What a person typed (<see cref="NumberText.Parse"/>), inside the bounds and not moved to a step; null when it is not a number.</summary>
-    public double? Parsed(string text) => NumberText.Parse(text, Unit) is { } value ? Clamped(value) : null;
+    /// <summary>What a person typed (<see cref="NumberText.Parse"/> or <see cref="Timecode.Parse"/>), inside the bounds and not moved to a step; null when it is not one.</summary>
+    public double? Parsed(string text) =>
+        (Format == ValueFormat.Timecode ? Timecode.Parse(text) : NumberText.Parse(text, Unit)) is { } value ? Clamped(value) : null;
 }

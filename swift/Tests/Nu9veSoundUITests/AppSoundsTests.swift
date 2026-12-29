@@ -44,13 +44,14 @@ private final class App {
     static let reading = AppearanceRecord.Reading(
         defaults: AppearanceRecord(skin: "glass", base: ThemeColor(0.2, 0.4, 0.9), mode: .light), skins: ThemeSkin.allCases)
     let defaults: UserDefaults = MemoryDefaults()
+    var saves = 0
     let playback = PlaybackRegistry()
     let sink = Sink()
     lazy var sounds = make()
 
     var record: AppearanceRecord {
         get { AppearanceRecord(data: defaults.data(forKey: Self.key), reading: Self.reading) }
-        set { defaults.set(newValue.data, forKey: Self.key) }
+        set { saves += 1; defaults.set(newValue.data, forKey: Self.key) }
     }
 
     func make() -> AppSounds {
@@ -98,6 +99,29 @@ struct AppSoundsTests {
         app.record = record
         app.sounds.change { $0.haptics = false }
         #expect(app.sounds.settings.volume == 0.1 && !app.record.sound.haptics)
+    }
+
+    @Test func aVolumeIsHeardWhileItMovesAndSavedOnceAtTheEnd() {
+        let app = App()
+        defer { app.end() }
+        app.sounds.attach(output: app.sink)
+        let volume = SoundSettingsRows.live(\.volume, of: app.sounds)
+        for value in [0.5, 0.4, 0.25] { volume.wrappedValue = value }
+        #expect(app.saves == 0 && app.record.sound.volume == 0.6, "nothing saved while it moves")
+        #expect(app.sounds.settings.volume == 0.25 && volume.wrappedValue == 0.25)
+        #expect(app.sounds.play(SoundCue(.jobSucceeded)) == .plays(gain: 0.25))
+        // Something else is saved meanwhile, here or in another window: neither is lost.
+        app.sounds.changed()
+        app.sounds.change { $0.haptics = false }
+        #expect(app.sounds.settings.volume == 0.25 && app.record.sound.volume == 0.6 && !app.record.sound.haptics)
+        let before = app.saves
+        app.sounds.keepPreview()
+        app.sounds.keepPreview()
+        #expect(app.saves == before + 1 && app.record.sound.volume == 0.25 && !app.record.sound.haptics)
+        let alerts = SoundSettingsRows.live(\.[levelOf: .alerts], of: app.sounds)
+        alerts.wrappedValue = 0.5
+        app.sounds.keepPreview()
+        #expect(app.record.sound.level(of: .alerts) == 0.5 && app.record.sound.volume == 0.25)
     }
 
     @Test func aNewSkinShiftsInItsOwnVoiceOnce() {
@@ -371,6 +395,49 @@ struct SoundViewsTests {
         walk(host)
         let names = ["Volumen general", "Interfaz", "Resultados", "Avisos"]
         #expect(read.filter { $0.role == .textField }.map(\.name) == names, "\(read)")
+    }
+
+    /// SwiftUI may still be laying out the page, and take the focus away once.
+    private func focus(_ field: NSTextField, in window: NSWindow) async throws {
+        for _ in 0..<20 {
+            if field.currentEditor() == nil { window.makeFirstResponder(field) }
+            try await Task.sleep(for: .milliseconds(50))
+            if field.currentEditor() != nil { return }
+        }
+    }
+
+    /// The figure of a real row: typed, it is saved once; taken away halfway, what was tried is not lost.
+    @Test func aFigureInTheRowsIsSavedOnce() async throws {
+        let app = App()
+        defer { app.end() }
+        let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 500, height: 400), styleMask: [.borderless],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let host = NSHostingView(rootView: AnyView(VStack { SoundSettingsRows(sounds: app.sounds, appName: "Prueba") }.frame(width: 500)))
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(100))
+        func fields(_ view: NSView) -> [NSTextField] { ((view as? NSTextField).map { $0.isEditable ? [$0] : [] } ?? []) + view.subviews.flatMap(fields) }
+        let field = try #require(fields(host).first)
+        try await focus(field, in: window)
+        let editor = try #require(field.currentEditor() as? NSTextView)
+        editor.selectAll(nil)
+        editor.insertText("35", replacementRange: editor.selectedRange())
+        editor.insertNewline(nil)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(app.record.sound.volume == 0.35 && app.saves == 1, "\(app.saves)")
+        // An arrow is still down when the page closes.
+        try await focus(field, in: window)
+        let up = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                               context: nil, characters: "\u{F700}", charactersIgnoringModifiers: "\u{F700}", isARepeat: false, keyCode: 126))
+        window.sendEvent(up)
+        // At once: another test's window may take the focus, which also ends it.
+        #expect(app.sounds.settings.volume == 0.36 && app.saves == 1, "\(app.sounds.settings.volume)")
+        host.rootView = AnyView(EmptyView())
+        host.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(app.record.sound.volume == 0.36 && app.saves == 2)
     }
 
     /// With `NU9VE_SOUND_SHOTS=<folder>`, writes the rows as PNG in a stack and in both kinds of form, to look at.

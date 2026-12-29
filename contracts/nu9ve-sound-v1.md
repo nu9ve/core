@@ -178,7 +178,7 @@ Ajustes → Apariencia, después de Tipografía:
 | Opción | Valores | Por defecto |
 | --- | --- | --- |
 | Sonidos de interfaz | Encendido / Silenciado | Encendido |
-| Volumen general | 0–100 % | 60 % |
+| Volumen general | 0–100 %; se oye mientras se mueve y se guarda una vez, al soltar | 60 % |
 | Mezcla | Un volumen por canal bajo el general: Interfaz, Resultados (`alerts`), Avisos (`notifications`) y los que la app sume (por ejemplo Música) | 100 % cada uno |
 | Al reproducir o grabar | Seguir sonando / Callar (la interfaz, los resultados y la háptica, mientras la app reproduce o graba) | Seguir sonando |
 | Mientras se graba | Seguir sonando / Callar la interfaz / Callar todo (la señal de grabación, de cualquier app) | Seguir sonando |

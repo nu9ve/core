@@ -37,6 +37,8 @@ public final class AppSounds {
     @ObservationIgnored private var observer: (any NSObjectProtocol)?
     /// A moment given by a test, instead of the system's.
     @ObservationIgnored private var fixed: SoundContext?
+    /// A change under way, not saved yet: it stays over what is saved until it is kept.
+    @ObservationIgnored private var trying: ((inout SoundSettings) -> Void)?
 
     /// `defaults` and `noticeKey`: where the app writes that the first-sound line was shown.
     public init(source: SoundSource, defaults: UserDefaults = .standard, noticeKey: String = "sound.noticeShown",
@@ -76,7 +78,7 @@ public final class AppSounds {
     private func start(output: (any SoundSink)?) {
         let look = source.look()
         skin = look.skin
-        apply(source.settings())
+        apply(reading())
         let interface = InterfaceSounds(settings: settings, context: moment, theme: look.voice,
                                         noticeShown: defaults.bool(forKey: noticeKey), output: output)
         interface.onFirstSound = { [weak self] in
@@ -147,7 +149,28 @@ public final class AppSounds {
         var next = source.settings()
         edit(&next)
         source.save(next)
-        apply(next)
+        apply(reading())
+    }
+
+    /// Shows and sounds a change without saving it: a volume while it is dragged. `keepPreview()` saves it. Each call
+    /// replaces the one before, so `edit` sets the value and does not add to it.
+    public func preview(_ edit: @escaping (inout SoundSettings) -> Void) {
+        trying = edit
+        apply(reading())
+    }
+
+    /// Saves what `preview` was trying, once: the person let go. Without one, nothing.
+    public func keepPreview() {
+        guard let edit = trying else { return }
+        trying = nil
+        change(edit)
+    }
+
+    /// What is saved, with the change under way.
+    private func reading() -> SoundSettings {
+        var now = source.settings()
+        trying?(&now)
+        return now
     }
 
     /// The menu's «Silenciar»: durable.
@@ -159,7 +182,7 @@ public final class AppSounds {
     /// The settings or the look changed outside (the Appearance page, another window): reads both again. A new skin
     /// sounds `shift` in its own voice (§3). A store that publishes its changes calls this after the value is set.
     public func changed() {
-        apply(source.settings())
+        apply(reading())
         let now = source.look().skin
         guard now != skin else { return }
         skin = now

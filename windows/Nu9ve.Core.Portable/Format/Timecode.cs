@@ -29,5 +29,33 @@ public static class Timecode
         return (seconds < 0 && total > 0 ? NumberText.Minus : "") + body;
     }
 
+    /// <summary>
+    /// The seconds of a time a person typed, or null: «1:05», «1:05.5», «1:02:05,50», «90». Alone, a number is seconds.
+    /// Either decimal separator and any sign <see cref="NumberText.Parse"/> reads; after a «:» go one or two digits under 60.
+    /// </summary>
+    public static double? Parse(string text)
+    {
+        var rest = text.Replace(NumberText.UnitSpace, " ").Trim(' ');
+        if (!rest.Contains(':')) return NumberText.Parse(rest);
+        var negative = false;
+        if (rest[0] is '+' or '-' or '−' or '–')
+        {
+            negative = rest[0] != '+';
+            rest = rest[1..].TrimStart(' ');
+        }
+        var parts = rest.Split(':');
+        if (parts.Length > 3 || rest.Length > 24) return null;
+        var total = 0.0;
+        for (var index = 0; index < parts.Length; index++)
+        {
+            var part = parts[index];
+            var whole = part.TakeWhile(char.IsAsciiDigit).Count();
+            if (whole == 0 || (index < parts.Length - 1 && whole != part.Length) || (index > 0 && whole > 2)
+                || NumberText.Parse(part) is not { } value || (index > 0 && value >= 60)) return null;
+            total = total * 60 + value;
+        }
+        return negative && total != 0 ? -total : total;
+    }
+
     static string Pad(ulong value, int width) => value.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(width, '0');
 }

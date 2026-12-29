@@ -53,7 +53,7 @@ Referencias leídas en el código el 2026-11-22 (el detalle, con archivos, en co
   | `default` | Valor al restablecer |
   | `origin` | De dónde sale el relleno (el centro de un EQ); por omisión, `min` |
   | `scale` | `linear` o `log` |
-  | `unit`, `format` | Unidad y formato de la cifra |
+  | `unit`, `format` | Unidad y formato de la cifra: `number` (por omisión) o `timecode`, un valor en segundos que se lee como código de tiempo ([§4](#4-fechas-horas-y-tiempo)) y no usa la unidad |
 
 - **Debe:** si el valor vive en el motor, el `ParamSpec` también lo da el motor ([Windows §0](windows-app-v1.md#0-principio-dos-apps-nativas-un-producto)). El control no inventa límites.
 - **Debe:** Hz, Kelvin y los tiempos de efectos usan escala `log`.
@@ -74,7 +74,8 @@ Vale para perilla, deslizador, plano XY y campo numérico:
 
 - **Debe:** las teclas actúan sólo con el foco en el control. Una lista nunca roba las flechas a un control ajustable, y un campo de texto activo se queda con las suyas ([interacción §2](nu9ve-interaction-v1.md#2-todo-por-teclado)).
 - **Debe:** la rueda es del control sólo si el puntero ya reposaba sobre él (0,35 s) al empezar el giro. Un giro que empezó desplazando la página sigue siendo de la página, aunque pasen controles bajo el puntero.
-- **Debe:** mientras se arrastra, la vista previa es en vivo y no se guarda nada. Al soltar queda una sola entrada de deshacer, con nombre («Deshacer Temperatura»).
+- **Debe:** mientras se arrastra, la vista previa es en vivo y no se guarda nada. Al soltar queda una sola entrada de deshacer, con nombre («Deshacer Temperatura»). Un control que se quita o se apaga a mitad de un gesto lo termina.
+- **Debe:** en Mac, un deslizador usado con el puntero devuelve el teclado a quien lo tenía, con la selección de su texto. Si se llegó a él con Tab, lo conserva hasta que se deja.
 - **Debe:** la cifra siempre se ve, en `mono`, con su unidad y el separador decimal del idioma: `−6,0 dB`, `440 Hz`, `5600 K`, `1,25×`, `50%`. Lleva el signo menos U+2212, sin separador de miles, redondeada a la mitad lejos del cero, y la unidad va tras un espacio de no separación salvo `×`, `%` y `°`. Un cero redondeado no lleva signo, y un valor que no es número se lee `—`.
 - **Debe:** un valor exacto del motor (precio, conteo, medida) se muestra como llegó. No se redondea en una tabla ni en una leyenda, y un nulo es `∅`, nunca cero ni vacío.
 - **Conviene:** muescas hápticas en `origin`, en `default` y en cada paso grande.
@@ -87,7 +88,7 @@ Vale para perilla, deslizador, plano XY y campo numérico:
 - **Debe:** un rango dice sus bordes: inicio incluido y fin excluido por omisión, escrito junto al control. Un rango que cuesta aplicar (consulta, cálculo) se aplica con un botón, y la vista muestra el rango aplicado; uno barato, en vivo.
 - **Debe:** un horario lo calcula el motor. La app manda zona, hora local y días, y muestra la vista previa de las próximas ejecuciones que devuelve. La app no suma días ni horarios de verano.
 - **Debe:** un selector de día se maneja por teclado: ← → un día, ↑ ↓ una semana, Re Pág/Av Pág un mes, y «Hoy» con `T`. Su etiqueta accesible es la fecha completa con lo que tiene ese día.
-- **Debe:** el código de tiempo es `m:ss.cc` o `h:mm:ss.cc`, con dígitos monoespaciados, el signo U+2212 en los negativos y `--:--.--` para un tiempo que no es finito. Donde importan los cuadros y la cadencia es conocida, `h:mm:ss:ff`. Con dos relojes (fuente y editado), cada tiempo dice cuál es.
+- **Debe:** el código de tiempo es `m:ss.cc` o `h:mm:ss.cc`, con dígitos monoespaciados, el signo U+2212 en los negativos y `--:--.--` para un tiempo que no es finito. Donde importan los cuadros y la cadencia es conocida, `h:mm:ss:ff`. Con dos relojes (fuente y editado), cada tiempo dice cuál es. Un tiempo escrito a mano se lee como `m:ss` o `h:mm:ss`, con o sin fracción y con coma o punto; un número solo son segundos.
 - **Debe:** en una línea de tiempo hay una sola regla para todos los carriles:
   - clic mueve el cabezal;
   - arrastrar selecciona tiempo;
