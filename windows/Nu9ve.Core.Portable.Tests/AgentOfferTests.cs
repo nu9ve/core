@@ -13,6 +13,8 @@ public class AgentOfferTests
     sealed class Fake(string auto, string state = "absent")
     {
         public string Auto = auto, State = state;
+        /// <summary>What <c>--auto</c> does before it answers: each call takes one, and none is left when it works.</summary>
+        public readonly Queue<Func<AgentOutput>> First = new();
         public AgentOutput Install = new(Stdout: """{"action":"install","version":"0.16.1","build":"public"}""");
         public AgentOutput Start = new(Stdout: """{"started":true}""");
         public TaskCompletionSource? Gate;
@@ -26,7 +28,7 @@ public class AgentOfferTests
             {
                 case "agent state": return new(Stdout: $$"""{"state":"{{State}}"}""");
                 case "agent start": return Start;
-                case "agent install --by notes --auto": return new(Stdout: Auto);
+                case "agent install --by notes --auto": return First.TryDequeue(out var first) ? first() : new(Stdout: Auto);
                 case "agent install --by notes":
                     if (Gate is not null) await Gate.Task;
                     return Install;
@@ -42,7 +44,12 @@ public class AgentOfferTests
         return $$"""{"auto":"{{reason}}","action":"keep","installed":{{there}},"bundled":{{bundled}} }""";
     }
 
-    AgentOffer Offer(Fake fake) => new("notes", fake.Run, Words, new(() => answer, a => answer = a));
+    readonly List<string> notes = [];
+    readonly List<TimeSpan> waits = [];
+    Func<TimeSpan, Task> between = _ => Task.CompletedTask;
+
+    AgentOffer Offer(Fake fake) => new("notes", fake.Run, Words, new(() => answer, a => answer = a, notes.Add),
+        time => { waits.Add(time); return between(time); });
 
     [Fact]
     public async Task ASignedAppShowsTheSheetOnceAndActivateInstalls()
@@ -71,6 +78,82 @@ public class AgentOfferTests
         Assert.Equal(["agent install --by notes --auto"], fake.Calls);
         offer.ForgetUpdate();
         Assert.Null(offer.UpdatedVersion);
+    }
+
+    const string Updated = """{"auto":"update","action":"update","version":"0.26.0","build":"public"}""";
+
+    [Fact]
+    public async Task AFailureAtLaunchIsTriedAgainAndLeavesWhy()
+    {
+        var fake = new Fake(Updated);
+        fake.First.Enqueue(() => throw new AgentCommandException(AgentCommandProblem.NotRunnable, cause: new IOException("Access is denied")));
+        fake.First.Enqueue(() => new(1, "", "nu9ve agent: the running agent (pid 7)\r\ndid not stop"));
+        fake.First.Enqueue(() => new(Stdout: Auto("not_in_app", "0.24.0")));
+        var offer = Offer(fake);
+        await offer.StartAsync();
+        Assert.True(offer.Phase == AgentOfferPhase.Present && offer.UpdatedVersion == "0.26.0" && !offer.IsPresented);
+        Assert.Equal(AgentOffer.Retries, waits);
+        Assert.Equal(["not updated, NotRunnable: Access is denied (try 1 of 4)",
+            "not updated, Refused: the running agent (pid 7) did not stop (try 2 of 4)",
+            "not updated, answered not_in_app (try 3 of 4)", "updated to 0.26.0 (try 4)"], notes);
+    }
+
+    [Fact]
+    public async Task ItGivesUpInSilenceAndSaysSoInTheNotes()
+    {
+        var fake = new Fake(Updated);
+        for (var i = 0; i < 5; i++) fake.First.Enqueue(() => throw new AgentCommandException(AgentCommandProblem.TimedOut));
+        var offer = Offer(fake);
+        await offer.StartAsync();
+        Assert.Equal(4, fake.Calls.Count);
+        Assert.True(notes.Count == 4 && notes[^1] == "not updated, TimedOut (try 4 of 4)");
+        Assert.True(offer.Phase == AgentOfferPhase.Unknown && offer.Error is null && !offer.IsPresented);
+    }
+
+    [Theory]
+    [InlineData("keep", "0.26.0")]
+    [InlineData("qa", null)]
+    [InlineData("unsupported", null)]
+    [InlineData("ask_install", null)]
+    public async Task AnAnswerThatWouldNotChangeIsNotAskedAgain(string auto, string? installed)
+    {
+        var fake = new Fake(Auto(auto, installed));
+        await Offer(fake).StartAsync();
+        Assert.True(fake.Calls.Count == 1 && waits.Count == 0 && notes.Count == 0);
+    }
+
+    [Fact]
+    public async Task WhatThePersonDidMeanwhileEndsTheTries()
+    {
+        var fake = new Fake(Auto("ask_install"));
+        fake.First.Enqueue(() => throw new AgentCommandException(AgentCommandProblem.TimedOut));
+        AgentOffer? offer = null;
+        between = _ => offer!.ActivateAsync();
+        offer = Offer(fake);
+        await offer.StartAsync();
+        Assert.Equal(AgentOfferPhase.Activated, offer.Phase);
+        Assert.Equal("agent install --by notes", fake.Calls[^1]);
+        Assert.False(offer.IsPresented);
+    }
+
+    [Fact]
+    public void TheNotesGoBesideTheAnswer()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var memory = AgentOfferMemory.InFile(Path.Combine(folder.FullName, "app", "agent-offer.txt"));
+            memory.Note!("one");
+            memory.Note("two");
+            memory.Write("declined");
+            var log = Path.Combine(folder.FullName, "app", "agent-offer.log");
+            Assert.Collection(File.ReadAllLines(log), l => Assert.EndsWith("Z one", l), l => Assert.EndsWith("Z two", l));
+            Assert.Equal("declined", memory.Read());
+            File.WriteAllText(log, new string('x', 70_000));
+            memory.Note("three");
+            Assert.EndsWith("Z three", Assert.Single(File.ReadAllLines(log)));
+        }
+        finally { folder.Delete(recursive: true); }
     }
 
     [Fact]
@@ -145,7 +228,7 @@ public class AgentOfferTests
     [Fact]
     public async Task ABinaryThatDoesNotAnswerIsSilentAtLaunchAndSaidInContext()
     {
-        var offer = new AgentOffer("notes", _ => throw new AgentCommandException(AgentCommandProblem.NotRunnable), Words, new(() => null, _ => { }));
+        var offer = new AgentOffer("notes", _ => throw new AgentCommandException(AgentCommandProblem.NotRunnable), Words, new(() => null, _ => { }), _ => Task.CompletedTask);
         await offer.StartAsync();
         Assert.True(offer.Phase == AgentOfferPhase.Unknown && !offer.IsPresented);
         Assert.False(await offer.RequireAgentAsync());

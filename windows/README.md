@@ -129,6 +129,7 @@ _ = offer.StartAsync();
 settings.Content = new ScrollViewer { Content = new AccountView(account, offer) };
 ```
 
+- **Si la actualización falla al arrancar,** `StartAsync` la intenta otra vez a los 10 s, al minuto y a los 5 min. No sale en pantalla: con `AgentOfferMemory.InFile(…\agent-offer.txt)`, cada falla y su motivo quedan en `agent-offer.log`, al lado, y también a qué versión se actualizó. Una app que guarda la respuesta de otro modo da su propio `Note`.
 - **Desde el hilo de la interfaz.** `SuiteAccountStore` y `AgentOffer` vuelven al hilo que los llamó y avisan ahí con `Changed`.
 - **El paquete MSIX** lleva `FileSystemWriteVirtualization` en `disabled`: si no, el agente que instala la app quedaría en la copia privada de `AppData`.
 - **En QA,** la app da su propio `NU9VE_AGENT_DIR` (con `environment` en `AgentProcess.Runner` si no está en el suyo), o contestaría el agente de la persona.

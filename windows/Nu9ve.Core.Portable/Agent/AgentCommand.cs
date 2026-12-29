@@ -23,7 +23,8 @@ public enum AgentCommandProblem
 }
 
 /// <summary>Why the agent's binary gave no answer.</summary>
-public sealed class AgentCommandException(AgentCommandProblem problem, string words = "") : Exception(words.Length > 0 ? words : problem.ToString())
+public sealed class AgentCommandException(AgentCommandProblem problem, string words = "", Exception? cause = null)
+    : Exception(words.Length > 0 ? words : problem.ToString(), cause)
 {
     public AgentCommandProblem Problem { get; } = problem;
 

@@ -46,7 +46,7 @@ public static class AgentProcess
         try { process = Process.Start(start) ?? throw new AgentCommandException(AgentCommandProblem.NotRunnable); }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException or PlatformNotSupportedException)
         {
-            throw new AgentCommandException(AgentCommandProblem.NotRunnable);
+            throw new AgentCommandException(AgentCommandProblem.NotRunnable, cause: e);
         }
         using (process)
         {
