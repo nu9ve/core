@@ -127,7 +127,7 @@ public sealed partial class NuAppearancePage : UserControl
         return element;
     }
 
-    NuSegments Segments(string id, string title, IReadOnlyList<(string, string, string?)> choices, string selected, Func<string, ThemePreferences> choose)
+    NuSegments Segments(string id, string title, (string, string, string?)[] choices, string selected, Func<string, ThemePreferences> choose)
     {
         var segments = new NuSegments(title, choices, selected);
         segments.Chosen += (_, chosen) => Change(choose(chosen));
