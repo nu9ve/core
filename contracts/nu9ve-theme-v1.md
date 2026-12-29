@@ -11,7 +11,7 @@ Referencias leídas en el código el 2026-11-06:
 | Fractos (Mac) | `ios-fractos/Packages/FractosKit/Sources/FractosDesign`, `NuMacShell`, `docs/DESIGN_SYSTEM.md`; canon web en `nu9ve.xyz/packages/styles` y `nu9ve.xyz/docs/themes.md` | Las tres capas, los materiales, el vocabulario de señales de interacción y la regla de ornamento «uno por contexto» |
 | curado | `src/lib/theme.ts`, `src/lib/dither.ts`, `docs/THEMES.md` | La paleta como función pura, las opciones de Apariencia, la matriz de pruebas de contraste y el dither Bayer |
 | SoundShop | `Sources/SoundShop/Appearance.swift` | Los roles de dominio, `readable(on:)` y la rampa que sale del acento |
-| nüün | [Appearance.swift](https://github.com/nu9ve/n-creator-utils/blob/master/native/Nuun/Sources/Nuun/Appearance.swift) | El tema aplicado a la ventana, el vidrio con respaldo sólido y un único botón principal por vista |
+| nüün | [Appearance.swift](https://github.com/nu9ve/nuun/blob/main/native/Nuun/Sources/Nuun/Appearance.swift) | El tema aplicado a la ventana, el vidrio con respaldo sólido y un único botón principal por vista |
 | kyu | `apps/macos/Sources/Kyu/Theme.swift` | Los presets culturales y el entorno neutro para las fotos |
 
 Fractos es la expresión máxima y la referencia. Es la única app que lleva el lenguaje hasta sonido y háptica por tema, y la que define los materiales con ventana cuadrada; nüün los replica como skins opcionales. Las demás toman de ella poco a poco, sin perder usabilidad.

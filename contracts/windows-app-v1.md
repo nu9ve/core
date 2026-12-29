@@ -14,7 +14,7 @@ La similitud está en las capacidades, los flujos y la calidad de interacción; 
   | --- | --- | --- | --- |
   | nove | Rust | SwiftUI/AppKit por socket Unix | C#/WinUI 3 (.NET 10, Windows App SDK 1.8) por named pipe |
   | curado | Rust (`audio-engine`) + Tauri | Tauri con WebView | El mismo Tauri con WebView2 |
-  | nüün | Python (`media/service.py`) por stdin/stdout | SwiftUI/AppKit | C#/WinUI 3, **maqueta** sin motor (2026-11-09): [`native/windows`](https://github.com/nu9ve/n-creator-utils/blob/master/native/windows/README.md) |
+  | nüün | Python (`media/service.py`) por stdin/stdout | SwiftUI/AppKit | C#/WinUI 3, **maqueta** sin motor (2026-11-09): [`native/windows`](https://github.com/nu9ve/nuun/blob/main/native/windows/README.md) |
   | kyu | Rust (`kyu-core` por FFI) | Swift + Metal | Etapa 3: wgpu/CPU |
 
 - **Debe:** un solo protocolo, independiente del transporte. En nove es JSON enmarcado, igual por socket Unix (`0700`) o por named pipe (ACL del SID del usuario más SYSTEM y Administradores, `FILE_FLAG_FIRST_PIPE_INSTANCE`, clientes remotos rechazados, PID del servidor verificado).
