@@ -185,6 +185,12 @@ fn package_publisher(folder: &Path) -> Option<Result<String, &'static str>> {
     )
 }
 
+/// Who published the installed package that `path` (canonical) is in: its publisher id, or `signature_invalid` for one
+/// registered by a developer. `None` outside a package.
+pub fn publisher_of_package(path: &Path) -> Option<Result<String, &'static str>> {
+    path.ancestors().find_map(package_publisher)
+}
+
 /// The publisher id Windows gives to a certificate's subject (`CN=…, O=…`).
 pub fn publisher_id(subject: &str) -> Option<String> {
     let (mut name, mut publisher) = (wide("nu9ve"), wide(subject));
@@ -278,8 +284,7 @@ pub(crate) fn check_signature(
     engine: Option<&Path>,
     publisher: &str,
 ) -> Result<(), &'static str> {
-    let of_package = path.ancestors().find_map(package_publisher);
-    let found = match of_package {
+    let found = match publisher_of_package(path) {
         Some(found) => found?,
         None => authenticode_publisher(engine.unwrap_or(path))?,
     };
@@ -397,6 +402,10 @@ mod tests {
             Some("g49r0g1yd47fa")
         );
         assert_eq!(
+            publisher_id("CN=nu9ve.xyz").as_deref(),
+            Some("8b124fd5admty")
+        );
+        assert_eq!(
             publisher_id(
                 "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
             )
@@ -420,6 +429,10 @@ mod tests {
     fn a_folder_that_is_not_a_package_has_no_name_nor_place() {
         assert_eq!(full_name(Path::new(r"C:\Windows")), None);
         assert_eq!(moved(Path::new(r"C:\Windows")), None);
+        assert_eq!(
+            publisher_of_package(Path::new(r"C:\Windows\notepad.exe")),
+            None
+        );
         assert_eq!(
             moved(Path::new(
                 r"C:\Program Files\WindowsApps\app.nu9ve.nobody_1.0.0.0_x64__g49r0g1yd47fa"

@@ -47,9 +47,9 @@ public sealed record AgentOfferMemory(Func<string?> Read, Action<string> Write)
 /// <c>--auto</c> at launch, wants the sheet once, installs when the person says so, and offers it again wherever
 /// something needs it. One per app, kept outside the views and used from the UI thread; <see cref="Changed"/> says when to redraw.
 ///
-/// It never installs by itself. On Windows <c>--auto</c> answers <c>unsupported</c> until the suite has a signing
-/// certificate: nothing proves this copy is the official one, so the sheet does not open by itself at launch and the
-/// agent is offered in Settings and where something needs it, as «Actualizar» is (§3.1).
+/// It never installs by itself; it does update an older agent, when the app is one installed from a package that the
+/// suite published (§3.1). A development build, or one that carries an agent before 0.26.0, cannot prove that: the sheet
+/// does not open by itself at launch and the agent is offered in Settings and where something needs it, as «Actualizar» is.
 /// </summary>
 public sealed class AgentOffer
 {

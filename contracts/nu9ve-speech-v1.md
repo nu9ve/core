@@ -108,6 +108,7 @@ whisper.cpp corre como programa aparte, sin ventana y con prioridad baja, con la
 
 - `provider` es `whisper_cpp`; `model` y `revision`, los del catálogo; `language`, el pedido o el detectado; `confidence`, la media de sus partes.
 - **Debe:** el documento va en su forma normal.
+- **Conviene — la ventana:** el modelo calcula por ventanas de 30 s aunque el audio sea corto. Con uno que no la llena se calcula sólo lo que ocupa (`-ac`): un segundo más que el audio, nunca menos de 10 s, donde empieza a inventar texto. Con la ventana completa o con más de una no cambia nada.
 - Un audio sin voz es una transcripción vacía, no un error.
 
 ### 4.3 El trabajo
@@ -146,9 +147,9 @@ Al pedir: `invalid_params`, `model_unknown`, `model_missing`, `runner_missing`, 
 
 - **Probado en Windows** con un servidor y un corredor falsos en la misma máquina: instalar, seguir una descarga cortada, un archivo cambiado, la cola, cancelar, parar el agente a medias y la transcripción completa. El audio, con un `.m4a` de voz sintética decodificado y comparado con su original.
 - **Con whisper.cpp y `whisper-small-q5` de verdad, en Windows:** bajar del catálogo, instalar, volver a instalar un corredor borrado y transcribir un `.m4a` de voz sintética en inglés de 22 s, sin un error en el texto. Se repite a mano con `cargo test -p nu9ve-mcp --test speech -- --ignored --nocapture`, `NU9VE_TEST_MODELS` y `NU9VE_TEST_AUDIO`.
-- **Velocidad en un procesador sin AVX2** (AMD FX-6100, 3 hilos): el modelo calcula por ventanas de 30 s, unos 35 s cada una aunque el audio sea corto, y detectar el idioma cuesta una más. Esa nota tardó 58 s con el idioma dado y el equipo casi libre, y de 109 a 132 s por el agente, detectándolo y con otras compilaciones a la vez. **Conviene** que la app pase `language` si lo sabe. El avance llega por ventanas: en una nota corta salta de 0 a casi 100, así que la app muestra una espera sin porcentaje.
+- **Velocidad en un procesador sin AVX2** (AMD FX-6100, 3 hilos): el modelo calcula por ventanas de 30 s, unos 35 s cada una aunque el audio sea corto, y detectar el idioma cuesta una más. Eso es la ventana completa. Recortada (§4.2, agente 0.26.0), con el mismo texto y el idioma dado: una nota de 3,6 s pasa de 31 a 11 s y una de 9,6 s, de 38 a 15 s; una de 15,9 s tarda 26 s. La de 22 s, sin recortar, tardó 58 s con el idioma dado y el equipo casi libre, y de 109 a 132 s por el agente, detectándolo y con otras compilaciones a la vez. **Conviene** que la app pase `language` si lo sabe. El avance llega por ventanas: en una nota corta salta de 0 a casi 100, así que la app muestra una espera sin porcentaje.
 - **En macOS** (M1, 16 GB), con el whisper.cpp de Homebrew y `whisper-base-q5`: un `.m4a` de voz sintética en español de 12 s, en 1.5 s y con un error en 37 palabras.
-- **La elección,** con equipos simulados. La lectura del equipo, en una Mac; la de Windows compila y pasa clippy, sin correr en un PC.
+- **La elección,** con equipos simulados. La lectura del equipo, en una Mac y en un PC con Windows (AMD FX-6100, 8 GB, sin AVX2, dos tarjetas): todo bien leído, y recomienda Whisper small.
 - **Sin probar:** una voz humana, Whisper large-v3-turbo, y Linux entero. Los cortes de `fits` son una propuesta hasta medirlos.
 
 ## 9. Lo abierto

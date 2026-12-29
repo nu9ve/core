@@ -62,7 +62,19 @@ public class AgentOfferTests
     }
 
     [Fact]
-    public async Task OnWindowsWithoutACertificateItIsOfferedOnlyWhereItIsAskedFor()
+    public async Task AnOlderAgentIsUpdatedAtLaunchWithoutAskingAndSaidOnce()
+    {
+        var fake = new Fake("""{"auto":"update","action":"update","version":"0.25.0","build":"public"}""");
+        var offer = Offer(fake);
+        await offer.StartAsync();
+        Assert.True(!offer.IsPresented && offer.Phase == AgentOfferPhase.Present && offer.UpdatedVersion == "0.25.0");
+        Assert.Equal(["agent install --by notes --auto"], fake.Calls);
+        offer.ForgetUpdate();
+        Assert.Null(offer.UpdatedVersion);
+    }
+
+    [Fact]
+    public async Task WithNothingThatProvesTheCopyItIsOfferedOnlyWhereItIsAskedFor()
     {
         var fake = new Fake(Auto("unsupported"));
         var offer = Offer(fake);

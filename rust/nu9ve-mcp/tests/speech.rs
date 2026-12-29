@@ -556,7 +556,8 @@ fn what_goes_wrong_says_so() {
 }
 
 /// By hand, with the catalog of the suite: it downloads whisper.cpp and the model once to `NU9VE_TEST_MODELS`, and
-/// prints what was said in the recording `NU9VE_TEST_AUDIO`. `NU9VE_TEST_MODEL` is `whisper-small-q5` if not given.
+/// prints what was said in the recording `NU9VE_TEST_AUDIO`. `NU9VE_TEST_MODEL` is `whisper-small-q5` if not given, and
+/// without `NU9VE_TEST_LANGUAGE` the model finds out the language.
 #[test]
 #[ignore = "downloads a real model"]
 fn a_real_model_hears_a_recording() {
@@ -603,11 +604,11 @@ fn a_real_model_hears_a_recording() {
     )
     .unwrap();
     follow("install");
-    s.ask(
-        "transcribe",
-        json!({"model": model, "progress_id": "voice", "audio": audio}),
-    )
-    .unwrap();
+    let mut request = json!({"model": model, "progress_id": "voice", "audio": audio});
+    if let Some(language) = env("NU9VE_TEST_LANGUAGE") {
+        request["language"] = json!(language);
+    }
+    s.ask("transcribe", request).unwrap();
     follow("voice");
     let result = s
         .ask("transcribe_result", json!({"progress_id": "voice"}))

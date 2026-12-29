@@ -672,6 +672,10 @@ fn reported_version(binary: &Path) -> Option<String> {
 /// §3.1: the Team IDs of the suite. A new one comes only with a minor version of the contract.
 pub const SUITE_TEAMS: [&str; 1] = ["CL6T53DD56"];
 
+/// §3.1 on Windows: the publisher ids of the suite, here that of `CN=nu9ve.xyz`, which signs what is downloaded. The
+/// development certificate is not one. A new one comes only with a minor version of the contract.
+pub const SUITE_PUBLISHERS: [&str; 1] = ["8b124fd5admty"];
+
 /// §3.1: where the outermost `.app` that carries this binary is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Location {
@@ -730,6 +734,30 @@ pub fn auto(
         return "ask_install";
     }
     "update"
+}
+
+/// §3.1 on Windows, in the order of [`auto`]. `package` is `None` outside an installed package, and `Some(None)` in one
+/// that nobody signed. Windows checks a package whole when it installs it and only the system writes in it, so the agent
+/// inside is of whoever published the app.
+pub fn auto_packaged(
+    qa: bool,
+    installed: Option<(&str, &str)>,
+    bundled: (&str, &str),
+    package: Option<Option<&str>>,
+) -> &'static str {
+    if qa {
+        return "qa";
+    }
+    if installed.is_some() && action(bundled, installed) != Action::OfferUpdate {
+        return "keep";
+    }
+    match package {
+        None => "not_in_app",
+        Some(None) => "unsigned",
+        Some(Some(publisher)) if !SUITE_PUBLISHERS.contains(&publisher) => "team_not_suite",
+        Some(Some(_)) if installed.is_none() => "ask_install",
+        Some(Some(_)) => "update",
+    }
 }
 
 /// The outermost `.app` among the ancestors of `binary` (both already canonical).
@@ -795,6 +823,13 @@ fn auto_verdict(
     if !matches!(early, "update" | "ask_install") {
         return early;
     }
+    #[cfg(windows)]
+    {
+        let package = nu9ve_ipc::installed::publisher_of_package(binary);
+        let package = package.as_ref().map(|p| p.as_deref().ok());
+        return auto_packaged(false, installed, bundled, package);
+    }
+    #[allow(unreachable_code)]
     if !cfg!(target_os = "macos") {
         return "unsupported";
     }
@@ -1154,6 +1189,38 @@ mod tests {
         }
     }
 
+    #[test]
+    fn auto_of_the_examples_on_windows() {
+        let examples = examples();
+        assert_eq!(examples["suite_publishers"], json!(SUITE_PUBLISHERS));
+        for case in examples["auto_windows"].as_array().unwrap() {
+            let packaged = case["packaged"].as_bool().unwrap();
+            let got = auto_packaged(
+                case["qa"].as_bool().unwrap(),
+                pair(&case["installed"]),
+                pair(&case["bundled"]).unwrap(),
+                packaged.then(|| case["publisher"].as_str()),
+            );
+            assert_eq!(got, case["auto"], "{}", case["name"]);
+        }
+    }
+
+    /// By hand, with the agent of an installed app of the suite in `NU9VE_TEST_PACKAGED_AGENT`. Installs nothing.
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "needs an app of the suite installed from its Setup"]
+    fn the_agent_of_an_installed_app_may_update() {
+        let binary = std::env::var_os("NU9VE_TEST_PACKAGED_AGENT").unwrap();
+        let binary = fs::canonicalize(binary).unwrap();
+        for (installed, verdict) in [
+            (Some(("0.0.1", "public")), "update"),
+            (None, "ask_install"),
+            (Some((VERSION, BUILD)), "keep"),
+        ] {
+            assert_eq!(auto_verdict(false, installed, BUILD, &binary), verdict);
+        }
+    }
+
     /// The checks against the system, with no agent and with an older one. Nothing here is installed.
     #[test]
     fn verdicts_of_this_machine() {
@@ -1168,6 +1235,8 @@ mod tests {
         let system = |reason| {
             if cfg!(target_os = "macos") {
                 reason
+            } else if cfg!(windows) {
+                "not_in_app"
             } else {
                 "unsupported"
             }

@@ -527,7 +527,7 @@ pub fn check(record: &Installed) -> Result<PathBuf, &'static str> {
 #[path = "installed_windows.rs"]
 mod windows;
 #[cfg(windows)]
-pub use windows::publisher_id;
+pub use windows::{publisher_id, publisher_of_package};
 
 #[cfg(target_os = "macos")]
 mod signature {

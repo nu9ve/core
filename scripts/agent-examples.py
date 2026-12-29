@@ -109,6 +109,26 @@ def auto(qa, installed, bundled, location, app_team, agent_team):
     return 'ask_install' if installed is None else 'update'
 
 
+# CN=nu9ve.xyz, the certificate of what is downloaded; g49r0g1yd47fa is the one for development and is not one.
+SUITE_PUBLISHERS = ('8b124fd5admty',)
+
+
+def auto_windows(qa, installed, bundled, packaged, publisher):
+    """§3.1 on Windows. packaged: whether the binary is in an installed package; publisher: who signed that package,
+    or None when it was registered without a signature."""
+    if qa:
+        return 'qa'
+    if installed is not None and action(bundled, installed) != 'offer_update':
+        return 'keep'
+    if not packaged:
+        return 'not_in_app'
+    if publisher is None:
+        return 'unsigned'
+    if publisher not in SUITE_PUBLISHERS:
+        return 'team_not_suite'
+    return 'ask_install' if installed is None else 'update'
+
+
 def agent_dir(platform, env):
     """§1: the agent folder, or None."""
     override = env.get('NU9VE_AGENT_DIR')
@@ -263,12 +283,31 @@ def build():
         assert turn(last_sent, now) == wait_until, name
         turns.append({'name': name, 'last_sent': last_sent, 'now': now, 'wait_until': wait_until})
 
+    suite, dev, other = '8b124fd5admty', 'g49r0g1yd47fa', '8wekyb3d8bbwe'
+    old, new = ('0.16.0', 'public'), ('0.25.0', 'public')
+    windows_cases = []
+    for name, qa, installed, bundled, packaged, publisher, result in [
+            ('an app of the suite brings a newer one', False, old, new, True, suite, 'update'),
+            ('no agent: it is offered', False, None, new, True, suite, 'ask_install'),
+            ('the same version', False, new, new, True, suite, 'keep'),
+            ('an older one never replaces a newer one', False, new, old, True, suite, 'keep'),
+            ('public never replaces cloud', False, ('0.16.0', 'cloud'), new, True, suite, 'keep'),
+            ('cloud over public', False, old, ('0.25.0', 'cloud'), True, suite, 'update'),
+            ('a QA folder', True, old, new, True, suite, 'qa'),
+            ('a build outside a package', False, old, new, False, None, 'not_in_app'),
+            ('a package registered by a developer', False, old, new, True, None, 'unsigned'),
+            ('signed for development', False, old, new, True, dev, 'team_not_suite'),
+            ('signed by another publisher', False, None, new, True, other, 'team_not_suite')]:
+        assert auto_windows(qa, installed, bundled, packaged, publisher) == result, name
+        windows_cases.append({'name': name, 'qa': qa, 'installed': installed, 'bundled': bundled, 'packaged': packaged,
+                              'publisher': publisher, 'auto': result})
+
     document = {
         'contract': 'contracts/nu9ve-agent-v1.md',
         'regenerate': 'python3 -I scripts/agent-examples.py',
         'note': 'folders: §1; files: agent.json, problem null means valid (§2); version_order: oldest first (§3); '
                 'actions: what an installer carrying bundled does over installed (§3); auto: what install --auto does (§3.1), '
-                'with suite_teams; states: what an app sees (§5); cloud_publish: document names and when a document goes out '
+                'with suite_teams, and on Windows, with suite_publishers; states: what an app sees (§5); cloud_publish: document names and when a document goes out '
                 '(§5.4), in seconds.',
         'folders': folder_cases,
         'files': file_cases,
@@ -276,6 +315,8 @@ def build():
         'actions': action_cases,
         'suite_teams': list(SUITE_TEAMS),
         'auto': auto_cases,
+        'suite_publishers': list(SUITE_PUBLISHERS),
+        'auto_windows': windows_cases,
         'states': state_cases,
         'cloud_publish': {'every_seconds': DOC_EVERY, 'docs': docs, 'turns': turns},
     }

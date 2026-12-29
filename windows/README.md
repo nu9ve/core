@@ -111,7 +111,7 @@ El par en Windows de `Nu9veAgentLink`, `Nu9veAgentOffer` y `Nu9veAccount` de [Sw
 | Pieza | Proyecto | Qué hace |
 | --- | --- | --- |
 | `AgentLink` | `Nu9ve.Core` | Encuentra el agente por `engines\suite.json`, comprueba en cada llamada que vive y anuncia la capacidad, y habla con él por `EnginePipeClient`. `Standard()` es null sin carpeta de registro |
-| `AgentOffer`, `AgentOfferText`, `AgentProcess.Runner` | `Nu9ve.Core.Portable`, y el que corre el binario en `Nu9ve.Core` | La oferta de instalarlo: `StartAsync` una vez al arrancar, `RequireAgentAsync` antes de algo que lo necesita, «Activar», «Actualizar» y «Arrancar». Nunca instala por su cuenta |
+| `AgentOffer`, `AgentOfferText`, `AgentProcess.Runner` | `Nu9ve.Core.Portable`, y el que corre el binario en `Nu9ve.Core` | La oferta de instalarlo: `StartAsync` una vez al arrancar, `RequireAgentAsync` antes de algo que lo necesita, «Activar», «Actualizar» y «Arrancar». Nunca instala por su cuenta; al arrancar sí actualiza uno más viejo, si la app viene de un paquete que publicó la suite y trae el agente 0.26.0 o posterior ([agente §3.1](../contracts/nu9ve-agent-v1.md#31-actualizar-solo-versión-menor-del-2026-11-29)). `LookAsync` sólo mira: una app que nada más llama a ése nunca lo actualiza |
 | `AccountClient`, `SuiteAccountStore`, `AccountTexts` | `Nu9ve.Core.Portable` | Los métodos `cloud_*` con sus tipos, lo que muestra la pantalla (fase, máquinas, llave, notas, lo que se publica y un aviso) y sus palabras en español e inglés |
 | `AgentOfferSheet`, `AgentOfferInline` | `Nu9ve.WinUI.Agent` | La hoja «Funciones de la suite» y la oferta en contexto |
 | `AccountView` | `Nu9ve.WinUI.Account` | La pantalla «Cuenta» entera, igual en todas las apps; sin agente, muestra la oferta |
