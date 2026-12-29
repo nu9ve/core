@@ -45,6 +45,17 @@ public sealed partial class StageView : IDisposable
 
     public StageRecord? Record => scene?.Record;
 
+    /// <summary>What a hand can press of the scene (<see cref="StageScene.Pads"/>).</summary>
+    public Rect[] Pads => scene?.Pads ?? [];
+
+    /// <summary>Where the mouse is over the drawing, asked once per frame.</summary>
+    public Func<(double X, double Y)?>? Pointer { get; set; }
+
+    (double X, double Y)? pressed;
+
+    /// <summary>A hand pressed there: the next frame has it.</summary>
+    public void Press(double x, double y) => pressed = (x, y);
+
     /// <summary>Frames painted since it started: for a test that the drawing lives.</summary>
     public long Painted { get; private set; }
 
@@ -113,6 +124,8 @@ public sealed partial class StageView : IDisposable
             sound.Pace = Platter.Rate;
         }
         else sound.Pace = 1;
+        (Frame.Pointer, Frame.Press) = Moves ? (Pointer?.Invoke(), pressed) : default;
+        pressed = null;
         Frame.Beat *= Math.Exp(-delta * 7);
         if (!Moves || !sound.Read(Frame, delta))
         {

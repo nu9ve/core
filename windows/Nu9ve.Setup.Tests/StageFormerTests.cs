@@ -56,4 +56,16 @@ public class StageFormerTests
         Assert.Equal("Windows no la quitó.", StageWait.Settle(after).Why);
         Assert.Equal(1, times);
     }
+
+    // Windows puede quitarla y no avisar nunca: la página no se queda esperando.
+    [Fact]
+    public async Task AnEndThatNeverComesDoesNotHoldThePage()
+    {
+        var (never, soon) = (new TaskCompletionSource().Task, TimeSpan.FromMilliseconds(5));
+        var looks = 0;
+        Assert.True(await InstalledPackage.RemovedAsync(never, () => ++looks == 3, soon, TimeSpan.FromMinutes(1)));
+        Assert.False(await InstalledPackage.RemovedAsync(never, () => false, soon, TimeSpan.FromMilliseconds(40)));
+        Assert.True(await InstalledPackage.RemovedAsync(Task.CompletedTask, () => false, soon, TimeSpan.Zero));
+        await Assert.ThrowsAsync<IOException>(() => InstalledPackage.RemovedAsync(Task.FromException(new IOException()), () => false, soon, TimeSpan.Zero));
+    }
 }

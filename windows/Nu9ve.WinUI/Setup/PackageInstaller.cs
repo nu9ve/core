@@ -84,12 +84,27 @@ public static class PackageInstaller
     /// <summary>Removes a package for this person, as Settings does. Null, or why it could not. What the app keeps outside its package stays.</summary>
     public static async Task<string?> RemoveAsync(InstalledPackage package)
     {
+        // Windows only tells the end to an operation someone keeps: awaited loose, .NET may collect it and the end never arrives.
+        var manager = new PackageManager();
+        var operation = manager.RemovePackageAsync(package.FullName);
         try
         {
-            var result = await new PackageManager().RemovePackageAsync(package.FullName);
-            return result.ExtendedErrorCode is { HResult: < 0 } error ? ByHand(package, error) : null;
+            return await InstalledPackage.RemovedAsync(EndAsync(), Gone, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(2))
+                ? null : $"Windows sigue quitando {package.Label} {package.Version} y no avisa que terminó. Si todavía la ves en Inicio, quítala en Configuración, Aplicaciones.";
         }
-        catch (Exception error) when (error is COMException or UnauthorizedAccessException or ArgumentException) { return ByHand(package, error); }
+        catch (Exception error) when (error is COMException or UnauthorizedAccessException or ArgumentException) { return Gone() ? null : ByHand(package, error); }
+        finally
+        {
+            GC.KeepAlive(operation);
+            GC.KeepAlive(manager);
+        }
+
+        bool Gone() => !Installed(package.Name).Any(p => p.FullName == package.FullName);
+
+        async Task EndAsync()
+        {
+            if ((await operation).ExtendedErrorCode is { HResult: < 0 } error) throw new COMException(error.Message, error.HResult);
+        }
     }
 
     static string ByHand(InstalledPackage package, Exception error) =>

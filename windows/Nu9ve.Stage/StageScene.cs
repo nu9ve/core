@@ -24,6 +24,12 @@ public abstract class StageScene : IDisposable
     /// <summary>What a hand can grab of this drawing, when it has a record; null: nothing.</summary>
     public virtual StageRecord? Record => null;
 
+    /// <summary>
+    /// The parts of this drawing that a hand can press, in its units: <see cref="StageFrame.Press"/> says where. They may not
+    /// be in <see cref="StageSpec.Drag"/>, which keeps the clicks. An ornament: what matters is a control of the page.
+    /// </summary>
+    public virtual Rect[] Pads => [];
+
     public abstract void Dispose();
 
     protected static Color Rgb(uint color, double alpha = 1) =>

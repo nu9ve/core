@@ -41,6 +41,7 @@ public sealed partial class StageWindow : Window
     readonly Canvas desk = new();
     readonly Border page = new();
     readonly StageHand platter = new();
+    readonly StagePads pads = new();
     readonly StackPanel buttons = new() { Orientation = Orientation.Horizontal };
     readonly ScaleTransform fit = new();
     readonly TextBlock status = new() { Width = 1, Height = 1, Opacity = 0, IsHitTestVisible = false };
@@ -92,6 +93,7 @@ public sealed partial class StageWindow : Window
         desk.Children.Add(buttons);
         root.Children.Add(view.Panel);
         root.Children.Add(platter);
+        root.Children.Add(pads);
         root.Children.Add(desk);
         root.Children.Add(status);
         root.Opacity = 0;
@@ -107,6 +109,10 @@ public sealed partial class StageWindow : Window
         platter.Taken += () => view.Platter.Grab(platter.Angle);
         platter.Moved += () => view.Platter.Drag(platter.Angle);
         platter.Left += () => view.Platter.Release();
+        pads.Pressed += view.Press;
+        var handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        view.Pointer = () => shaped > 0 && StagePads.Mouse(handle) is { } at ? (at.X / (Unit * shaped), at.Y / (Unit * shaped)) : null;
+        view.Frame.Sounds = (name, gain) => { if (style.Track is { } track) sound.Effect(track, name, null, gain); };
         VisibilityChanged += (_, e) => Awake(e.Visible);
         AppWindow.Closing += (_, e) => { if (installing is not null) { e.Cancel = true; installing.Cancel(); } };
         view.Lost += () => _ = LoadAsync();
@@ -193,6 +199,7 @@ public sealed partial class StageWindow : Window
         else ShapedWindow.Reshape(this, spec.Width * unit, spec.Height * unit, shaped, outline, drag);
         view.Resize(unit, shaped);
         platter.Place(view.Moves ? view.Record : null, unit);
+        pads.Place(view.Moves ? view.Pads : [], unit);
     }
 
     async Task SceneAsync(StageStyle one)
@@ -215,6 +222,7 @@ public sealed partial class StageWindow : Window
     {
         view.Show(scenes[style.Id]);
         platter.Place(view.Moves ? view.Record : null, Unit);
+        pads.Place(view.Moves ? view.Pads : [], Unit);
     }
 
     void Awake(bool seen)
@@ -553,10 +561,10 @@ public sealed partial class StageWindow : Window
         var upgrade = package?.Upgrade(installed) ?? PackageUpgrade.New;
         var version = package is null ? "Demostración: no instala nada" : upgrade switch
         {
-            PackageUpgrade.Newer => $"{package.Version}, sobre la {installed}",
+            PackageUpgrade.Newer => $"{package.Version}, la nueva; tienes la {installed}",
             PackageUpgrade.Same => $"{package.Version}, la que ya tienes: Windows no la repite",
             PackageUpgrade.Older => $"{package.Version}, más vieja que tu {installed}: Windows no la instala",
-            _ when replaced is [var one, ..] => $"{package.Version}, reemplaza a {one.Label} {one.Version}",
+            _ when replaced is [var one, ..] => $"{package.Version}, la nueva; quita tu {one.Label} {one.Version}",
             _ => $"{package.Version}, {package.Size}",
         };
         var title = Heading($"Instalar {style.AppName}");

@@ -26,6 +26,22 @@ public sealed class StageFrame
     /// </summary>
     public double Turn { get; internal set; }
 
+    /// <summary>
+    /// Where the mouse is over the drawing, in its units, also over what drags the window; null when it is elsewhere or the
+    /// person turned Windows' animations off. A scene answers to it as a game: nothing of an install depends on it.
+    /// </summary>
+    public (double X, double Y)? Pointer { get; internal set; }
+
+    /// <summary>Where the person pressed one of <c>StageScene.Pads</c>, in this frame only.</summary>
+    public (double X, double Y)? Press { get; internal set; }
+
+    /// <summary>What the scene wants to sound in answer to a hand: effects of the style's track, by name.</summary>
+    internal Action<string, double>? Sounds { get; set; }
+
+    /// <param name="effect">One of the style's track, as <c>tick3</c>; with variants (<c>tick</c>), one at random.</param>
+    /// <param name="gain">How loud, 1 as it is.</param>
+    public void Sound(string effect, double gain = 1) => Sounds?.Invoke(effect, gain);
+
     /// <summary>0…1 at a beat of the music, falling after it.</summary>
     public double Beat { get; internal set; }
 
