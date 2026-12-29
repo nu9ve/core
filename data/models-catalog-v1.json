@@ -3,6 +3,13 @@
  "defaults": {
   "asr": "whisper-large-v3-turbo-q5"
  },
+ "order": {
+  "asr": [
+   "whisper-large-v3-turbo-q5",
+   "whisper-small-q5",
+   "whisper-base-q5"
+  ]
+ },
  "runners": [
   {
    "id": "whisper-cpp",
@@ -59,7 +66,26 @@
      "bytes": 574041195,
      "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"
     }
-   ]
+   ],
+   "fits": [
+    {
+     "gpu": "metal",
+     "memory_bytes": 8000000000
+    },
+    {
+     "cpu": [
+      "avx2"
+     ],
+     "memory_bytes": 14000000000
+    },
+    {
+     "cpu": [
+      "neon"
+     ],
+     "memory_bytes": 14000000000
+    }
+   ],
+   "tried": []
   },
   {
    "id": "whisper-small-q5",
@@ -81,7 +107,149 @@
      "bytes": 190085487,
      "sha256": "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb"
     }
+   ],
+   "fits": [
+    {
+     "memory_bytes": 6000000000
+    }
+   ],
+   "tried": [
+    {
+     "os": "windows",
+     "arch": "x86_64",
+     "at": "2026-12-24",
+     "what": "Voz sintética en inglés, sin AVX2: bien, y lento"
+    }
    ]
+  },
+  {
+   "id": "whisper-base-q5",
+   "task": "asr",
+   "title": "Whisper base",
+   "runs": "local",
+   "runner": "whisper-cpp",
+   "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
+   "license": "MIT",
+   "commercial": true,
+   "languages": [
+    "*"
+   ],
+   "memory_bytes": 300000000,
+   "files": [
+    {
+     "path": "ggml-base-q5_1.bin",
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin",
+     "bytes": 59707625,
+     "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+    }
+   ],
+   "fits": [
+    {
+     "memory_bytes": 2000000000
+    }
+   ],
+   "tried": [
+    {
+     "os": "macos",
+     "arch": "aarch64",
+     "at": "2026-12-29",
+     "what": "Voz sintética en español, 12 s: un error en 37 palabras"
+    }
+   ]
+  },
+  {
+   "id": "openai/gpt-6.1-sol",
+   "task": "llm",
+   "title": "GPT-6.1 Sol",
+   "runs": "cloud",
+   "provider": "openrouter",
+   "tried": [
+    {
+     "what": "En uso en la suite"
+    }
+   ]
+  },
+  {
+   "id": "openai/gpt-6.1-terra",
+   "task": "llm",
+   "title": "GPT-6.1 Terra",
+   "runs": "cloud",
+   "provider": "openrouter",
+   "tried": [
+    {
+     "what": "En uso en la suite"
+    }
+   ]
+  },
+  {
+   "id": "openai/gpt-5.6-terra",
+   "task": "llm",
+   "title": "GPT-5.6 Terra",
+   "runs": "cloud",
+   "provider": "openrouter",
+   "tried": [
+    {
+     "what": "En uso en la suite"
+    }
+   ]
+  }
+ ],
+ "candidates": [
+  {
+   "id": "qwen3-asr-1.7b",
+   "task": "asr",
+   "title": "Qwen3-ASR 1.7B",
+   "runs": "local",
+   "license": "Apache-2.0",
+   "commercial": true,
+   "languages": [
+    "*"
+   ],
+   "source": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B",
+   "why": "Ya corre con MLX en la Mac; falta su corredor aquí",
+   "checked_at": "2026-12-29"
+  },
+  {
+   "id": "cohere-transcribe-2.0",
+   "task": "asr",
+   "title": "Cohere Transcribe 2",
+   "runs": "local",
+   "license": "Apache-2.0",
+   "commercial": true,
+   "languages": [
+    "*"
+   ],
+   "source": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0",
+   "why": "Para equipos buenos; falta su corredor y medirlo en español",
+   "checked_at": "2026-12-29"
+  },
+  {
+   "id": "cohere-transcribe-2.0-nano",
+   "task": "asr",
+   "title": "Cohere Transcribe 2 Nano",
+   "runs": "local",
+   "license": "Apache-2.0",
+   "commercial": true,
+   "languages": [
+    "*"
+   ],
+   "source": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano",
+   "why": "Para equipos modestos; falta su corredor y medirlo en español",
+   "checked_at": "2026-12-29"
+  },
+  {
+   "id": "parakeet-tdt-0.6b-v3",
+   "task": "asr",
+   "title": "Parakeet TDT 0.6B v3",
+   "runs": "local",
+   "license": "CC-BY-4.0",
+   "commercial": true,
+   "languages": [
+    "*"
+   ],
+   "source": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
+   "why": "Pequeño y rápido; pide atribución, y falta su corredor",
+   "checked_at": "2026-12-29"
   }
  ]
 }

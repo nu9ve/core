@@ -117,6 +117,8 @@ fn command(root: &Path, args: &[&str]) -> Command {
         .env("NU9VE_ENGINES_DIR", root.join("engines"))
         .env("NU9VE_VOLUMES_DIR", root.join("volumes"))
         .env("NU9VE_MODELS_CATALOG", root.join("catalog.json"))
+        .env("NU9VE_MACHINE", root.join("machine.json"))
+        .env_remove("NU9VE_SETTINGS_DIR")
         .env_remove("NU9VE_MODELS_DIR")
         .env_remove("NU9VE_WHISPER_CLI")
         .stdout(Stdio::null())
@@ -127,6 +129,11 @@ fn command(root: &Path, args: &[&str]) -> Command {
 const MODELS: [&str; 4] = ["good", "slow", "broken", "tampered"];
 
 fn setup() -> Setup {
+    setup_with(|_| ())
+}
+
+/// With what a test changes of the catalog.
+fn setup_with(change: impl Fn(&mut Value)) -> Setup {
     let tmp = tempfile::Builder::new().prefix("voz ñ ").tempdir().unwrap();
     let root = tmp.path();
     std::fs::create_dir_all(root.join("volumes")).unwrap();
@@ -153,10 +160,15 @@ fn setup() -> Setup {
                    "files": [file(&format!("{m}.bin"), &weights(m))]})
         })
         .collect();
-    let catalog = json!({"contract": "nu9ve-models-catalog/1", "defaults": {"asr": "good"}, "models": models,
+    let mut catalog = json!({"contract": "nu9ve-models-catalog/1", "defaults": {"asr": "good"}, "models": models,
         "runners": [{"id": "whisper-cpp", "revision": "b1", "title": "whisper.cpp", "license": "MIT",
                      "program": "whisper-cli", "builds": [build]}]});
+    change(&mut catalog);
     std::fs::write(root.join("catalog.json"), catalog.to_string()).unwrap();
+    // A modest machine, the same wherever this runs.
+    let machine = json!({"os": "test", "arch": "test", "cpu": "Modest", "cpu_features": [], "cores": 2,
+                         "memory_bytes": 8_000, "gpus": []});
+    std::fs::write(root.join("machine.json"), machine.to_string()).unwrap();
     start(tmp, |c| c)
 }
 
@@ -305,6 +317,133 @@ fn an_app_installs_a_model_and_reads_what_was_said() {
         Ok(json!({"removed": true}))
     );
     assert_eq!(s.state("good")["state"], "missing");
+}
+
+/// `good` asks for more than the machine of the tests has; `slow` and `broken` do not.
+fn setup_choice() -> Setup {
+    setup_with(|c| {
+        c["order"] = json!({"asr": ["good", "slow", "broken", "tampered"]});
+        c["models"][0]["fits"] =
+            json!([{"memory_bytes": 16_000}, {"gpu": "metal", "memory_bytes": 1}]);
+        c["models"].as_array_mut().unwrap().push(
+            json!({"id": "maker/writer-1", "task": "llm", "title": "Writer", "runs": "cloud", "provider": "openrouter"}),
+        );
+        c["candidates"] = json!([{"id": "next", "task": "asr", "title": "Next", "runs": "local", "license": "MIT",
+            "commercial": true, "languages": ["*"], "source": "https://example.com", "why": "New",
+            "checked_at": "2026-12-29"}]);
+    })
+}
+
+#[test]
+fn the_model_is_the_one_for_this_machine_until_the_person_says_another() {
+    let s = setup_choice();
+    let options = |params: Value| s.ask("model_options", params).unwrap();
+    let first = options(json!({}));
+    assert_eq!(first["machine"]["cpu"], "Modest");
+    assert_eq!(first["recommended"], "slow");
+    assert_eq!(
+        (&first["chosen"]["model"], &first["chosen"]["source"]),
+        (&json!("slow"), &json!("machine"))
+    );
+    assert_eq!(first["preference"], Value::Null);
+    assert_eq!(first["candidates"][0]["id"], "next");
+    let good = s.state("good");
+    assert_eq!(
+        (&good["fit"], &good["default"], &good["recommended"]),
+        (&json!("memory"), &json!(false), &json!(false))
+    );
+    assert_eq!(s.state("slow")["default"], true);
+
+    // Without the one that suits it, the one that is here works.
+    s.install("good");
+    assert_eq!(options(json!({}))["chosen"]["source"], "installed");
+    let audio = s.recording();
+    let done = s
+        .ask("transcribe", json!({"progress_id": "voz", "audio": audio}))
+        .unwrap();
+    assert_eq!(done["model"], "good");
+    assert_eq!(s.ended("voz")["state"], "complete");
+    let measured = &s.state("good")["measured"];
+    assert_eq!(
+        (&measured["runs"], &measured["audio_seconds"]),
+        (&json!(1), &json!(1.0))
+    );
+
+    // An app can say its own, for a language; the others keep theirs.
+    let said = s
+        .ask(
+            "model_prefer",
+            json!({"model": "broken", "app": "example-app", "language": "es"}),
+        )
+        .unwrap();
+    assert_eq!(said["chosen"]["model"], "broken");
+    assert_eq!(said["preference"]["layer"], "app");
+    let of = |params: Value| options(params)["chosen"]["model"].clone();
+    assert_eq!(
+        of(json!({"app": "example-app", "language": "es-MX"})),
+        "broken"
+    );
+    assert_eq!(of(json!({"app": "example-app", "language": "en"})), "good");
+    assert_eq!(of(json!({"language": "es-MX"})), "good");
+    // What the person asked for is not changed for another behind their back.
+    assert_eq!(
+        s.ask(
+            "transcribe",
+            json!({"progress_id": "otra", "audio": audio, "app": "example-app", "language": "es"})
+        ),
+        Err("model_missing".into())
+    );
+
+    s.ask("model_prefer", json!({"model": "tampered"})).unwrap();
+    assert_eq!(of(json!({})), "tampered");
+    s.ask("model_prefer", json!({"model": null})).unwrap();
+    assert_eq!(of(json!({})), "good");
+    for (params, code) in [
+        (json!({"model": "gone"}), "model_unknown"),
+        (json!({"model": "next"}), "model_unknown"),
+        (json!({"model": "maker/writer-1"}), "model_unknown"),
+        (json!({}), "invalid_params"),
+        (json!({"model": "good", "task": "ocr"}), "invalid_params"),
+        (json!({"model": "good", "app": "../x"}), "invalid_params"),
+    ] {
+        assert_eq!(
+            s.ask("model_prefer", params.clone()),
+            Err(code.into()),
+            "{params}"
+        );
+    }
+}
+
+#[test]
+fn a_cloud_model_can_be_preferred_the_day_it_is_out() {
+    let s = setup_choice();
+    let options = s.ask("model_options", json!({"task": "llm"})).unwrap();
+    assert_eq!(options["chosen"], Value::Null);
+    assert_eq!(
+        (&options["models"][0]["id"], &options["models"][0]["ready"]),
+        (&json!("maker/writer-1"), &json!(false))
+    );
+    let said = s
+        .ask(
+            "model_prefer",
+            json!({"task": "llm", "model": "maker/writer-2"}),
+        )
+        .unwrap();
+    assert_eq!(
+        (
+            &said["chosen"]["model"],
+            &said["chosen"]["runs"],
+            &said["preference"]["problem"]
+        ),
+        (&json!("maker/writer-2"), &json!("cloud"), &Value::Null)
+    );
+    // An alias changes under one's feet: not even by hand.
+    for alias in ["openrouter/auto", "maker/writer-latest", "slow"] {
+        assert_eq!(
+            s.ask("model_prefer", json!({"task": "llm", "model": alias})),
+            Err("model_unknown".into())
+        );
+    }
 }
 
 #[test]

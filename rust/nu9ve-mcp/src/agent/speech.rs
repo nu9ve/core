@@ -6,10 +6,17 @@
 //! - `model_install`, `model_remove`: their weights, only when a person asked for them.
 //! - `transcribe`, `transcribe_result`: a recording of this machine to a nu9ve-transcript-v1 file.
 //! - `action_progress`, `action_cancel`: of the actions above.
+//!
+//! And `model_choice_v1`, for any task and also for the models of the cloud:
+//! - `model_options`: what this machine is, the models there are for a task, the one that is used and why.
+//! - `model_prefer`: the one the person wants, kept as the setting `models.<task>` (nu9ve-settings-v1).
 
 use nu9ve_engine::RpcError;
 use nu9ve_progress::{End, Measure, Progress, Start, Store as Records};
-use nu9ve_speech::catalog::{Catalog, Model, Runner};
+use nu9ve_settings::Layer;
+use nu9ve_speech::catalog::{Catalog, Model, Runner, Tried};
+use nu9ve_speech::choice::{self, Choice, Here};
+use nu9ve_speech::machine::{self, Machine};
 use nu9ve_speech::store::Store;
 use nu9ve_speech::{Cancel, Failure, audio, whisper};
 use serde_json::{Map, Value, json};
@@ -21,8 +28,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::{Duration, Instant};
 
-pub const CAPABILITIES: [&str; 2] = ["speech_v1", "action_progress_v1"];
-pub const METHODS: [&str; 7] = [
+pub const CAPABILITIES: [&str; 3] = ["speech_v1", "action_progress_v1", "model_choice_v1"];
+pub const METHODS: [&str; 9] = [
+    "model_options",
+    "model_prefer",
     "model_local_state",
     "model_install",
     "model_remove",
@@ -32,8 +41,11 @@ pub const METHODS: [&str; 7] = [
     "action_cancel",
 ];
 const TASK: &str = "asr";
-/// In QA only: another catalog, and the program instead of the installed runner.
+/// The tasks somebody can prefer a model for: the keys `models.<task>` of nu9ve-settings-v1 §4.
+const TASKS: [&str; 2] = [TASK, "llm"];
+/// In QA only: another catalog, another machine, and the program instead of the installed runner.
 const CATALOG_OVERRIDE: &str = "NU9VE_MODELS_CATALOG";
+const MACHINE_OVERRIDE: &str = "NU9VE_MACHINE";
 const PROGRAM_OVERRIDE: &str = "NU9VE_WHISPER_CLI";
 
 pub fn owns(method: &str) -> bool {
@@ -157,11 +169,68 @@ struct Inner {
     store: Store,
     records: Arc<Files>,
     active: Mutex<HashMap<String, Active>>,
+    machine: Machine,
+    /// Of nu9ve-settings-v1. `None`: nobody can prefer a model here.
+    settings: Option<PathBuf>,
 }
+
+/// Who asks: a preference may be of an app, of a profile or of the machine, and of a language.
+#[derive(Clone, Default)]
+struct Who {
+    app: Option<String>,
+    profile: Option<String>,
+    language: Option<String>,
+}
+
+/// What the person prefers, and which layer says it.
+#[derive(Clone)]
+struct Preference {
+    model: String,
+    layer: &'static str,
+}
+
+/// The most specific layer that says a model for a task, first for its language.
+fn preferred(settings: &Path, task: &str, who: &Who) -> Option<Preference> {
+    let app = who.app.as_deref().unwrap_or("suite");
+    let read = nu9ve_settings::read_layers(settings, app, who.profile.as_deref());
+    let layers: Vec<_> = read.iter().map(|(l, _, r)| (*l, &r.entries)).collect();
+    // `es-MX` and then `es`.
+    let language = who.language.as_deref();
+    let own = language.and_then(|l| l.split('-').next());
+    let mut qualifiers: Vec<&str> = language.into_iter().chain(own).collect();
+    qualifiers.dedup();
+    let found = nu9ve_settings::resolve(&layers, &format!("models.{task}"), &qualifiers)?;
+    Some(Preference {
+        model: found.value.as_str()?.to_owned(),
+        layer: found.layer.as_str(),
+    })
+}
+
+/// The language model the person prefers, for a `model_call` that names none.
+pub fn preferred_llm(agent_dir: &Path, app: Option<&str>, profile: Option<&str>) -> Option<String> {
+    let who = Who {
+        app: app.map(str::to_owned),
+        profile: profile.map(str::to_owned),
+        language: None,
+    };
+    Some(preferred(&settings_dir(agent_dir)?, "llm", &who)?.model)
+}
+
+/// How fast a model has gone on this machine, over all it has heard.
+const MEASURED: &str = "measured.json";
 
 type Job = Box<dyn FnOnce() + Send>;
 
+/// Where the preferences are. In QA, never those of the person.
+fn settings_dir(agent_dir: &Path) -> Option<PathBuf> {
+    if super::qa() && std::env::var_os("NU9VE_SETTINGS_DIR").is_none() {
+        return Some(agent_dir.join("settings"));
+    }
+    nu9ve_settings::directory(None)
+}
+
 pub struct Service {
+    agent_dir: PathBuf,
     inner: Arc<Inner>,
     /// One transcription at a time: each model takes from hundreds of megabytes to gigabytes of memory.
     heavy: Mutex<mpsc::Sender<Job>>,
@@ -214,6 +283,36 @@ fn is_language(tag: &str) -> bool {
         && parts.all(|p| (1..=8).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_alphanumeric()))
 }
 
+fn task(args: &Map<String, Value>) -> Result<&'static str, RpcError> {
+    let asked = text(args, "task")?.unwrap_or(TASK);
+    let known = TASKS.into_iter().find(|t| *t == asked);
+    known.ok_or_else(|| invalid(format!("task es {}.", TASKS.join(" o "))))
+}
+
+fn who(args: &Map<String, Value>) -> Result<Who, RpcError> {
+    let of = |key| text(args, key).map(|t| t.map(str::to_owned));
+    let who = Who {
+        app: of("app")?,
+        profile: of("profile_id")?,
+        language: of("language")?,
+    };
+    if who.language.as_deref().is_some_and(|l| !is_language(l)) {
+        return Err(invalid("language es un idioma, como es o es-MX."));
+    }
+    if who
+        .app
+        .as_deref()
+        .is_some_and(|a| !nu9ve_settings::is_app(a))
+    {
+        return Err(invalid("app no es válida."));
+    }
+    let profile = who.profile.as_deref();
+    if profile.is_some_and(|p| !nu9ve_settings::is_profile_id(p)) {
+        return Err(invalid("profile_id no es válido."));
+    }
+    Ok(who)
+}
+
 impl Inner {
     /// The program of a runner: the one of the catalog, or on a system it has no build for, the one the person
     /// installed with Homebrew.
@@ -260,8 +359,64 @@ impl Inner {
         runner.into_iter().chain(weights).collect()
     }
 
-    fn state(&self) -> Value {
-        let default = self.catalog.default_for(TASK).map(|m| m.item.id.clone());
+    fn here(&self, model: &Model) -> Here {
+        Here {
+            supported: self
+                .catalog
+                .runner(&model.runner)
+                .is_some_and(|r| r.item.is_some() || self.program(r).is_some()),
+            installed: self.ready(model).is_some(),
+            download_bytes: self.missing(model).iter().map(|i| i.bytes()).sum(),
+            disk_free: machine::disk_free(self.store.root()),
+        }
+    }
+
+    fn preference(&self, task: &str, who: &Who) -> Option<Preference> {
+        preferred(self.settings.as_deref()?, task, who)
+    }
+
+    fn choose(&self, task: &str, who: &Who, preference: Option<&Preference>) -> Choice<'_> {
+        choice::choose(
+            &self.catalog,
+            task,
+            who.language.as_deref(),
+            &self.machine,
+            preference.map(|p| p.model.as_str()),
+            |m| self.here(m),
+        )
+    }
+
+    fn measured(&self) -> Value {
+        fs::read(self.folder.join(MEASURED))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .filter(Value::is_object)
+            .unwrap_or_else(|| json!({}))
+    }
+
+    /// Adds one transcription to what is known of a model here. Only one runs at a time, so nobody else writes.
+    fn measure(&self, model: &Model, audio: f64, work: Duration) {
+        let mut all = self.measured();
+        let row = &mut all[measured_key(model)];
+        let sum =
+            |old: &Value, new: f64| ((old.as_f64().unwrap_or(0.0) + new) * 10.0).round() / 10.0;
+        *row = json!({
+            "runs": row["runs"].as_u64().unwrap_or(0) + 1,
+            "audio_seconds": sum(&row["audio_seconds"], audio),
+            "work_seconds": sum(&row["work_seconds"], work.as_secs_f64()),
+        });
+        let path = self.folder.join(MEASURED);
+        if let Err(e) = nu9ve_fs::atomic_write(&path, all.to_string().as_bytes()) {
+            super::serve::log(&format!("speech: not measured: {e}"));
+        }
+    }
+
+    fn state(&self, who: &Who) -> Value {
+        let preference = self.preference(TASK, who);
+        let choice = self.choose(TASK, who, preference.as_ref());
+        let default = choice.chosen.map(|(m, _)| m.item.id.clone());
+        let recommended = choice.recommended.map(|m| &m.item.id);
+        let measured = self.measured();
         let installing: HashMap<String, String> = held(&self.active)
             .iter()
             .filter(|(_, a)| a.installs)
@@ -273,13 +428,10 @@ impl Inner {
             .iter()
             .map(|m| {
                 let id = &m.item.id;
-                let missing = self.missing(m);
-                let runner = self.catalog.runner(&m.runner);
-                let supported =
-                    runner.is_some_and(|r| r.item.is_some() || self.program(r).is_some());
+                let here = self.here(m);
                 let state = if installing.contains_key(id) {
                     "installing"
-                } else if self.ready(m).is_some() {
+                } else if here.installed {
                     "installed"
                 } else {
                     "missing"
@@ -287,13 +439,66 @@ impl Inner {
                 json!({
                     "id": id, "task": m.task, "title": m.title, "revision": m.item.revision, "license": m.license,
                     "commercial": m.commercial, "languages": m.languages, "bytes": m.item.bytes(),
-                    "memory_bytes": m.memory_bytes, "default": default.as_ref() == Some(id), "supported": supported,
-                    "state": state, "download_bytes": missing.iter().map(|i| i.bytes()).sum::<u64>(),
-                    "progress_id": installing.get(id),
+                    "memory_bytes": m.memory_bytes, "default": default.as_ref() == Some(id), "supported": here.supported,
+                    "state": state, "download_bytes": here.download_bytes,
+                    "progress_id": installing.get(id), "recommended": recommended == Some(id),
+                    "fit": choice::fit(m, &self.machine, here).as_str(), "tried": tried(&m.tried),
+                    "measured": measured[measured_key(m)],
                 })
             })
             .collect();
-        json!({"models": models, "folder": self.store.root()})
+        json!({"models": models, "folder": self.store.root(), "machine": self.machine.to_json()})
+    }
+
+    /// Everything a person needs to choose the model of a task.
+    fn options(&self, agent_dir: &Path, task: &str, who: &Who) -> Value {
+        let preference = self.preference(task, who);
+        let choice = self.choose(task, who, preference.as_ref());
+        let mut problem = choice.preference_problem;
+        let mut chosen = choice.chosen.map(|(m, source)| {
+            json!({"model": m.item.id, "title": m.title, "runs": "local", "source": source.as_str()})
+        });
+        // A cloud model is known by its provider, not by this catalog: a new one can be preferred the day it is out.
+        if let Some(p) = preference
+            .as_ref()
+            .filter(|p| self.catalog.model(&p.model).is_none())
+            .filter(|p| cloud_ok(task, &p.model))
+        {
+            let known = self.catalog.cloud.iter().find(|c| c.id == p.model);
+            problem = None;
+            chosen = Some(
+                json!({"model": p.model, "title": known.map_or(&p.model, |c| &c.title), "runs": "cloud",
+                                 "source": "preference"}),
+            );
+        }
+        let mut models: Vec<Value> = self.state(who)["models"]
+            .as_array_mut()
+            .into_iter()
+            .flatten()
+            .filter(|m| m["task"] == task)
+            .map(|m| {
+                m["runs"] = "local".into();
+                m.take()
+            })
+            .collect();
+        for c in self.catalog.cloud.iter().filter(|c| c.task == task) {
+            models.push(json!({"id": c.id, "task": c.task, "title": c.title, "runs": "cloud", "provider": c.provider,
+                "ready": super::models::has_key(agent_dir, &c.provider), "tried": tried(&c.tried)}));
+        }
+        let candidates: Vec<Value> = self
+            .catalog
+            .candidates
+            .iter()
+            .filter(|c| c.task == task)
+            .map(|c| {
+                json!({"id": c.id, "title": c.title, "runs": c.runs, "license": c.license, "commercial": c.commercial,
+                       "languages": c.languages, "source": c.source, "why": c.why, "checked_at": c.checked_at})
+            })
+            .collect();
+        json!({"task": task, "machine": self.machine.to_json(), "chosen": chosen,
+               "recommended": choice.recommended.map(|m| &m.item.id),
+               "preference": preference.map(|p| json!({"model": p.model, "layer": p.layer, "problem": problem})),
+               "models": models, "candidates": candidates})
     }
 
     fn install(
@@ -345,9 +550,11 @@ impl Inner {
             duration,
             language: asked.language.as_deref(),
         };
+        let began = Instant::now();
         let transcript = whisper::transcribe(&request, cancel, &mut |done| {
             measure(progress, "analyzing", done.into(), 100);
         })?;
+        self.measure(&asked.model, duration, began.elapsed());
         nu9ve_fs::atomic_write(
             &self.records.at(&asked.progress_id, "transcript"),
             transcript.to_string().as_bytes(),
@@ -360,6 +567,21 @@ impl Inner {
             n => format!("{n} palabras transcritas."),
         })
     }
+}
+
+fn measured_key(model: &Model) -> String {
+    format!("{}@{}", model.item.id, model.item.revision)
+}
+
+fn tried(all: &[Tried]) -> Vec<Value> {
+    all.iter()
+        .map(|t| json!({"what": t.what, "os": t.os, "arch": t.arch, "at": t.at}))
+        .collect()
+}
+
+/// Whether a model that is not of this machine can be asked for by its name.
+fn cloud_ok(task: &str, model: &str) -> bool {
+    task == "llm" && nu9ve_models::openrouter::model_allowed(model)
 }
 
 /// The folder of one transcription, which holds its audio: it goes with it.
@@ -415,8 +637,16 @@ impl Service {
             // The audio of a transcription that an agent left halfway.
             let _ = fs::remove_dir_all(folder.join("work"));
             records.tidy(true);
+            let machine = std::env::var_os(MACHINE_OVERRIDE)
+                .filter(|_| super::qa())
+                .and_then(|path| serde_json::from_slice(&fs::read(path).ok()?).ok())
+                .and_then(|v| Machine::from_json(&v))
+                .unwrap_or_else(Machine::detect);
             Ok(Self {
+                agent_dir: agent_dir.to_owned(),
                 inner: Arc::new(Inner {
+                    machine,
+                    settings: settings_dir(agent_dir),
                     folder,
                     catalog,
                     store: Store::new(root),
@@ -446,9 +676,16 @@ impl Service {
     pub fn method(&self, method: &str, args: &Map<String, Value>) -> Result<Value, RpcError> {
         match method {
             "model_local_state" => {
-                args_only(args, &[])?;
-                Ok(self.inner.state())
+                args_only(args, &["language", "app", "profile_id"])?;
+                Ok(self.inner.state(&who(args)?))
             }
+            "model_options" => {
+                args_only(args, &["task", "language", "app", "profile_id"])?;
+                Ok(self
+                    .inner
+                    .options(&self.agent_dir, task(args)?, &who(args)?))
+            }
+            "model_prefer" => self.model_prefer(args),
             "model_install" => self.model_install(args),
             "model_remove" => self.model_remove(args),
             "transcribe" => self.transcribe(args),
@@ -473,14 +710,59 @@ impl Service {
         }
     }
 
-    fn model(&self, id: Option<&str>) -> Result<Model, RpcError> {
-        let catalog = &self.inner.catalog;
+    /// The one that is named, or the one this machine uses.
+    fn model(&self, id: Option<&str>, who: &Who) -> Result<Model, RpcError> {
         match id {
-            Some(id) => catalog.model(id),
-            None => catalog.default_for(TASK),
+            Some(id) => self.inner.catalog.model(id),
+            None => {
+                let preference = self.inner.preference(TASK, who);
+                let choice = self.inner.choose(TASK, who, preference.as_ref());
+                choice.chosen.map(|(m, _)| m)
+            }
         }
         .cloned()
         .ok_or_else(|| RpcError::new("model_unknown", "Ese modelo no está en el catálogo."))
+    }
+
+    fn model_prefer(&self, args: &Map<String, Value>) -> Result<Value, RpcError> {
+        args_only(args, &["task", "model", "language", "app", "profile_id"])?;
+        let (task, who) = (task(args)?, who(args)?);
+        let model = match args.get("model") {
+            None => return Err(invalid("Falta model; null quita la preferencia.")),
+            Some(_) => text(args, "model")?,
+        };
+        if let Some(model) = model {
+            match self.inner.catalog.model(model) {
+                Some(m) if m.task == task => {}
+                None if cloud_ok(task, model) => {}
+                _ => {
+                    return Err(RpcError::new(
+                        "model_unknown",
+                        "Ese modelo no sirve para esa tarea o no está en el catálogo.",
+                    ));
+                }
+            }
+        }
+        let layer = match (&who.app, &who.profile) {
+            (None, None) => Layer::Machine,
+            (Some(_), None) => Layer::App,
+            (None, Some(_)) => Layer::Profile,
+            (Some(_), Some(_)) => Layer::ProfileApp,
+        };
+        let app = who.app.as_deref().unwrap_or("suite");
+        let (Some(root), Some(file)) = (
+            &self.inner.settings,
+            nu9ve_settings::layer_file(layer, app, who.profile.as_deref()),
+        ) else {
+            return Err(internal("no folder for the settings"));
+        };
+        let key = match &who.language {
+            None => format!("models.{task}"),
+            Some(language) => format!("models.{task}@{language}"),
+        };
+        let change = Map::from_iter([(key, json!(model))]);
+        nu9ve_settings::write(root, &file, &change).map_err(internal)?;
+        Ok(self.inner.options(&self.agent_dir, task, &who))
     }
 
     /// Opens the action and leaves its work in a queue.
@@ -554,9 +836,12 @@ impl Service {
     }
 
     fn model_install(&self, args: &Map<String, Value>) -> Result<Value, RpcError> {
-        args_only(args, &["model", "progress_id"])?;
+        args_only(
+            args,
+            &["model", "progress_id", "language", "app", "profile_id"],
+        )?;
         let id = progress_id(args)?;
-        let model = self.model(text(args, "model")?)?;
+        let model = self.model(text(args, "model")?, &who(args)?)?;
         let runner = self.inner.runner(&model)?;
         if runner.item.is_none() && self.inner.program(runner).is_none() {
             return Err(RpcError::new(
@@ -596,7 +881,7 @@ impl Service {
     fn model_remove(&self, args: &Map<String, Value>) -> Result<Value, RpcError> {
         args_only(args, &["model"])?;
         let id = text(args, "model")?.ok_or_else(|| invalid("Falta model."))?;
-        let model = self.model(Some(id))?;
+        let model = self.model(Some(id), &Who::default())?;
         let active = held(&self.inner.active);
         if active.values().any(|a| a.model == id) {
             return Err(RpcError::new(
@@ -614,17 +899,25 @@ impl Service {
     }
 
     fn transcribe(&self, args: &Map<String, Value>) -> Result<Value, RpcError> {
-        args_only(args, &["progress_id", "audio", "model", "language"])?;
+        args_only(
+            args,
+            &[
+                "progress_id",
+                "audio",
+                "model",
+                "language",
+                "app",
+                "profile_id",
+            ],
+        )?;
         let id = progress_id(args)?;
         let audio = PathBuf::from(text(args, "audio")?.ok_or_else(|| invalid("Falta audio."))?);
         if !audio.is_absolute() {
             return Err(invalid("audio es una ruta absoluta."));
         }
-        let language = text(args, "language")?.map(str::to_owned);
-        if language.as_deref().is_some_and(|l| !is_language(l)) {
-            return Err(invalid("language es un idioma, como es o es-MX."));
-        }
-        let model = self.model(text(args, "model")?)?;
+        let who = who(args)?;
+        let language = who.language.clone();
+        let model = self.model(text(args, "model")?, &who)?;
         if model.task != TASK {
             return Err(invalid("Ese modelo no transcribe."));
         }

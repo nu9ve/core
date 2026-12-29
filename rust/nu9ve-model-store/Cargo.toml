@@ -1,0 +1,28 @@
+[package]
+name = "nu9ve-model-store"
+description = "The models a machine can use (nu9ve-models-catalog/1): the catalog, what this machine is, which model suits it, and the store of the weights"
+edition = "2024"
+rust-version = "1.89"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+# The catalog and the manifests are JSON.
+serde_json = "=1.0.157"
+# The SHA-256 of what is downloaded, read in parts.
+nu9ve-json = { path = "../nu9ve-json", version = "=0.1.0" }
+
+[target.'cfg(unix)'.dependencies]
+# sysctlbyname for the machine and statvfs for the free space. MIT or Apache-2.0.
+libc = "=0.2.191"
+
+[target.'cfg(windows)'.dependencies]
+# The memory, the free space, and the names of the processor and the graphics card, which are in the registry.
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Registry", "Win32_System_SystemInformation"] }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

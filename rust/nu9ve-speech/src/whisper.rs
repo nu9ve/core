@@ -33,7 +33,7 @@ pub fn input(folder: &Path) -> std::path::PathBuf {
     folder.join(INPUT)
 }
 
-/// `path` as seen from `folder`, when both are in the same disk: the program reads its arguments in the code page of
+/// On Windows, `path` as seen from `folder`, when both are in the same disk: the program reads its arguments in the code page of
 /// Windows, where the name of a person may not fit.
 fn relative(path: &Path, folder: &Path) -> std::path::PathBuf {
     let (path_parts, folder_parts): (Vec<_>, Vec<_>) =
@@ -43,7 +43,8 @@ fn relative(path: &Path, folder: &Path) -> std::path::PathBuf {
         .zip(&folder_parts)
         .take_while(|(a, b)| a == b)
         .count();
-    if same == 0 {
+    // Elsewhere the name fits as it is, and going up from a folder behind a link (`/var` on macOS) ends in another.
+    if same == 0 || !cfg!(windows) {
         return path.to_owned();
     }
     std::iter::repeat_n(std::path::Component::ParentDir, folder_parts.len() - same)
@@ -283,9 +284,12 @@ mod tests {
         assert_eq!(percent("progress = 101%"), None);
         assert_eq!(percent("loading"), None);
         let root = std::env::temp_dir();
-        assert_eq!(
-            relative(&root.join("m").join("a.bin"), &root.join("jobs").join("1")),
+        let weights = root.join("m").join("a.bin");
+        let seen = if cfg!(windows) {
             Path::new("..").join("..").join("m").join("a.bin")
-        );
+        } else {
+            weights.clone()
+        };
+        assert_eq!(relative(&weights, &root.join("jobs").join("1")), seen);
     }
 }

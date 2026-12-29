@@ -95,6 +95,7 @@ fn command(root: &Path, base: &str, args: &[&str]) -> Command {
         .env("NU9VE_ENGINES_DIR", root.join("engines"))
         .env("NU9VE_VOLUMES_DIR", root.join("volumes"))
         .env("NU9VE_MODELS_OPENROUTER_URL", base)
+        .env_remove("NU9VE_SETTINGS_DIR")
         .env_remove("NU9VE_USAGE_DIR");
     c
 }
@@ -242,9 +243,21 @@ fn a_task_calls_through_the_agent_and_its_usage_shows() {
     let mut args = call_args(second);
     args["attempt"] = json!(2);
     args["trigger"] = json!("retry");
+    // This one names no model: it is the one the person prefers, once they say one.
+    args.as_object_mut().unwrap().remove("model");
+    assert_eq!(
+        ask(&record, "model_call", args.clone()).unwrap_err(),
+        "invalid_params"
+    );
+    let prefer = json!({"task": "llm", "model": "openai/gpt-6.1-terra", "app": "example-app"});
+    ask(&record, "model_prefer", prefer).unwrap();
     assert_eq!(
         ask(&record, "model_call", args).unwrap_err(),
         "provider_balance"
+    );
+    assert_eq!(
+        provider.bodies.lock().unwrap()[1].1["model"],
+        "openai/gpt-6.1-terra"
     );
     let status = ask(&record, "model_call_status", json!({"call_id": second})).unwrap();
     assert_eq!(status["state"], "failed");

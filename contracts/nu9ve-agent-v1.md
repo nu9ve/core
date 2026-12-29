@@ -154,7 +154,9 @@ Reglas:
 - **Debe:** una llamada que llegó a mandarse deja su asiento, bien o mal (`failed` con el código como `error`). Una que se negó antes, o cuya conexión no se abrió, no deja ninguno.
 - Las llamadas no toman el candado del agente: una espera al proveedor no detiene a los demás métodos.
 
-Los modelos **locales** (instalarlos y transcribir una grabación) son `speech_v1`, desde el agente 0.21.0: [voz a texto](nu9ve-speech-v1.md).
+Desde el agente 0.25.0, `model` puede faltar en `model_call`: usa el que la persona prefiere (`models.llm`), con la capa de su `app` y su `profile_id`; si no hay, `invalid_params`.
+
+Los modelos **locales** (instalarlos y transcribir una grabación) son `speech_v1`, desde el agente 0.21.0, y elegir uno, local o de la nube, `model_choice_v1`, desde el 0.25.0: [voz a texto](nu9ve-speech-v1.md).
 
 ### 5.2 La cuenta (`cloud_v1`)
 

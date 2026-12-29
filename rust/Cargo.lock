@@ -670,7 +670,7 @@ dependencies = [
 
 [[package]]
 name = "nu9ve-mcp"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "base64",
  "if-addrs",
@@ -691,6 +691,7 @@ dependencies = [
  "nu9ve-progress",
  "nu9ve-projects",
  "nu9ve-recording",
+ "nu9ve-settings",
  "nu9ve-speech",
  "nu9ve-surface",
  "nu9ve-transcript",
@@ -714,6 +715,16 @@ name = "nu9ve-midi"
 version = "0.3.1"
 dependencies = [
  "serde",
+ "serde_json",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "nu9ve-model-store"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "nu9ve-json",
  "serde_json",
  "windows-sys 0.61.2",
 ]
@@ -827,9 +838,10 @@ dependencies = [
 
 [[package]]
 name = "nu9ve-speech"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "nu9ve-json",
+ "nu9ve-model-store",
  "nu9ve-transcript",
  "serde_json",
  "tempfile",

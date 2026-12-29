@@ -1,6 +1,6 @@
 # Voz a texto en esta máquina v1
 
-Estado: **borrador** (2026-12-24). Cómo una app pide al [agente](nu9ve-agent-v1.md) que transcriba una grabación con un modelo local: qué modelos hay, dónde viven sus pesos, la cola que los corre de a uno y qué se recibe. El resultado es una [transcripción v1](nu9ve-transcript-v1.md). Las piezas son [`nu9ve-speech`](../rust/nu9ve-speech/) y el agente desde la 0.21.0 (`speech_v1`); el catálogo, [`data/models-catalog-v1.json`](../data/models-catalog-v1.json).
+Estado: **borrador** (2026-12-24). Cómo una app pide al [agente](nu9ve-agent-v1.md) que transcriba una grabación con un modelo local: qué modelos hay, dónde viven sus pesos, la cola que los corre de a uno y qué se recibe. El resultado es una [transcripción v1](nu9ve-transcript-v1.md). Las piezas son [`nu9ve-speech`](../rust/nu9ve-speech/), [`nu9ve-model-store`](../rust/nu9ve-model-store/) (el catálogo, el equipo, la elección y el almacén, que sirven a cualquier tarea) y el agente desde la 0.21.0 (`speech_v1`) y la 0.25.0 (`model_choice_v1`); el catálogo, [`data/models-catalog-v1.json`](../data/models-catalog-v1.json).
 
 **Debe** es obligatorio. **Conviene** es lo recomendado. «Corredor» es el programa que carga el modelo y lo usa.
 
@@ -17,15 +17,22 @@ Son del motor `suite`, sólo para apps: no son herramientas MCP. Anunciar `speec
 
 | Método | Recibe | Responde |
 | --- | --- | --- |
-| `model_local_state` | `{}` | `{models, folder}`. Cada modelo: `id`, `task`, `title`, `revision`, `license`, `commercial`, `languages`, `bytes`, `memory_bytes`, `default`, `supported` (si este sistema lo puede correr), `state` (`missing`, `installing` o `installed`), `download_bytes` (lo que falta bajar, corredor incluido) y `progress_id` de su instalación o `null` |
+| `model_local_state` | `{language?, app?, profile_id?}` | `{models, folder, machine}`. Cada modelo: `id`, `task`, `title`, `revision`, `license`, `commercial`, `languages`, `bytes`, `memory_bytes`, `default` (el que se usa sin `model`, §2.3), `recommended`, `fit` (§2.2), `tried`, `measured` (§4.4) o `null`, `supported` (si este sistema lo puede correr), `state` (`missing`, `installing` o `installed`), `download_bytes` (lo que falta bajar, corredor incluido) y `progress_id` de su instalación o `null` |
 | `model_install` | `{progress_id, model?}` | `{progress_id, model}`. Una acción larga, con `unit` `bytes`. Si otra app ya lo está instalando, responde el `progress_id` de esa: se sigue ese |
 | `model_remove` | `{model}` | `{removed}`. `action_running` si se usa o se instala |
-| `transcribe` | `{progress_id, audio, model?, language?}`. `audio`, una ruta absoluta; `language`, BCP 47, y sin él se detecta | `{progress_id, model}`. Una acción larga, con `unit` `work` |
+| `transcribe` | `{progress_id, audio, model?, language?, app?, profile_id?}`. `audio`, una ruta absoluta; `language`, BCP 47, y sin él se detecta | `{progress_id, model}`. Una acción larga, con `unit` `work` |
 | `transcribe_result` | `{progress_id}` | `{path, bytes, sha256}` del archivo con la transcripción. `not_found` si esa acción no terminó bien |
 | `action_progress` | `{progress_id}` | El registro ([acciones §2](nu9ve-action-v1.md#2-método-action_progress)) |
 | `action_cancel` | `{progress_id}` | `{cancelled}`: si estaba esperando o corriendo |
 
-Sin `model`, es el de por omisión del catálogo para `asr`.
+Con `model_choice_v1` (agente 0.25.0), para cualquier tarea y también para los modelos de la nube:
+
+| Método | Recibe | Responde |
+| --- | --- | --- |
+| `model_options` | `{task?, language?, app?, profile_id?}`. `task` es `asr` (por omisión) o `llm` | `{task, machine, chosen, recommended, preference, models, candidates}`: todo lo que pide una pantalla para elegir. `chosen` es `{model, title, runs, source}` o `null`; `source`, por qué (§2.3). `preference` es `{model, layer, problem}` o `null`. `models` junta los de esta máquina y los de la nube (`runs`, y `ready` si hay clave) |
+| `model_prefer` | `{task?, model, language?, app?, profile_id?}`; `model: null` la quita | Lo mismo que `model_options`, ya con el cambio. `model_unknown` si no sirve para esa tarea |
+
+Sin `model`, `transcribe` y `model_install` usan el de §2.3. `app`, `profile_id` y `language` dicen de quién es la preferencia; sin ellos, es la de la máquina.
 
 - **Debe:** la app instala un modelo sólo cuando la persona lo pide, después de mostrarle el nombre y `download_bytes`. `transcribe` nunca baja nada: sin el modelo, responde `model_missing`.
 - **Debe:** la app conserva el audio hasta que la acción termina. El agente lo lee cuando le toca, no cuando se pide.
@@ -38,14 +45,47 @@ Sin `model`, es el de por omisión del catálogo para `asr`.
 
 - `models`: `id`, `task` (`asr`), `title`, `runs` (`local`), `runner`, `revision`, `license`, `commercial` (si su licencia deja usarlo en una app de pago), `languages` (`["*"]`, muchos), `memory_bytes` y `files`.
 - `runners`: `id`, `revision`, `title`, `license`, `program` y `builds`, uno por sistema (`os`, `arch`) con su archivo. Un sistema sin `build` usa el que la persona instaló: en macOS, el `whisper-cli` de Homebrew; si no está, `runner_missing`.
-- `defaults`: el de por omisión de cada tarea.
+- `defaults`: el de por omisión de cada tarea, para quien no sabe elegir por equipo (antes del agente 0.25.0).
+- `order`: los modelos de cada tarea, el mejor primero.
+- De cada modelo, `fits`: los equipos en que va bien, y basta uno: `memory_bytes` (la total), y si hace falta `cpu` (`avx2`, `neon`) o `gpu` (`metal`). `tried`: dónde lo vio funcionar alguien, con `what`, `os`, `arch` y `at`; vacío, en ninguna parte todavía.
+- Un modelo con `runs: "cloud"` trae `provider` y su nombre exacto ahí como `id`: es uno que la suite usa. La lista entera, con precios, la da `model_catalog` ([agente §5.1](nu9ve-agent-v1.md#51-modelos-models_v1)).
+- `candidates`: los que se conocen y no se han adoptado, con `source`, `why`, su licencia y `checked_at`. Se enseñan; nunca se instalan ni se eligen.
 - Un archivo es `{path, url, bytes, sha256}`.
 
 - **Debe:** la `revision` y la URL están fijadas, nunca `main` ni `latest`.
 - **Debe:** un modelo con `commercial: false` nunca es el de por omisión.
 - **Debe:** quien lee el catálogo ignora los modelos con otro `runs` y rechaza entero (`bad_catalog`) uno con una URL que no es `https`, una ruta que no es un nombre simple, un `sha256` mal escrito o un `defaults` que no se sostiene.
 
-Hoy trae Whisper large-v3-turbo (el de por omisión, 574 MB) y Whisper small (190 MB), los dos cuantizados y con licencia MIT, corridos por whisper.cpp.
+Hoy trae Whisper large-v3-turbo (574 MB), small (190 MB) y base (60 MB), cuantizados y con licencia MIT, corridos por whisper.cpp.
+
+### 2.1 El equipo
+
+`machine` es `{os, arch, cpu, cpu_features, cores, memory_bytes, gpus}`, y cada tarjeta, `{name, memory_bytes, api}`. `api` es cómo la usa un corredor del catálogo (`metal`), o `null`: el whisper.cpp de Windows que trae el catálogo sólo usa el procesador. Lo que el sistema no dice es `null`.
+
+- **Debe:** no sale de la máquina por su cuenta.
+- La memoria libre no cuenta: cambia con cada ventana, y el modelo cambiaría con ella.
+
+### 2.2 Si le va bien
+
+`fit` es `yes` o la primera razón: `system` (nada lo corre aquí), `processor` (correría, demasiado lento para ofrecerlo), `memory` o `disk` (no quedan 2 GB libres después de bajarlo). Sólo `system` impide usarlo.
+
+### 2.3 Cuál se usa
+
+1. **`preference`:** el que la persona dijo, en `models.<tarea>` de los [ajustes en cascada](nu9ve-settings-v1.md#4-catálogo), también si no es el que mejor le va. Si no está instalado, `transcribe` responde `model_missing`: **debe** decirlo y no usar otro a escondidas. Uno que ya no existe o que este sistema no corre no cuenta, y `problem` dice por qué.
+2. **`machine`:** el mejor de `order` con `fit: yes`, si está instalado.
+3. **`installed`:** si ése falta, el mejor de los instalados al que le vaya bien, o si no hay, cualquiera instalado: más vale lento que mudo.
+4. Sin ninguno instalado, el de 2 (`machine`), para ofrecerlo; y si ninguno le va bien, el más ligero (`lightest`).
+
+- `recommended` es el de 2, esté o no: si no es `chosen`, la app **puede** ofrecerlo como mejora. Nada se baja sin permiso.
+- **Debe:** uno con `commercial: false`, o que no entiende el idioma pedido, sólo se usa si la persona lo nombró.
+- De `llm` no hay uno de por omisión: sin preferencia, `chosen` es `null` y la app usa el suyo. La preferencia puede ser cualquier modelo que acepte `model_call`, aunque no esté en el catálogo: uno nuevo se usa el día que sale.
+
+### 2.4 Cómo crece
+
+- `python3 -I scripts/models-news.py` dice si lo fijado sigue ahí y es lo mismo, si hay versión más nueva y qué modelos de voz y de lenguaje no conoce el catálogo. Sólo lee.
+- Uno nuevo entra a `candidates`. **Debe:** pasa a `models` con su revisión, sus hashes, su licencia y su `fits`, y a `tried` cuando alguien lo vio funcionar en ese sistema. Su lugar en `order` se decide con audio propio.
+- Un corredor nuevo pide código en `nu9ve-speech`; un modelo de un corredor que ya está, sólo el catálogo.
+- El catálogo viaja dentro del agente: uno nuevo llega con una versión del agente.
 
 ## 3. El almacén
 
@@ -73,6 +113,10 @@ whisper.cpp corre como programa aparte, sin ventana y con prioridad baja, con la
 ### 4.3 El trabajo
 
 El audio convertido y la salida del corredor viven en una carpeta propia de esa transcripción, dentro de la del agente, y se borran al terminar, al fallar y al cancelar. Los de un agente que murió a medias se borran cuando arranca el siguiente.
+
+### 4.4 Lo que tarda
+
+El agente suma, por modelo y revisión, cuántas transcripciones terminó aquí, los segundos de audio y los que tardó: `measured` es `{runs, audio_seconds, work_seconds}`. Se queda en la máquina y no cambia la elección.
 
 ## 5. La cola
 
@@ -103,10 +147,14 @@ Al pedir: `invalid_params`, `model_unknown`, `model_missing`, `runner_missing`, 
 - **Probado en Windows** con un servidor y un corredor falsos en la misma máquina: instalar, seguir una descarga cortada, un archivo cambiado, la cola, cancelar, parar el agente a medias y la transcripción completa. El audio, con un `.m4a` de voz sintética decodificado y comparado con su original.
 - **Con whisper.cpp y `whisper-small-q5` de verdad, en Windows:** bajar del catálogo, instalar, volver a instalar un corredor borrado y transcribir un `.m4a` de voz sintética en inglés de 22 s, sin un error en el texto. Se repite a mano con `cargo test -p nu9ve-mcp --test speech -- --ignored --nocapture`, `NU9VE_TEST_MODELS` y `NU9VE_TEST_AUDIO`.
 - **Velocidad en un procesador sin AVX2** (AMD FX-6100, 3 hilos): el modelo calcula por ventanas de 30 s, unos 35 s cada una aunque el audio sea corto, y detectar el idioma cuesta una más. Esa nota tardó 58 s con el idioma dado y el equipo casi libre, y de 109 a 132 s por el agente, detectándolo y con otras compilaciones a la vez. **Conviene** que la app pase `language` si lo sabe. El avance llega por ventanas: en una nota corta salta de 0 a casi 100, así que la app muestra una espera sin porcentaje.
-- **Sin probar:** una voz humana, la calidad en español, el modelo de por omisión y un procesador moderno; y macOS y Linux enteros.
+- **En macOS** (M1, 16 GB), con el whisper.cpp de Homebrew y `whisper-base-q5`: un `.m4a` de voz sintética en español de 12 s, en 1.5 s y con un error en 37 palabras.
+- **La elección,** con equipos simulados. La lectura del equipo, en una Mac; la de Windows compila y pasa clippy, sin correr en un PC.
+- **Sin probar:** una voz humana, Whisper large-v3-turbo, y Linux entero. Los cortes de `fits` son una propuesta hasta medirlos.
 
 ## 9. Lo abierto
 
-- El modelo de por omisión se elige con audio propio en español. Hasta entonces es Whisper large-v3-turbo, por su licencia y porque corre en todos los sistemas.
+- El orden y los cortes de `fits` se deciden con audio propio en español.
+- Un catálogo firmado que se actualice sin esperar a otra versión del agente.
+- Una compilación de whisper.cpp para Windows que use la tarjeta gráfica.
 - El trabajador de Qwen (MLX, sólo Mac) puede entrar como otro corredor del mismo catálogo.
 - Que otros trabajos pesados, como separar stems, pasen por la misma cola.

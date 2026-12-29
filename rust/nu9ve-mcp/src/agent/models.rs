@@ -8,8 +8,9 @@
 //! - `model_usage`: entries and sums of this machine, by month, app, task and model.
 //! - `model_catalog`: the models allowed, with their prices per token, kept for when there is no network.
 //!
-//! This cut has no policy yet (tiers, allowed list, budgets, confirmation): a call names its model, which must
-//! pass `nu9ve_models::openrouter::model_allowed`, and its space is `personal`.
+//! This cut has no policy yet (tiers, allowed list, budgets, confirmation): a call names its model, or
+//! takes the one the person prefers (`models.llm`); it must pass `nu9ve_models::openrouter::model_allowed`, and its
+//! space is `personal`.
 
 use nu9ve_engine::RpcError;
 use nu9ve_models::openrouter::{self, Call, Client, ProviderError};
@@ -161,6 +162,11 @@ mod keys {
             ))
         }
     }
+}
+
+/// Whether a cloud model could be called now.
+pub fn has_key(dir: &Path, provider: &str) -> bool {
+    PROVIDERS.contains(&provider) && keys::get(dir, provider).is_ok_and(|k| k.is_some())
 }
 
 /// What `models_v1` keeps while the agent runs: the calls in flight, by `call_id`.
@@ -403,6 +409,9 @@ impl Service {
         match method {
             "model_key_set" => self.key_set(args),
             "model_key_state" => self.key_state(args),
+            "model_call" if args.get("model").is_none_or(Value::is_null) => {
+                self.call(&self.with_preferred(args))
+            }
             "model_call" => self.call(args),
             "model_call_status" => self.status(args),
             "model_usage" => self.usage(args),
@@ -472,6 +481,19 @@ impl Service {
             }
         }
         Ok(None)
+    }
+
+    /// The call with the model the person prefers for text, if they said one.
+    fn with_preferred(&self, args: &Map<String, Value>) -> Map<String, Value> {
+        let of = |key: &str| args.get(key).and_then(Value::as_str);
+        let app = of("app").filter(|a| nu9ve_settings::is_app(a));
+        let profile = of("profile_id").filter(|p| nu9ve_settings::is_profile_id(p));
+        let mut args = args.clone();
+        args.remove("model");
+        if let Some(model) = super::speech::preferred_llm(&self.dir, app, profile) {
+            args.insert("model".into(), json!(model));
+        }
+        args
     }
 
     fn call(&self, args: &Map<String, Value>) -> Result<Value, RpcError> {

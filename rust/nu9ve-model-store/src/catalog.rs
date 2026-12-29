@@ -1,4 +1,5 @@
-//! §2: the catalog. What the suite has tried and may download, each with its revision, sizes, hashes and license.
+//! §2: the catalog. What the suite may download, each with its revision, sizes, hashes and license, what it asks of a
+//! machine and where it was tried; the cloud models it uses; and the candidates, known but not adopted.
 
 use crate::{Failure, Result};
 use serde_json::Value;
@@ -43,6 +44,66 @@ pub struct Model {
     /// BCP 47 languages, or `*` for many.
     pub languages: Vec<String>,
     pub memory_bytes: u64,
+    /// What it asks of a machine: any of these is enough. Empty: any machine.
+    pub fits: Vec<Need>,
+    pub tried: Vec<Tried>,
+}
+
+impl Model {
+    /// Whether it understands a BCP 47 language: its own region does not matter.
+    pub fn speaks(&self, language: &str) -> bool {
+        let first = |l: &str| l.split('-').next().unwrap_or("").to_ascii_lowercase();
+        self.languages
+            .iter()
+            .any(|l| l == "*" || first(l) == first(language))
+    }
+}
+
+/// One machine a model is comfortable in.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Need {
+    /// Of the whole machine, not free.
+    pub memory_bytes: u64,
+    /// `metal`, for one.
+    pub gpu: Option<String>,
+    /// `avx2`, for one: all of them.
+    pub cpu: Vec<String>,
+}
+
+/// Where somebody saw it work.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tried {
+    pub what: String,
+    /// `None`: it does not depend on the system.
+    pub os: Option<String>,
+    pub arch: Option<String>,
+    /// `YYYY-MM-DD`.
+    pub at: Option<String>,
+}
+
+/// A model that somebody else runs, by its exact name there.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cloud {
+    pub id: String,
+    pub task: String,
+    pub title: String,
+    pub provider: String,
+    pub tried: Vec<Tried>,
+}
+
+/// Known and not adopted: it is said, never installed nor chosen.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Candidate {
+    pub id: String,
+    pub task: String,
+    pub title: String,
+    pub runs: String,
+    pub license: String,
+    pub commercial: bool,
+    pub languages: Vec<String>,
+    pub source: String,
+    pub why: String,
+    pub checked_at: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,7 +121,10 @@ pub struct Runner {
 pub struct Catalog {
     pub models: Vec<Model>,
     pub runners: Vec<Runner>,
+    pub cloud: Vec<Cloud>,
+    pub candidates: Vec<Candidate>,
     defaults: Vec<(String, String)>,
+    order: Vec<(String, Vec<String>)>,
 }
 
 fn bad(what: &str) -> Failure {
@@ -118,6 +182,58 @@ fn file(v: &Value) -> Result<File> {
 
 fn rows<'a>(v: &'a Value, key: &str) -> Result<&'a Vec<Value>> {
     v[key].as_array().ok_or_else(|| bad(key))
+}
+
+/// The rows of a field that may not be there.
+fn some_rows<'a>(v: &'a Value, key: &str) -> Result<&'a [Value]> {
+    match &v[key] {
+        Value::Null => Ok(&[]),
+        Value::Array(rows) => Ok(rows),
+        _ => Err(bad(key)),
+    }
+}
+
+fn some_text(v: &Value, key: &str) -> Result<Option<String>> {
+    if v[key].is_null() {
+        return Ok(None);
+    }
+    text(v, key).map(Some)
+}
+
+fn languages(v: &Value) -> Result<Vec<String>> {
+    Ok(rows(v, "languages")?
+        .iter()
+        .filter_map(|l| l.as_str().map(str::to_owned))
+        .collect())
+}
+
+fn flag(v: &Value, key: &str) -> Result<bool> {
+    v[key].as_bool().ok_or_else(|| bad(key))
+}
+
+fn need(v: &Value) -> Result<Need> {
+    Ok(Need {
+        memory_bytes: number(v, "memory_bytes").map_err(|_| bad("fits"))?,
+        gpu: some_text(v, "gpu")?,
+        cpu: some_rows(v, "cpu")?
+            .iter()
+            .map(|f| f.as_str().map(str::to_owned).ok_or_else(|| bad("cpu")))
+            .collect::<Result<_>>()?,
+    })
+}
+
+fn tried(v: &Value) -> Result<Vec<Tried>> {
+    some_rows(v, "tried")?
+        .iter()
+        .map(|t| {
+            Ok(Tried {
+                what: text(t, "what").map_err(|_| bad("tried"))?,
+                os: some_text(t, "os")?,
+                arch: some_text(t, "arch")?,
+                at: some_text(t, "at")?,
+            })
+        })
+        .collect()
 }
 
 impl Catalog {
@@ -180,15 +296,60 @@ impl Catalog {
                     title: text(m, "title")?,
                     runner: name(m, "runner")?,
                     license: text(m, "license")?,
-                    commercial: m["commercial"].as_bool().ok_or_else(|| bad("commercial"))?,
-                    languages: rows(m, "languages")?
-                        .iter()
-                        .filter_map(|l| l.as_str().map(str::to_owned))
-                        .collect(),
+                    commercial: flag(m, "commercial")?,
+                    languages: languages(m)?,
                     memory_bytes: number(m, "memory_bytes")?,
+                    fits: some_rows(m, "fits")?
+                        .iter()
+                        .map(need)
+                        .collect::<Result<_>>()?,
+                    tried: tried(m)?,
                 })
             })
             .collect::<Result<Vec<_>>>()?;
+        let cloud = rows(&v, "models")?
+            .iter()
+            .filter(|m| m["runs"] == "cloud")
+            .map(|m| {
+                Ok(Cloud {
+                    id: text(m, "id")?,
+                    task: name(m, "task")?,
+                    title: text(m, "title")?,
+                    provider: name(m, "provider")?,
+                    tried: tried(m)?,
+                })
+            })
+            .collect::<Result<_>>()?;
+        let candidates = some_rows(&v, "candidates")?
+            .iter()
+            .map(|m| {
+                Ok(Candidate {
+                    id: text(m, "id")?,
+                    task: name(m, "task")?,
+                    title: text(m, "title")?,
+                    runs: name(m, "runs")?,
+                    license: text(m, "license")?,
+                    commercial: flag(m, "commercial")?,
+                    languages: languages(m)?,
+                    source: text(m, "source")?,
+                    why: text(m, "why")?,
+                    checked_at: text(m, "checked_at")?,
+                })
+            })
+            .collect::<Result<_>>()?;
+        let order = v["order"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(task, ids)| {
+                let ids = ids.as_array().ok_or_else(|| bad("order"))?;
+                let ids = ids
+                    .iter()
+                    .map(|id| id.as_str().map(str::to_owned).ok_or_else(|| bad("order")))
+                    .collect::<Result<_>>()?;
+                Ok((task.clone(), ids))
+            })
+            .collect::<Result<_>>()?;
         let defaults = v["defaults"]
             .as_object()
             .ok_or_else(|| bad("defaults"))?
@@ -198,8 +359,19 @@ impl Catalog {
         let catalog = Self {
             models,
             runners,
+            cloud,
+            candidates,
             defaults,
+            order,
         };
+        for (task, ids) in &catalog.order {
+            let mut seen = std::collections::HashSet::new();
+            for id in ids {
+                if !seen.insert(id) || catalog.model(id).is_none_or(|m| m.task != *task) {
+                    return Err(bad("order"));
+                }
+            }
+        }
         for (task, id) in &catalog.defaults {
             // A model that may not be sold with is never the default.
             if !catalog
@@ -227,6 +399,27 @@ impl Catalog {
         self.runners.iter().find(|r| r.id == id)
     }
 
+    /// The models of a task, best first: as `order` says, or the default one and then as they come.
+    pub fn best_first(&self, task: &str) -> Vec<&Model> {
+        let order = self.order.iter().find(|(t, _)| t == task);
+        let first: Vec<&str> = match order {
+            Some((_, ids)) => ids.iter().map(String::as_str).collect(),
+            None => self
+                .default_for(task)
+                .map(|m| m.item.id.as_str())
+                .into_iter()
+                .collect(),
+        };
+        let mut models: Vec<&Model> = self.models.iter().filter(|m| m.task == task).collect();
+        models.sort_by_key(|m| {
+            first
+                .iter()
+                .position(|id| *id == m.item.id)
+                .unwrap_or(first.len())
+        });
+        models
+    }
+
     pub fn default_for(&self, task: &str) -> Option<&Model> {
         let (_, id) = self.defaults.iter().find(|(t, _)| t == task)?;
         self.model(id)
@@ -243,6 +436,16 @@ mod tests {
         let model = catalog.default_for("asr").unwrap();
         assert!(model.commercial && model.item.bytes() > 1_000_000);
         let runner = catalog.runner(&model.runner).unwrap();
+        // Every model has its place, says what it asks for, and no candidate is one of them.
+        assert_eq!(catalog.best_first("asr").len(), catalog.order[0].1.len());
+        assert!(catalog.models.iter().all(|m| !m.fits.is_empty()));
+        assert!(!catalog.cloud.is_empty() && !catalog.candidates.is_empty());
+        assert!(
+            catalog
+                .candidates
+                .iter()
+                .all(|c| catalog.model(&c.id).is_none())
+        );
         assert_eq!(
             runner.item.is_some(),
             cfg!(any(windows, target_os = "linux"))
@@ -260,7 +463,7 @@ mod tests {
         };
         assert_eq!(of(|_| ()), Ok(()));
         type Case = (&'static str, fn(&mut Value));
-        let cases: [Case; 7] = [
+        let cases: [Case; 11] = [
             ("contract", |v| v["contract"] = "other/1".into()),
             ("url", |v| {
                 v["models"][0]["files"][0]["url"] = "http://example.com/a".into()
@@ -274,10 +477,31 @@ mod tests {
             ("defaults", |v| v["models"][0]["commercial"] = false.into()),
             ("defaults", |v| v["defaults"]["asr"] = "gone".into()),
             ("runner", |v| v["models"][0]["runner"] = "gone".into()),
+            ("order", |v| v["order"]["asr"][0] = "gone".into()),
+            ("order", |v| {
+                v["order"]["asr"][0] = v["order"]["asr"][1].clone()
+            }),
+            ("fits", |v| {
+                v["models"][0]["fits"][0]["memory_bytes"] = 0.into()
+            }),
+            ("tried", |v| v["models"][1]["tried"][0]["what"] = "".into()),
         ];
         for (field, change) in cases {
             assert_eq!(of(change), Err(field.to_owned()));
         }
+        // One of before these fields still reads: its default goes first.
+        assert_eq!(
+            of(|v| {
+                for key in ["order", "candidates"] {
+                    v.as_object_mut().unwrap().remove(key);
+                }
+                for model in v["models"].as_array_mut().unwrap() {
+                    model.as_object_mut().unwrap().remove("fits");
+                    model.as_object_mut().unwrap().remove("tried");
+                }
+            }),
+            Ok(())
+        );
         assert_eq!(Catalog::parse(b"{").unwrap_err().code, "bad_catalog");
     }
 }

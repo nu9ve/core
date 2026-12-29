@@ -3,7 +3,7 @@ name = "nu9ve-mcp"
 description = "MCP server of the suite: tools of every registered engine with its prefix, levels and session grants (nu9ve-mcp-v1)"
 edition = "2024"
 rust-version = "1.89"
-version = "0.24.0"
+version = "0.25.0"
 license = "MIT OR Apache-2.0"
 publish = false
 
@@ -33,7 +33,9 @@ nu9ve-volumes = { path = "../nu9ve-volumes", version = "=0.1.0" }
 nu9ve-models = { path = "../nu9ve-models", version = "=0.1.0" }
 # speech_v1: the catalog of models, their store and whisper.cpp (nu9ve-speech-v1), as long actions
 # (nu9ve-action-v1).
-nu9ve-speech = { path = "../nu9ve-speech", version = "=0.1.0" }
+nu9ve-speech = { path = "../nu9ve-speech", version = "=0.1.1" }
+# The model a person prefers for a task (`models.asr`, `models.llm`), by app, profile and machine (nu9ve-settings-v1).
+nu9ve-settings = { path = "../nu9ve-settings", version = "=0.1.0" }
 nu9ve-progress = { path = "../nu9ve-progress", version = "=0.1.0" }
 # The agent owns the suite's controller (nu9ve-surface-v1): profiles, maps, lights, CoreMIDI and WinMM.
 nu9ve-midi = { path = "../nu9ve-midi", version = "=0.3.1" }

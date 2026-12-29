@@ -104,7 +104,7 @@ Para una clave sin calificador y una lista de calificadores en orden (puede ser 
 | `models.asr` | Texto | Ninguno | El modelo de voz a texto de calidad. Conviene calificarlo por idioma (`models.asr@en`) |
 | `models.llm` | Texto | Ninguno | El modelo de lenguaje para pedidos sueltos |
 
-«Texto» es de 1 a 256 caracteres, sin control. Mientras no exista el catálogo de modelos, un modelo se nombra como lo nombra su motor; sin valor, la app usa el suyo.
+«Texto» es de 1 a 256 caracteres, sin control. Un modelo se nombra con su id del [catálogo](nu9ve-speech-v1.md#2-el-catálogo) o, si es de la nube, con su nombre exacto en el proveedor. El agente los lee y los escribe (`model_options`, `model_prefer`); sin valor, `models.asr` es el que le va bien a la máquina y `models.llm`, el de la app.
 
 - **Debe:** una clave nueva entra al catálogo con su tipo y su valor por omisión (o ninguno) en una versión menor, con sus ejemplos.
 
