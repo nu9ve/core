@@ -171,7 +171,7 @@ python3 -I vendor/nu9ve-core/scripts/nu9ve_notices.py build/ThirdParty.txt --app
 
 - Un `--workspace` por cada `Cargo.lock` y un `--assets` por cada proyecto que acaba en la descarga: también el Setup, que puede llevar paquetes que la app no usa.
 - El empaquetado **debe** fallar si falta el archivo. Una compilación de desarrollo puede no tenerlo: entonces Acerca de no enseña el botón.
-- En Windows se abre una copia en la carpeta temporal: otro programa no puede leer dentro de un paquete instalado.
+- En Windows se abre una copia en la carpeta temporal: otro programa no puede leer dentro de un paquete instalado. Se abre con `notepad.exe` por su nombre: por la extensión, si Windows quiere preguntar con qué programa, puede no verse nada (visto en Windows 11 22000).
 
 #### Publicar una app abierta
 
