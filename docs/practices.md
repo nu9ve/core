@@ -159,6 +159,20 @@ La carpeta lleva `window.json` y su PNG al doble de tamaño; [`nu9ve_dmg.py`](..
 
 Para verla sin firmar ni notarizar: `nu9ve_dmg.py App.app prueba.dmg --window carpeta`. No abre el Finder ni pide permisos.
 
+#### Las licencias de terceros
+
+MIT, BSD e ISC piden su texto en cada copia, así que toda descarga las lleva dentro y las abre desde Acerca de. Las escribe [`nu9ve_notices.py`](../scripts/nu9ve_notices.py) al empaquetar, con lo que cargo y NuGet ya bajaron: los crates enlazados, la biblioteca estándar de Rust y, con `--assets`, los paquetes de .NET y su runtime. Se niega si algo no trae texto ni declara licencia. No mira los paquetes de Swift, los de JavaScript ni las fuentes.
+
+```bash
+python3 -I vendor/nu9ve-core/scripts/nu9ve_notices.py build/ThirdParty.txt --app "Mi app" \
+  --target x86_64-pc-windows-msvc --workspace engine/Cargo.toml \
+  --assets App/obj/project.assets.json --assets Setup/obj/project.assets.json
+```
+
+- Un `--workspace` por cada `Cargo.lock` y un `--assets` por cada proyecto que acaba en la descarga: también el Setup, que puede llevar paquetes que la app no usa.
+- El empaquetado **debe** fallar si falta el archivo. Una compilación de desarrollo puede no tenerlo: entonces Acerca de no enseña el botón.
+- En Windows se abre una copia en la carpeta temporal: otro programa no puede leer dentro de un paquete instalado.
+
 #### Publicar una app abierta
 
 Sus releases viven en GitHub, en su repo público, con el tag `v<versión>`. Las sube [`nu9ve_release.py`](../scripts/nu9ve_release.py) con `gh`, que cada máquina deja con sesión una vez (`gh auth login`, a mano). Cada máquina construye desde el mismo commit, ya subido, y suma lo suyo a un solo borrador, que nadie más ve:
