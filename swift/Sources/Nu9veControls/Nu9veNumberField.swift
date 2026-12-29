@@ -31,6 +31,8 @@ public struct Nu9veNumberField: View {
     public var body: some View {
         let _ = gesture.update(spec, value: value, write: { value = $0 }, editing: editing)
         TextField(text: $draft) { Text(verbatim: "") }
+            // A grouped `Form` sets the title beside the field, empty as it is, and that lowers the figure.
+            .labelsHidden()
             .textFieldStyle(.plain)
             .font(.system(.callout, design: .monospaced))
             .multilineTextAlignment(.trailing)
