@@ -1,4 +1,6 @@
 #if os(macOS)
+import Nu9veControls
+import Nu9veFormat
 import Nu9vePeriod
 import Nu9veSound
 import SwiftUI
@@ -99,10 +101,11 @@ public struct SoundSettingsRows: View {
             note("Este skin todavía no tiene voz: con él, \(appName) calla.")
         }
         Group {
-            volume(Self.master, bind(\.volume))
+            volume(Self.master, bind(\.volume), usual: SoundSettings.default.volume)
             ForEach(channels) { channel in
                 volume(channel.title, Binding(get: { sounds.settings.level(of: channel.category) },
-                                              set: { value in sounds.change { $0.mix[channel.category] = value } }))
+                                              set: { value in sounds.change { $0.mix[channel.category] = value } }),
+                       usual: SoundSettings.default.level(of: channel.category))
             }
             if rows.contains(.whilePlaying) {
                 row(Self.whilePlaying) {
@@ -155,14 +158,30 @@ public struct SoundSettingsRows: View {
         }
     }
 
-    private func volume(_ title: LocalizedStringKey, _ value: Binding<Double>) -> some View {
-        row(title) {
+    /// The slider and its figure, drawn by the skin. The name goes outside: a channel's is a key, which a spec cannot hold.
+    private func volume(_ title: LocalizedStringKey, _ value: Binding<Double>, usual: Double) -> some View {
+        let spec = Self.level(usual: usual)
+        let shown = Self.percent(value)
+        return row(title) {
             HStack {
-                Slider(value: value, in: 0...1).frame(maxWidth: 220).accessibilityLabel(Text(title))
-                Text(verbatim: "\(Int((value.wrappedValue * 100).rounded())) %").monospacedDigit()
-                    .frame(width: 44, alignment: .trailing).foregroundStyle(colors.muted)
+                Nu9veSlider(value: shown, spec: spec).frame(maxWidth: 220).accessibilityLabel(Text(title))
+                // Over a clear box: a `Form` lines up its columns by any text field it finds, and would move the labels.
+                Color.clear.frame(width: 60, height: 22)
+                    .overlay { Nu9veNumberField(value: shown, spec: spec).accessibilityLabel(Text(title)) }
             }
+            // The box has no text to line the label up with.
+            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
         }
+    }
+
+    /// A volume from 0 to 100 %, as its slider and its figure take it.
+    static func level(usual: Double) -> ParamSpec {
+        ParamSpec(id: "volume", label: "", min: 0, max: 100, step: 1, defaultValue: (usual * 100).rounded(), unit: "%")
+    }
+
+    /// A share of one, in percent.
+    static func percent(_ share: Binding<Double>) -> Binding<Double> {
+        Binding(get: { share.wrappedValue * 100 }, set: { share.wrappedValue = $0 / 100 })
     }
 }
 

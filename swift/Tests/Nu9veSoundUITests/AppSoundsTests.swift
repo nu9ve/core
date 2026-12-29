@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Nu9veFormat
 import Nu9veJSON
 import Nu9vePeriod
 import Nu9veRecording
@@ -328,17 +329,63 @@ struct SoundViewsTests {
         #expect(ImageRenderer(content: SoundNoticeLine(sounds: app.sounds)).cgImage == nil, "nothing to draw")
     }
 
+    @Test func aVolumeGoesFromZeroToAHundredPercent() {
+        let app = App()
+        defer { app.end() }
+        let master = SoundSettingsRows.level(usual: SoundSettings.default.volume)
+        #expect(master.isValid && master.defaultValue == 60 && master.text(60) == "60%")
+        #expect(SoundSettingsRows.level(usual: SoundSettings.default.level(of: .alerts)).defaultValue == 100)
+        let shown = SoundSettingsRows.percent(Binding(get: { app.sounds.settings.volume }, set: { v in app.sounds.change { $0.volume = v } }))
+        #expect(master.isDefault(shown.wrappedValue))
+        shown.wrappedValue = 35
+        #expect(app.sounds.settings.volume == 0.35 && app.record.sound.volume == 0.35)
+        shown.wrappedValue = master.max
+        #expect(app.sounds.settings.volume == 1)
+    }
+
+    /// The name of a volume comes from outside its control: each figure still says which one it is. (What is
+    /// only SwiftUI, the slider among it, does not show up here: that is heard with VoiceOver.)
+    @Test func everyVolumeSaysItsName() async throws {
+        let app = App()
+        defer { app.end() }
+        let host = NSHostingView(rootView: VStack { SoundSettingsRows(sounds: app.sounds, appName: "Prueba") }.frame(width: 500))
+        let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 500, height: 400), styleMask: [.borderless],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = host
+        window.orderBack(nil)
+        // SwiftUI builds what VoiceOver reads once an assistive app asks; the test asks as one would.
+        let ask = NSSelectorFromString("accessibilitySetValue:forAttribute:")
+        let application = NSApplication.shared
+        application.perform(ask, with: true as NSNumber, with: "AXEnhancedUserInterface")
+        defer { application.perform(ask, with: false as NSNumber, with: "AXEnhancedUserInterface") }
+        _ = host.accessibilityChildren()
+        try await Task.sleep(for: .milliseconds(200))
+        var read: [(role: NSAccessibility.Role?, name: String)] = []
+        func walk(_ element: Any) {
+            guard let element = element as? any NSAccessibilityProtocol else { return }
+            read.append((element.accessibilityRole(), element.accessibilityLabel() ?? ""))
+            element.accessibilityChildren()?.forEach(walk)
+        }
+        walk(host)
+        let names = ["Volumen general", "Interfaz", "Resultados", "Avisos"]
+        #expect(read.filter { $0.role == .textField }.map(\.name) == names, "\(read)")
+    }
+
     /// With `NU9VE_SOUND_SHOTS=<folder>`, writes the rows as PNG in a stack and in both kinds of form, to look at.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["NU9VE_SOUND_SHOTS"] != nil))
     func theRowsToLookAt() throws {
         let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["NU9VE_SOUND_SHOTS"] ?? "")
         let app = App()
         defer { app.end() }
+        let terminal = SkinControlColors(skin: .terminal, roles: ThemeRoles(skin: .terminal, dark: true, base: ThemeColor(0.2, 0.4, 0.9)))
         let rows = SoundSettingsRows(sounds: app.sounds, appName: "Prueba", rows: [.whilePlaying, .whileRecording, .haptics])
         let views: [(String, AnyView)] = [
             ("stack", AnyView(VStack(alignment: .leading, spacing: 10) { rows }.padding())),
             ("grouped", AnyView(Form { Section { rows } }.formStyle(.grouped))),
-            ("columns", AnyView(Form { rows }.formStyle(.columns).padding()))
+            ("columns", AnyView(Form { rows }.formStyle(.columns).padding())),
+            ("terminal", AnyView(VStack(alignment: .leading, spacing: 10) { rows }.padding().background(terminal.canvas).environment(\.skinControls, terminal)))
         ]
         for (name, view) in views {
             let host = NSHostingView(rootView: view)

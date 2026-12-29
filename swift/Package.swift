@@ -163,7 +163,7 @@ let package = Package(
         // signal, the app's playback, the first-sound line and the settings rows. Nu9veSound stays free of all of it.
         .target(
             name: "Nu9veSoundUI",
-            dependencies: ["Nu9veSound", "Nu9veRecording", "Nu9veTheme", "Nu9veJSON", "Nu9vePeriod", "NuMacShell"],
+            dependencies: ["Nu9veControls", "Nu9veFormat", "Nu9veSound", "Nu9veRecording", "Nu9veTheme", "Nu9veJSON", "Nu9vePeriod", "NuMacShell"],
             swiftSettings: strictSettings
         ),
         // nu9ve-registry-v1 §10: installed apps and the fixed command line of their engine. Foundation, Darwin, Security.
@@ -268,7 +268,7 @@ let package = Package(
         .testTarget(name: "Nu9veSoundTests", dependencies: ["Nu9veSound", "Nu9veTheme"], swiftSettings: strictSettings),
         .testTarget(
             name: "Nu9veSoundUITests",
-            dependencies: ["Nu9veSoundUI", "Nu9veSound", "Nu9veRecording", "Nu9veTheme", "Nu9veJSON", "Nu9vePeriod", "NuMacShell"],
+            dependencies: ["Nu9veSoundUI", "Nu9veFormat", "Nu9veSound", "Nu9veRecording", "Nu9veTheme", "Nu9veJSON", "Nu9vePeriod", "NuMacShell"],
             swiftSettings: strictSettings
         ),
         .testTarget(name: "Nu9veVisionTests", dependencies: ["Nu9veVision"], swiftSettings: strictSettings),
