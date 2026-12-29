@@ -30,6 +30,85 @@ public static class NuText
     public static string Resume => English ? "Resume" : "Reanudar";
     public static string Retry => English ? "Try again" : "Reintentar";
     public static string Close => English ? "Close" : "Cerrar";
+
+    // Números (nu9ve-controls-v1 §3).
+    public static string ResetTo(string value) => English ? $"Reset to {value}" : $"Restablecer a {value}";
+    public static string ValueOf(string name) => English ? $"{name}, value" : $"{name}, valor";
+
+    // Perfiles (nu9ve-profile-v1).
+    public static string NoProfile => English ? "No profile" : "Sin perfil";
+    public static string ProfileNamed(string name) => English ? $"Profile: {name}" : $"Perfil: {name}";
+    public static string ChooseProfile => English ? "Choose a profile" : "Elegir un perfil";
+    public static string OtherProfiles => English ? "Other profiles on this computer" : "Otros perfiles de este equipo";
+    public static string NewProfile => English ? "New profile…" : "Nuevo perfil…";
+    public static string ManageProfiles => English ? "Manage profiles…" : "Gestionar perfiles…";
+
+    // Apariencia (nu9ve-theme-v1 §4): the contract's names, that no app changes.
+    public static string Section(AppearanceSection section) => section switch
+    {
+        AppearanceSection.Skin => "Skin",
+        AppearanceSection.Era => English ? "Period" : "Época",
+        AppearanceSection.Color => "Color",
+        AppearanceSection.Mode => English ? "Mode" : "Modo",
+        AppearanceSection.Contrast => English ? "Contrast" : "Contraste",
+        AppearanceSection.Texture => English ? "Texture" : "Textura",
+        AppearanceSection.Typography => English ? "Typography" : "Tipografía",
+        AppearanceSection.Sounds => English ? "Sounds" : "Sonidos",
+        AppearanceSection.Icon => English ? "Icon" : "Ícono",
+        AppearanceSection.Reset => ResetAppearance,
+        _ => "",
+    };
+    public static string PartTitle(ThemeSkinPart part) => part switch
+    {
+        ThemeSkinPart.Original => "Original",
+        ThemeSkinPart.Common => English ? "Common to nu9ve" : "Comunes de nu9ve",
+        ThemeSkinPart.Contrast => English ? "Contrast" : "Contraste",
+        _ => "Extras",
+    };
+    public static string EraTitle(ThemeEra era) => era == ThemeEra.Original ? "Original" : English ? "With your color" : "Con tu color";
+    public static string EraNote(ThemeEra era) => era == ThemeEra.Tinted
+        ? English ? "The paper, the ink and the lines come from your color, and it follows your mode." : "El papel, la tinta y las líneas salen de tu color, y sigue tu modo."
+        : English ? "The palette of its time, always light; your color stays in the accent." : "La paleta de su época, siempre clara; tu color queda en el acento.";
+    public static string ModeTitle(ThemeMode mode) => mode switch
+    {
+        ThemeMode.Light => English ? "Light" : "Claro",
+        ThemeMode.Dark => English ? "Dark" : "Oscuro",
+        _ => English ? "System" : "Sistema",
+    };
+    public static string ForcedMode(string skin, bool dark) => (English, dark) switch
+    {
+        (true, true) => $"{skin} is always dark; your mode comes back with another skin.",
+        (true, false) => $"{skin} is always light; your mode comes back with another skin.",
+        (false, true) => $"{skin} siempre es oscuro; tu modo vuelve al elegir otro skin.",
+        _ => $"{skin} siempre es claro; tu modo vuelve al elegir otro skin.",
+    };
+    public static string ContrastTitle(ThemeContrast contrast) => contrast switch
+    {
+        ThemeContrast.Tonal => "Tonal",
+        ThemeContrast.High => English ? "High" : "Alto",
+        _ => English ? "Neutral" : "Neutro",
+    };
+    public static string TextureTitle(string id) => id switch
+    {
+        "dither" => "Dither",
+        "smooth" => English ? "Smooth" : "Suave",
+        "flat" => English ? "Flat" : "Plana",
+        _ => English ? "Automatic" : "Automática",
+    };
+    public static string TypographyTitle(string id) => id switch
+    {
+        "display" => "Display",
+        "pixel" => "Pixel",
+        "mono" => "Mono",
+        "system" => English ? "System" : "Sistema",
+        _ => English ? "Automatic" : "Automática",
+    };
+    public static string Hue => English ? "Hue" : "Matiz";
+    public static string Saturation => English ? "Saturation" : "Saturación";
+    public static string Brightness => English ? "Brightness" : "Brillo";
+    public static string HexColor => English ? "Color in hexadecimal" : "Color en hexadecimal";
+    public static string HighContrastNote => English ? "Windows high contrast is on: the system's colors are used." : "Alto contraste de Windows activo: mandan los colores del sistema.";
+    public static string ResetAppearance => English ? "Reset appearance" : "Restablecer apariencia";
 }
 
 /// <summary>The icon of each banner role: a different shape per role, so the role never depends on color alone.</summary>

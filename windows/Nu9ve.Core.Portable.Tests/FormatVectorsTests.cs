@@ -33,6 +33,42 @@ public class FormatVectorsTests
     static void Close(double want, double got, string label) =>
         Assert.True(want == got || Math.Abs(want - got) <= 1e-9 * Math.Max(1, Math.Max(Math.Abs(want), Math.Abs(got))), $"{label}: {got.ToString("R", CultureInfo.InvariantCulture)}");
 
+    static Dictionary<string, ParamSpec> Specs() => Vectors()["params"]!.AsArray().Select(item => item!["spec"]!).Select(s => new ParamSpec(
+        s["id"]!.GetValue<string>(), s["id"]!.GetValue<string>(), Number(s["min"]), Number(s["max"]), Number(s["step"]),
+        Number(s["defaultValue"]), Number(s["origin"]), s["scale"]!.GetValue<string>() == "log" ? ValueScale.Log : ValueScale.Linear,
+        s["unit"]!.GetValue<string>(), s["fractionDigits"]!.GetValue<int>(), Number(s["largeSteps"]))).ToDictionary(spec => spec.Id);
+
+    [Fact]
+    public void TypedTextMatchesTheSwiftVectors()
+    {
+        var specs = Specs();
+        var typed = Vectors()["typed"]!.AsArray();
+        Assert.Equal(30, typed.Count);
+        foreach (var item in typed)
+        {
+            var text = item!["text"]!.GetValue<string>();
+            var got = specs[item["param"]!.GetValue<string>()].Parsed(text);
+            if (item["number"] is null) Assert.True(got is null, $"«{text}»: {got}");
+            else Close(Number(item["number"]), got ?? double.NaN, $"«{text}»");
+        }
+    }
+
+    [Fact]
+    public void DragsMatchTheSwiftVectors()
+    {
+        var specs = Specs();
+        var drags = Vectors()["drags"]!.AsArray();
+        Assert.Equal(5, drags.Count);
+        foreach (var item in drags)
+        {
+            var spec = specs[item!["param"]!.GetValue<string>()];
+            var drag = item["from"] is { } from ? ParamDrag.From(spec, Number(from)) : ParamDrag.At(spec, Number(item["at"]));
+            Close(Number(item["start"]), drag.Value, $"{spec.Id} start");
+            foreach (var move in item["moves"]!.AsArray())
+                Close(Number(move!["number"]), drag.Move(Number(move["travel"]), move["fine"]!.GetValue<bool>()), $"{spec.Id} {move["travel"]}");
+        }
+    }
+
     [Fact]
     public void ParamsMatchTheSwiftVectors()
     {

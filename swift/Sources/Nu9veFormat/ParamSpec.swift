@@ -139,4 +139,8 @@ public struct ParamSpec: Sendable, Equatable, Codable {
         guard !value.isNaN else { return NumberText.notANumber }
         return NumberText.format(clamped(value), fractionDigits: fractionDigits, unit: unit, decimalSeparator: decimalSeparator)
     }
+
+    /// The value a person typed (`NumberText.parse` with the unit), kept inside the bounds and not moved to a step; nil
+    /// when it is not a number.
+    public func parsed(_ text: String) -> Double? { NumberText.parse(text, unit: unit).map(clamped) }
 }

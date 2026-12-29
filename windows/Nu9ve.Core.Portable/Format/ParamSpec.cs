@@ -93,4 +93,7 @@ public sealed record ParamSpec(
     /// <summary>The readout, inside the bounds; a value that is not a number reads «—».</summary>
     public string Text(double value, string decimalSeparator = ",") =>
         double.IsNaN(value) ? NumberText.NotANumber : NumberText.Format(Clamped(value), FractionDigits, Unit, decimalSeparator);
+
+    /// <summary>What a person typed (<see cref="NumberText.Parse"/>), inside the bounds and not moved to a step; null when it is not a number.</summary>
+    public double? Parsed(string text) => NumberText.Parse(text, Unit) is { } value ? Clamped(value) : null;
 }

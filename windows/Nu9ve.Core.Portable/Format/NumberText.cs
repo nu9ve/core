@@ -38,6 +38,29 @@ public static class NumberText
         return sign + body + UnitSuffix(unit);
     }
 
+    /// <summary>
+    /// What a person typed, or null when it is not one number: «-6», «−6,5 dB», «+3», «50 %». Either decimal separator is
+    /// read, and any of the signs «-», «−» and «–». The unit is optional, in any case, and must be <paramref name="unit"/>;
+    /// there is no grouping of thousands, so two separators are not a number.
+    /// </summary>
+    public static double? Parse(string text, string unit = "")
+    {
+        var rest = text.Replace(UnitSpace, " ").Trim(' ');
+        if (unit.Length > 0 && rest.EndsWith(unit, StringComparison.OrdinalIgnoreCase)) rest = rest[..^unit.Length].Trim(' ');
+        var negative = false;
+        if (rest.Length > 0 && rest[0] is ('+' or '-' or '−' or '–'))
+        {
+            negative = rest[0] != '+';
+            rest = rest[1..].Trim(' ');
+        }
+        var digits = rest.Replace(',', '.');
+        if (digits.Length > 24 || !digits.Any(char.IsAsciiDigit) || digits.Count(c => c == '.') > 1
+            || !digits.All(c => c == '.' || char.IsAsciiDigit(c))) return null;
+        // The zeros let «,5» and «6,» be read.
+        var number = double.Parse("0" + digits + (digits.Contains('.') ? "0" : ""), System.Globalization.CultureInfo.InvariantCulture);
+        return negative && number != 0 ? -number : number;
+    }
+
     /// <summary>Decimal units: «999 B», «1,2 KB», «120 GB». One decimal under 10, none from 10 on.</summary>
     public static string Bytes(long count, string decimalSeparator = ",")
     {

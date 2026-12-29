@@ -31,6 +31,8 @@ public struct SkinControlColors: Equatable, Sendable {
     public var warningSoft: Color
     public var infoSoft: Color
     public var successSoft: Color
+    /// Behind the chosen one of several (a segment, a preset).
+    public var accentSoft: Color
     /// The radius of buttons and fields (`ThemeSkin.controlRadius`).
     public var controlRadius: Double
     /// Windows 9x's bevel: the roles' `canvas`, `raised` and `line`.
@@ -40,7 +42,7 @@ public struct SkinControlColors: Equatable, Sendable {
                 onAccent: Color, accentText: Color, danger: Color, controlRadius: Double,
                 bevel: Win9xBevel.Palette = .original, muted: Color? = nil, warning: Color? = nil, info: Color? = nil,
                 dangerSoft: Color? = nil, warningSoft: Color? = nil, infoSoft: Color? = nil,
-                success: Color? = nil, successSoft: Color? = nil) {
+                success: Color? = nil, successSoft: Color? = nil, accentSoft: Color? = nil) {
         self.skin = skin
         self.canvas = canvas
         self.surface = surface
@@ -61,6 +63,7 @@ public struct SkinControlColors: Equatable, Sendable {
         self.infoSoft = infoSoft ?? surface
         self.success = success ?? accentText
         self.successSoft = successSoft ?? surface
+        self.accentSoft = accentSoft ?? accent.opacity(0.2)
         self.controlRadius = controlRadius
         self.bevel = bevel
     }
@@ -75,7 +78,7 @@ public struct SkinControlColors: Equatable, Sendable {
                   controlRadius: skin.controlRadius, bevel: Win9xBevel.Palette(roles), muted: color(roles.muted),
                   warning: color(roles.warning), info: color(roles.info), dangerSoft: color(roles.dangerSoft),
                   warningSoft: color(roles.warningSoft), infoSoft: color(roles.infoSoft), success: color(roles.success),
-                  successSoft: color(roles.successSoft))
+                  successSoft: color(roles.successSoft), accentSoft: color(roles.accentSoft))
     }
 
     /// Glass with a neutral blue, for previews and for an app that has not set its own.

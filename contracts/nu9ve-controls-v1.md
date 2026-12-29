@@ -21,7 +21,7 @@ Referencias leídas en el código el 2026-11-22 (el detalle, con archivos, en co
 ## 1. Vocabulario
 
 - **Debe:** un control se llama igual en documentos, código y ayuda, con los nombres de la tabla de controles comunes §4: Valor, Perilla, Deslizador, Plano XY, Campo numérico, Medidor, Código de tiempo, Regla de tiempo, Barra de posición, Fecha, Rango de fechas, Mes, Horario, Editor de texto, Buscar en el texto, Tabla de datos, Rejilla, Filtro, Mapa, Lienzo de imagen, Cargando, Vacío, Aviso, Sin conexión, Disco no conectado. En Swift llevan el prefijo `Nu9ve`; en `Nu9ve.WinUI`, `Nu`.
-- **Debe:** donde el sistema tiene el control (`Slider`, `DatePicker`, `Table`, `NumberBox`, `CalendarDatePicker`, `InfoBar`), se usa el nativo con las reglas de este contrato. Sólo se dibuja uno propio cuando el sistema no lo tiene (perilla, plano XY, regla de tiempo, medidor, insignia de disco).
+- **Debe:** donde el sistema tiene el control (`Slider`, `DatePicker`, `Table`, `NumberBox`, `CalendarDatePicker`, `InfoBar`), se usa el nativo con las reglas de este contrato. Sólo se dibuja uno propio cuando el sistema no lo tiene (perilla, plano XY, regla de tiempo, medidor, insignia de disco) o cuando el del sistema no puede cumplir la regla: en Mac el deslizador es propio, porque `Slider` no empieza en `origin`, no afina con ⌥ ni se restablece. En Windows es el `Slider` del sistema con las reglas encima, y su relleno sale del mínimo.
 
 ## 2. Tema y skins
 
@@ -73,6 +73,7 @@ Vale para perilla, deslizador, plano XY y campo numérico:
 | Rueda | Cambia el valor sin desplazar la página | Igual |
 
 - **Debe:** las teclas actúan sólo con el foco en el control. Una lista nunca roba las flechas a un control ajustable, y un campo de texto activo se queda con las suyas ([interacción §2](nu9ve-interaction-v1.md#2-todo-por-teclado)).
+- **Debe:** la rueda es del control sólo si el puntero ya reposaba sobre él (0,35 s) al empezar el giro. Un giro que empezó desplazando la página sigue siendo de la página, aunque pasen controles bajo el puntero.
 - **Debe:** mientras se arrastra, la vista previa es en vivo y no se guarda nada. Al soltar queda una sola entrada de deshacer, con nombre («Deshacer Temperatura»).
 - **Debe:** la cifra siempre se ve, en `mono`, con su unidad y el separador decimal del idioma: `−6,0 dB`, `440 Hz`, `5600 K`, `1,25×`, `50%`. Lleva el signo menos U+2212, sin separador de miles, redondeada a la mitad lejos del cero, y la unidad va tras un espacio de no separación salvo `×`, `%` y `°`. Un cero redondeado no lleva signo, y un valor que no es número se lee `—`.
 - **Debe:** un valor exacto del motor (precio, conteo, medida) se muestra como llegó. No se redondea en una tabla ni en una leyenda, y un nulo es `∅`, nunca cero ni vacío.

@@ -39,6 +39,27 @@ public enum NumberText {
         return sign + body + unitSuffix(unit)
     }
 
+    /// What a person typed, or nil when it is not one number: `-6`, `−6,5 dB`, `+3`, `50 %`. Either decimal separator
+    /// is read, and any of the signs `-`, `−` and `–`. The unit is optional, in any case, and must be `unit`; there is
+    /// no grouping of thousands, so two separators are not a number.
+    public static func parse(_ text: String, unit: String = "") -> Double? {
+        var rest = Substring(text.replacingOccurrences(of: unitSpace, with: " ")).trimmingSpaces()
+        if !unit.isEmpty, rest.lowercased().hasSuffix(unit.lowercased()) {
+            rest = rest.dropLast(unit.count).trimmingSpaces()
+        }
+        var negative = false
+        if let sign = rest.first, "+-\(minus)–".contains(sign) {
+            negative = sign != "+"
+            rest = rest.dropFirst().trimmingSpaces()
+        }
+        let digits = rest.replacingOccurrences(of: ",", with: ".")
+        // The zeros let `,5` and `6,` be read.
+        guard digits.contains(where: { $0 != "." }), digits.count <= 24, digits.filter({ $0 == "." }).count <= 1,
+              digits.allSatisfy({ $0 == "." || ("0"..."9").contains($0) }),
+              let number = Double("0" + digits + (digits.contains(".") ? "0" : "")) else { return nil }
+        return negative && number != 0 ? -number : number
+    }
+
     /// Bytes in decimal units, as the system shows sizes: `999 B`, `1,2 KB`, `12 MB`, `120 GB`.
     /// One decimal under 10, none from 10 on.
     public static func bytes(_ count: Int64, decimalSeparator: String = ",") -> String {
@@ -59,5 +80,14 @@ public enum NumberText {
     private static func unitSuffix(_ unit: String) -> String {
         guard !unit.isEmpty else { return "" }
         return tightUnits.contains(unit) ? unit : unitSpace + unit
+    }
+}
+
+private extension Substring {
+    func trimmingSpaces() -> Substring {
+        var out = self
+        while out.first == " " { out = out.dropFirst() }
+        while out.last == " " { out = out.dropLast() }
+        return out
     }
 }

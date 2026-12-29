@@ -151,9 +151,12 @@ public sealed class ThemeService
 
     public void Reset() => Update(Defaults);
 
+    /// <summary>What a choice would look like in this app (its own skins included), without choosing it: a skin's card.</summary>
+    public ThemeRoles RolesFor(ThemePreferences preferences) => appRoles?.Invoke(preferences, SystemDark) ?? preferences.Roles(SystemDark);
+
     void Recompute()
     {
-        Roles = appRoles?.Invoke(Preferences, SystemDark) ?? Preferences.Roles(SystemDark);
+        Roles = RolesFor(Preferences);
         if (HighContrast)
         {
             ApplyHighContrast();

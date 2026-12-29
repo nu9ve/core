@@ -29,6 +29,8 @@ let package = Package(
         .library(name: "Nu9vePeriod", targets: ["Nu9vePeriod"]),
         .library(name: "Nu9veTheme", targets: ["Nu9veTheme"]),
         .library(name: "Nu9veFormat", targets: ["Nu9veFormat"]),
+        .library(name: "Nu9veControls", targets: ["Nu9veControls"]),
+        .library(name: "Nu9veAppearanceUI", targets: ["Nu9veAppearanceUI"]),
         .library(name: "Nu9veJSON", targets: ["Nu9veJSON"]),
         .library(name: "Nu9veEngine", targets: ["Nu9veEngine"]),
         .library(name: "Nu9veVision", targets: ["Nu9veVision"]),
@@ -81,6 +83,15 @@ let package = Package(
         .target(name: "Nu9vePeriod", dependencies: ["Nu9veTheme"], swiftSettings: strictSettings),
         // nu9ve-controls-v1: values, steps, readouts, time codes and instants. Foundation only, no UI.
         .target(name: "Nu9veFormat", swiftSettings: strictSettings),
+        // nu9ve-controls-v1 §3 in SwiftUI: the slider, the number field and the segments, drawn by the skin. macOS and iOS.
+        .target(name: "Nu9veControls", dependencies: ["Nu9veFormat", "Nu9vePeriod", "Nu9veTheme"], swiftSettings: strictSettings),
+        // nu9ve-theme-v1 §4: Ajustes → Apariencia over an AppearanceRecord (macOS). What shows is decided in Nu9veTheme
+        // (AppearanceOptions); the sounds are the app's slot, so this target knows no sound.
+        .target(
+            name: "Nu9veAppearanceUI",
+            dependencies: ["Nu9veControls", "Nu9veFormat", "Nu9vePeriod", "Nu9veTheme", "NuMacShell"],
+            swiftSettings: strictSettings
+        ),
         // nu9ve-json-v1: canonical JSON, digest, ids and the error envelope, byte for byte with the crate.
         // Foundation only; macOS and iOS.
         .target(name: "Nu9veJSON", swiftSettings: strictSettings),
@@ -198,6 +209,8 @@ let package = Package(
         .testTarget(name: "Nu9veUpdatesTests", dependencies: ["Nu9veUpdates"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9veFormatTests", dependencies: ["Nu9veFormat"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9vePeriodTests", dependencies: ["Nu9vePeriod"], swiftSettings: strictSettings),
+        .testTarget(name: "Nu9veControlsTests", dependencies: ["Nu9veControls", "Nu9veFormat", "Nu9vePeriod", "Nu9veTheme"], swiftSettings: strictSettings),
+        .testTarget(name: "Nu9veAppearanceUITests", dependencies: ["Nu9veAppearanceUI", "Nu9vePeriod", "Nu9veTheme", "NuMacShell"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9veJSONTests", dependencies: ["Nu9veJSON"], swiftSettings: strictSettings),
         .testTarget(
             name: "NuMacShellTests",
