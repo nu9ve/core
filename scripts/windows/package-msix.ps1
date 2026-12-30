@@ -13,6 +13,8 @@
 #   3. Lo que va junto al ejecutable: -Include «origen=destino» (el motor, una DLL), -Assets (logos del MSIX que deja
 #      make-icons.ps1) en Assets\ y -Icons (<variante>\app.ico de nu9ve-icon-v1 §6) en Assets\icons\<variante>\. Lo que
 #      falta se avisa; el paquete sale igual.
+#      Antes de seguir, comprueba que ningún .exe o .dll del paquete pida una DLL de Visual C++ que no lleva
+#      (Assert-NoMissingRuntime de private-paths.ps1): en un PC recién instalado no abriría.
 #   4. Manifiesto: -Manifest con {{VERSION}} y {{PUBLISHER}} llenos; <Executable>.pri pasa a resources.pri con los
 #      logos de Assets\ registrados (index-assets.ps1); una app de -Built sin .pri recibe uno nuevo. Cada
 #      Assets\… que nombra el manifiesto debe estar en stage (tal cual o con calificador, .scale-200, .targetsize-24…):
@@ -177,6 +179,10 @@ if ($Icons -ne '') {
         }
     }
 }
+
+# A program that asks for the Visual C++ runtime opens here, where a compiler brought it, and not on a new PC.
+. (Join-Path $PSScriptRoot 'private-paths.ps1')
+Assert-NoMissingRuntime $stage
 
 # 4. Manifest and resources.
 $text = (Get-Content $Manifest -Raw -Encoding UTF8).Replace('{{VERSION}}', $packaged).Replace('{{PUBLISHER}}', [System.Security.SecurityElement]::Escape($Subject))
