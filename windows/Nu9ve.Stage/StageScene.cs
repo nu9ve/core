@@ -4,6 +4,9 @@ using Windows.UI;
 
 namespace Nu9ve.Stage;
 
+/// <summary>One stereo sample of the music on its way out, to be changed in place (<see cref="StageScene.Insert"/>).</summary>
+public delegate void StageInsert(ref float left, ref float right);
+
 /// <summary>
 /// The drawing of a Setup in one of its styles, <see cref="StageSpec.Width"/> × <see cref="StageSpec.Height"/> units with
 /// y down. What it does not paint is not window. From the window's thread.
@@ -29,6 +32,13 @@ public abstract class StageScene : IDisposable
     /// be in <see cref="StageSpec.Drag"/>, which keeps the clicks. An ornament: what matters is a control of the page.
     /// </summary>
     public virtual Rect[] Pads => [];
+
+    /// <summary>
+    /// What this drawing does to its music, when a hand can touch it: it gets every sample of the music, left and right,
+    /// before the effects and the volume. Null: nothing. It is called from the sound's own thread, 44,100 times a second:
+    /// it may not wait, allocate or touch the window.
+    /// </summary>
+    public virtual StageInsert? Insert => null;
 
     public abstract void Dispose();
 

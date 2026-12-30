@@ -112,6 +112,7 @@ public sealed partial class StageWindow : Window
         pads.Pressed += view.Press;
         var handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
         view.Pointer = () => shaped > 0 && StagePads.Mouse(handle) is { } at ? (at.X / (Unit * shaped), at.Y / (Unit * shaped)) : null;
+        view.Hand = () => pads.Hand;
         view.Frame.Sounds = (name, gain) => { if (style.Track is { } track) sound.Effect(track, name, null, gain); };
         VisibilityChanged += (_, e) => Awake(e.Visible);
         AppWindow.Closing += (_, e) => { if (installing is not null) { e.Cancel = true; installing.Cancel(); } };

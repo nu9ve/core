@@ -63,6 +63,7 @@ public sealed partial class StageSound : IDisposable
     int heardAt;
     double beat = -1;
     bool disposed;
+    StageInsert? insert;
 
     public bool On => masterGoal > 0;
 
@@ -103,6 +104,9 @@ public sealed partial class StageSound : IDisposable
     /// At 1 every sample is the one of the file.
     /// </summary>
     public double Pace { set { lock (sync) rateGoal = value; } }
+
+    /// <summary>What the scene does to the music (<see cref="StageScene.Insert"/>); null leaves every sample as it is.</summary>
+    public StageInsert? Insert { set { lock (sync) insert = value; } }
 
     /// <summary>An effect of the style by name; with variants (<c>hover0</c>, <c>hover1</c>…), <paramref name="variant"/> or one at random. False when it does not sound.</summary>
     public bool Effect(StageTrack track, string name, int? variant = null, double gain = 1)
@@ -285,6 +289,7 @@ public sealed partial class StageSound : IDisposable
                     }
                     one.At = StagePace.Wrap(one.At + 1, one.Take.End, one.Take.Loop);
                 }
+                insert?.Invoke(ref left, ref right);
                 foreach (var voice in voices)
                 {
                     if (voice.At + 1 >= voice.Samples.Length) continue;

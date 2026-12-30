@@ -35,6 +35,12 @@ public sealed class StageFrame
     /// <summary>Where the person pressed one of <c>StageScene.Pads</c>, in this frame only.</summary>
     public (double X, double Y)? Press { get; internal set; }
 
+    /// <summary>
+    /// The hand that pressed is still down: <see cref="Pointer"/> follows it, also outside the window, until it lets go. A
+    /// press shorter than a frame has <see cref="Press"/> and never this.
+    /// </summary>
+    public bool Held { get; internal set; }
+
     /// <summary>What the scene wants to sound in answer to a hand: effects of the style's track, by name.</summary>
     internal Action<string, double>? Sounds { get; set; }
 

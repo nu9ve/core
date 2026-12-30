@@ -51,6 +51,9 @@ public sealed partial class StageView : IDisposable
     /// <summary>Where the mouse is over the drawing, asked once per frame.</summary>
     public Func<(double X, double Y)?>? Pointer { get; set; }
 
+    /// <summary>Where the hand that pressed is while it is down; null when there is none.</summary>
+    public Func<(double X, double Y)?>? Hand { get; set; }
+
     (double X, double Y)? pressed;
 
     /// <summary>A hand pressed there: the next frame has it.</summary>
@@ -86,6 +89,7 @@ public sealed partial class StageView : IDisposable
     public void Show(StageScene next)
     {
         scene = next;
+        sound.Insert = next.Insert;
         drawn = 0;
     }
 
@@ -124,7 +128,8 @@ public sealed partial class StageView : IDisposable
             sound.Pace = Platter.Rate;
         }
         else sound.Pace = 1;
-        (Frame.Pointer, Frame.Press) = Moves ? (Pointer?.Invoke(), pressed) : default;
+        var hand = Moves ? Hand?.Invoke() : null;
+        (Frame.Pointer, Frame.Press, Frame.Held) = Moves ? (hand ?? Pointer?.Invoke(), pressed, hand is not null) : default;
         pressed = null;
         Frame.Beat *= Math.Exp(-delta * 7);
         if (!Moves || !sound.Read(Frame, delta))

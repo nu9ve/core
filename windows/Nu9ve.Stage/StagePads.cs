@@ -18,9 +18,13 @@ namespace Nu9ve.Stage;
 sealed partial class StagePads : Canvas
 {
     double unit = 1;
+    uint? finger;
 
     /// <summary>Where, in units of the drawing.</summary>
     public event Action<double, double>? Pressed;
+
+    /// <summary>Where the hand that pressed is, in the same units, until it lets go; it may be outside the window.</summary>
+    public (double X, double Y)? Hand { get; private set; }
 
     public StagePads()
     {
@@ -29,11 +33,19 @@ sealed partial class StagePads : Canvas
         PointerPressed += (_, e) =>
         {
             var point = e.GetCurrentPoint(this);
-            if (!point.Properties.IsLeftButtonPressed && !point.IsInContact) return;
+            if (finger is not null || (!point.Properties.IsLeftButtonPressed && !point.IsInContact)) return;
+            if (CapturePointer(e.Pointer)) (finger, Hand) = (e.Pointer.PointerId, At(point));
             Pressed?.Invoke(point.Position.X / unit, point.Position.Y / unit);
             e.Handled = true;
         };
+        PointerMoved += (_, e) => { if (e.Pointer.PointerId == finger) Hand = At(e.GetCurrentPoint(this)); };
+        PointerReleased += (_, e) => { if (e.Pointer.PointerId == finger) { Leave(); ReleasePointerCapture(e.Pointer); } };
+        PointerCaptureLost += (_, e) => { if (e.Pointer.PointerId == finger) Leave(); };
     }
+
+    void Leave() => (finger, Hand) = (null, null);
+
+    (double X, double Y) At(PointerPoint point) => (point.Position.X / unit, point.Position.Y / unit);
 
     /// <param name="one">One unit of the drawing, in DIPs.</param>
     public void Place(Rect[] pads, double one)
