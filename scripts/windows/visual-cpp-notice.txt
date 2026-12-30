@@ -1,0 +1,21 @@
+Microsoft Visual C++ Runtime. Copyright (c) Microsoft Corporation. All rights reserved.
+
+ES — Esta app lleva dentro partes del runtime de Visual C++ de Microsoft: una parte va enlazada en sus programas, y los archivos msvcp140.dll, vcomp140.dll, vcruntime140.dll y vcruntime140_1.dll se copian, sin cambios, junto al programa que pasa voz a texto. Son «Distributable Code» de Visual Studio. No son de nu9ve, y la licencia abierta de nu9ve (MIT o Apache-2.0) no los cubre.
+
+Para esas partes, al instalar o usar esta app aceptas lo siguiente:
+- Se te da licencia para usarlas, no se te venden, y sólo como parte de esta app.
+- No puedes modificarlas, quitar sus avisos, saltarte sus límites técnicos, repartirlas, alquilarlas ni prestarlas por separado, ni usarlas en contra de la ley. Tampoco descompilarlas ni desarmarlas, salvo donde la ley lo permita a pesar de esta condición.
+- Cumples las leyes de exportación que les tocan.
+- Se dan «tal cual», sin garantías. Hasta donde la ley lo permita, ni Microsoft ni nu9ve responden por daños que vengan de ellas. Esto no te quita los derechos que la ley de tu país te da como consumidor.
+- Valen también los términos de Microsoft para su runtime, en la dirección de abajo. Si protegen más esas partes, mandan ellos.
+
+EN — This app carries parts of the Microsoft Visual C++ runtime: some of it is linked into its programs, and the files msvcp140.dll, vcomp140.dll, vcruntime140.dll and vcruntime140_1.dll are copied, unmodified, beside the program that turns voice into text. They are "Distributable Code" of Visual Studio. They do not belong to nu9ve, and nu9ve's open license (MIT or Apache-2.0) does not cover them.
+
+For those parts, by installing or using this app you agree to the following:
+- They are licensed to you, not sold, and only as part of this app.
+- You may not modify them, remove their notices, work around their technical limits, distribute, rent or lend them on their own, or use them against the law. Nor may you decompile or disassemble them, except where the law allows it despite this condition.
+- You comply with the export laws that apply to them.
+- They come "as is", without warranties. To the extent the law permits, neither Microsoft nor nu9ve is liable for damages that come from them. This does not take away the consumer rights that the law of your country gives you.
+- Microsoft's terms for its runtime, at the address below, apply too. Where they protect those parts more, they prevail.
+
+https://visualstudio.microsoft.com/license-terms/vs2022-cruntime/

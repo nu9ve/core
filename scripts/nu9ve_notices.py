@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Writes the notices of the third-party code an app ships, for one platform: the crates linked into its binaries, the
-Rust standard library and, with --assets, the .NET packages and the runtime a self-contained app carries. MIT, BSD and
-ISC ask for their text in every copy, so the app bundles this file and opens it from its About page.
+Rust standard library, on Windows the Visual C++ runtime and, with --assets, the .NET packages and the runtime a
+self-contained app carries. MIT, BSD and ISC ask for their text in every copy, so the app bundles this file and opens it
+from its About page.
 
     python3 -I scripts/nu9ve_notices.py <out.txt> --app <name> --target aarch64-apple-darwin
         [--workspace <Cargo.toml>]… [--assets <project>/obj/project.assets.json]…
@@ -76,6 +77,14 @@ def standard_library(manifest, run=subprocess.run):
     return 'Rust standard library', ask('--version').split()[1], 'MIT OR Apache-2.0', 'https://github.com/rust-lang/rust', [text], ''
 
 
+def visual_cpp():
+    """Every Windows binary of the suite links it (scripts/windows/private-paths.ps1), and Microsoft asks for terms that protect it."""
+    notice = Path(__file__).resolve().parent / 'windows/visual-cpp-notice.txt'
+    if not notice.is_file():
+        raise NoticeError('Falta %s: fija scripts/windows del core.' % notice)
+    return 'Microsoft Visual C++ Runtime', '14', 'Microsoft', 'https://aka.ms/vs/18/redistribution', [read(notice)], 'Microsoft'
+
+
 def packages(assets):
     """What a self-contained .NET app copies beside itself, each package with its own texts."""
     data = json.loads(assets.read_text(encoding='utf-8-sig'))
@@ -138,6 +147,8 @@ def main():
     try:
         for manifest in (w.resolve() for w in options.workspace):
             found += [*crates(manifest, options.target), standard_library(manifest)]
+        if options.workspace and options.target.endswith('windows-msvc'):
+            found.append(visual_cpp())
         for assets in options.assets:
             found += packages(assets)
         count = write(options.out, options.app, found)

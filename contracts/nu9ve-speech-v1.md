@@ -103,7 +103,7 @@ En Windows, los programas de whisper.cpp piden `MSVCP140.dll` y `VCRUNTIME140.dl
 
 - **Debe:** quien usa el almacén deja esas DLL junto al programa antes de correrlo, y ahí no toca una que ya esté. `Store::program` lo hace, también con un corredor instalado antes o al que una limpieza se las quitó. Van al lado y no en el sistema: no piden permisos de administrador, y una copia vieja del sistema no estorba.
 - Viajan dentro de quien compila `nu9ve-model-store` (el agente, o una app que lo usa sin él): cerca de 1 MB. Su `build.rs` las toma tal cual de `VC\Redist` del Visual Studio de quien compila, nunca de `debug_nonredist`, y se detiene si no hay una versión igual o más nueva que la que enlazó el corredor. `VCToolsRedistDir` nombra otra carpeta. Las DLL no están en este repo.
-- **La licencia:** son «Distributable Code» de Visual Studio, también del Community. Se reparten sin cambiarlas, dentro de una app que les suma lo suyo, con unos términos para la persona que las protejan igual.
+- **La licencia:** son «Distributable Code» de Visual Studio, también del Community. Se reparten sin cambiarlas, dentro de una app que les suma lo suyo, con unos términos para la persona que las protejan igual: los de [`visual-cpp-notice.txt`](../scripts/windows/visual-cpp-notice.txt), que cada app lleva en sus licencias de terceros.
 
 ## 4. Una transcripción
 

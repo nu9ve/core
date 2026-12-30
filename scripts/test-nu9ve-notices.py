@@ -95,6 +95,11 @@ with tempfile.TemporaryDirectory() as folder:
     check('packages', [(p[0], p[2], len(p[4])) for p in carried],
           [('Typed', 'MIT', 2), ('Linked', 'https://example.com/eula', 0), ('Microsoft.NETCore.App.Runtime.win-x64', 'MIT', 1)])
 
+    runtime = notices.visual_cpp()
+    check('the Visual C++ runtime', (runtime[0], runtime[4][0].startswith('Microsoft Visual C++ Runtime. Copyright (c) Microsoft Corporation.')),
+          ('Microsoft Visual C++ Runtime', True))
+    check('its files', [n for n in ('msvcp140.dll', 'vcomp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') if runtime[4][0].count(n) != 2], [])
+
     out = root / 'new/out.txt'
     # Twice the same, as two workspaces or an app and its installer would give.
     check('count', notices.write(out, 'Prueba', found + found + [library] + carried), 9)
