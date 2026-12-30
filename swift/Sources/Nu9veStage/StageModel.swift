@@ -29,7 +29,7 @@ final class StageModel: ObservableObject {
     private(set) var progress = 0.0
     /// Closes the window; true when the entrance to the app is still sounding.
     var close: (_ entering: Bool) -> Void = { _ in }
-    private var platter = StagePlatter(), onRecord = false, hand = CGPoint.zero
+    private var platter = StagePlatter(), onRecord = false, hand = CGPoint.zero, unseen = false
     private var painters: [String: StagePainter] = [:]
     private let pictures: [String: NSImage]
     weak var window: NSWindow?
@@ -59,8 +59,8 @@ final class StageModel: ObservableObject {
     /// Where the mouse is over the drawing; nil when another window is there. Asked and not told: a view over the drawing
     /// keeps the mouse from the ones under it, and a window that is not in front hears nothing.
     func pointer() -> CGPoint? {
-        // A hand that holds says it itself, also outside the window.
-        if frame.down { return hand }
+        // A hand that holds says it itself, also outside the window, and once more after a gesture shorter than a frame.
+        if frame.down || unseen { return hand }
         guard moves, let window, window.isVisible else { return nil }
         let mouse = NSEvent.mouseLocation
         guard let at = Self.point(mouse, in: window.frame, of: spec.size),
@@ -77,12 +77,12 @@ final class StageModel: ObservableObject {
 
     func grab(at place: CGPoint) {
         guard moves, !leaving else { return }
-        (frame.down, hand) = (true, place)
+        (frame.down, hand, unseen) = (true, place, true)
         onRecord = style.record?.has(place) == true && !style.pads.contains { $0.contains(place) }
         if onRecord, let record = style.record { platter.grab(record.angle(place)) } else { frame.pressed = place }
     }
     func drag(at place: CGPoint) {
-        hand = place
+        (hand, unseen) = (place, true)
         if onRecord, let record = style.record { platter.drag(record.angle(place)) }
     }
     func letGo() {
@@ -93,6 +93,7 @@ final class StageModel: ObservableObject {
     /// One frame of the scene, with its record and what it does to the music.
     func advance(to now: Double) {
         frame.pointer = pointer()
+        unseen = false
         frame.advance(to: now, goal: progress, sound: sound, moves: moves)
         guard let record = style.record else { return sound.set(pace: 1) }
         platter.tick(frame.delta, motor: !muted || page == .installing ? record.speed(frame.drive) : 0, full: record.full)

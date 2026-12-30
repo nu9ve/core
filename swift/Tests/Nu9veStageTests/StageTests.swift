@@ -259,6 +259,15 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
         #expect(hypot(last.x - 200, last.y - 350) < 0.01, "the mouse is where the hand says")
         try send(.leftMouseUp, 200, 350)
         #expect(!model.frame.down)
+        // A gesture that starts and ends between two frames is not lost.
+        try send(.leftMouseDown, 350, 200)
+        try send(.leftMouseDragged, 380, 120)
+        try send(.leftMouseUp, 380, 120)
+        model.advance(to: 1.04)
+        let end = try #require(model.frame.pointer)
+        #expect(hypot(end.x - 380, end.y - 120) < 0.01 && !model.frame.held)
+        model.advance(to: 1.06)
+        #expect(model.frame.pointer != end)
     }
 
     @MainActor @Test func theHandHoldsUntilItLetsGo() {

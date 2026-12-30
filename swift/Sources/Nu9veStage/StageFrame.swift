@@ -24,7 +24,7 @@ public final class StageFrame {
     public internal(set) var pointer: CGPoint?
     public private(set) var press: CGPoint?
     /// The hand that pressed is still down: `pointer` follows it, also outside the window, until it lets go. A press
-    /// shorter than a frame has `press` and never this.
+    /// shorter than a frame has `press` and never this, and `pointer` says where it ended.
     public private(set) var held = false
     /// Where the style's `StageRecord` is, in turns 0…1: with its motor, or under the person's hand. Its motor is off while
     /// the installer is silent, except when it installs.
