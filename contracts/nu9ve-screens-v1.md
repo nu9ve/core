@@ -124,6 +124,17 @@ Si los `files` de una pantalla cambiaron y `build` es el mismo, `capture` avisa:
 - **Subirla** es un paso aparte que pide la persona. `branch` escribe la orden, con `--force-with-lease`: si la otra plataforma subió entretanto, git la rechaza; se corre `git fetch` y `branch` otra vez.
 - Un clon normal baja también esa rama. Donde estorbe: `git clone --single-branch`.
 
+### Las de la página de producto
+
+Las que llevan `product` en `use`. Enseñan la app a quien no la conoce, así que no son un inventario:
+
+- **De 3 a 9 por app,** no más. Cada una muestra algo que las otras no.
+- **Después de cerrar el flujo principal,** su experiencia y su interfaz. Antes, la captura caduca con el primer arreglo.
+- **La primera es la pantalla principal,** con trabajo de muestra a medio hacer. Le siguen uno o dos momentos del flujo y el resultado. Nada de pantallas vacías, de Configuración ni de Acerca de, salvo que sean lo que distingue a la app.
+- **Mac y Windows repartidas,** si la app está en las dos: pantallas distintas en cada una, no la misma dos veces. Una de Mac no representa a Windows si ahí esa pantalla no existe o es otra.
+- **Legibles en chico:** la página las muestra a menos de la mitad de su tamaño. Una ventana compacta se lee mejor que una a pantalla completa.
+- Con lo demás de este contrato: modo de QA, datos de demostración, ventana real si tiene vidrio, WebP a 1600 px como máximo.
+
 ## 6. Visor y comentarios
 
 `view` escribe `index.html` y lo sirve en `127.0.0.1`, con una dirección que lleva un secreto. Vistas: por tema, por app, mapa, y Mac junto a Windows; acepta carpetas de varias apps.
