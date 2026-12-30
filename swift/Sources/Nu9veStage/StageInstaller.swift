@@ -50,10 +50,10 @@ public final class StageInstaller: NSObject, NSApplicationDelegate {
         if !entering { model.sound.turn(false) }
         if model.moves { NSAnimationContext.runAnimationGroup { $0.duration = 0.45; window?.animator().alphaValue = 0 } }
         Task {
-            if model.moves { try? await Task.sleep(for: .milliseconds(480)) }
+            if model.moves { try? await Task.sleep(nanoseconds: 480_000_000) }
             window?.orderOut(nil)
             // The entrance ends with the app already open; 4 s at most.
-            for _ in 0..<40 where entering && model.sound.busy { try? await Task.sleep(for: .milliseconds(100)) }
+            for _ in 0..<40 where entering && model.sound.busy { try? await Task.sleep(nanoseconds: 100_000_000) }
             model.sound.stop()
             NSApp.terminate(nil)
         }
@@ -72,6 +72,7 @@ public final class StageInstaller: NSObject, NSApplicationDelegate {
     public enum Still: Sendable { case welcome, drag, installing(Double), done, failed(String) }
 
     /// A step as a picture at twice its size, without opening a window: to look at a scene, or to compare it in a test.
+    @available(macOS 13, *)
     public static func picture(_ install: SelfInstall, _ spec: StageSpec, _ still: Still) -> CGImage? {
         let model = StageModel(install: install, spec: spec, moves: false, silent: true)
         guard model.painter != nil else { return nil }

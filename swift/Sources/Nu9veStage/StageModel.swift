@@ -1,37 +1,37 @@
 #if os(macOS)
 import AppKit
-import Observation
+import Combine
 
-/// The steps of the installer. `StageFrame` and `StageSound` only follow it.
+/// The steps of the installer. `StageFrame` and `StageSound` only follow it. An `ObservableObject` and not `@Observable`,
+/// which asks for macOS 14: the target runs from macOS 12.
 @MainActor
-@Observable
-final class StageModel {
+final class StageModel: ObservableObject {
     enum Page: Equatable { case welcome, installing, done, failed(String) }
     let install: SelfInstall
-    @ObservationIgnored let spec: StageSpec
-    @ObservationIgnored let sound = StageSound()
-    @ObservationIgnored let frame = StageFrame()
-    @ObservationIgnored let moves: Bool
-    private(set) var page = Page.welcome
+    let spec: StageSpec
+    let sound = StageSound()
+    let frame = StageFrame()
+    let moves: Bool
+    @Published private(set) var page = Page.welcome
     /// The welcome page as the app and its folder, for whoever prefers to drag.
-    private(set) var arranging = false
+    @Published private(set) var arranging = false
     /// The disk image to eject at the end, if it came from one.
-    @ObservationIgnored let disk: URL?
-    private(set) var percent = 0
-    private(set) var found: SelfInstall.Found
-    private(set) var muted: Bool
-    private(set) var wait: StageWait?
-    private(set) var style: StageStyle
-    private(set) var painter: StagePainter?
+    let disk: URL?
+    @Published private(set) var percent = 0
+    @Published private(set) var found: SelfInstall.Found
+    @Published private(set) var muted: Bool
+    @Published private(set) var wait: StageWait?
+    @Published private(set) var style: StageStyle
+    @Published private(set) var painter: StagePainter?
     /// Leaving: nothing else answers.
-    private(set) var leaving = false
+    @Published private(set) var leaving = false
     /// What the files say; the drawing goes there smoothly.
-    @ObservationIgnored private(set) var progress = 0.0
+    private(set) var progress = 0.0
     /// Closes the window; true when the entrance to the app is still sounding.
-    @ObservationIgnored var close: (_ entering: Bool) -> Void = { _ in }
-    @ObservationIgnored private var painters: [String: StagePainter] = [:]
-    @ObservationIgnored private let pictures: [String: NSImage]
-    @ObservationIgnored weak var window: NSWindow?
+    var close: (_ entering: Bool) -> Void = { _ in }
+    private var painters: [String: StagePainter] = [:]
+    private let pictures: [String: NSImage]
+    weak var window: NSWindow?
 
     init(install: SelfInstall, spec: StageSpec, moves: Bool, silent: Bool) {
         (self.install, self.spec, self.moves) = (install, spec, moves)
@@ -75,7 +75,7 @@ final class StageModel {
         play(style)
         guard spec.before != nil, !install.demo else { return }
         Task { [weak self] in
-            while let self, self.page != .done { self.look(); try? await Task.sleep(for: .seconds(1)) }
+            while let self, self.page != .done { self.look(); try? await Task.sleep(nanoseconds: 1_000_000_000) }
         }
     }
     private func look() {
@@ -130,19 +130,19 @@ final class StageModel {
                 defer { box.end() }
                 for _ in 0..<40 where !install.demo {  // up to 10 s for the open one to save and quit
                     if install.running() == nil { break }
-                    try await Task.sleep(for: .milliseconds(250))
+                    try await Task.sleep(nanoseconds: 250_000_000)
                 }
                 try install.run { box.set($0) }
             }
-            let begun = ContinuousClock.now
+            let begun = ProcessInfo.processInfo.systemUptime
             var tick = 0
             while progress < 1, !(box.ended && box.value < 1) {
-                let shown = least == 0 ? 1 : min(1, (ContinuousClock.now - begun) / .seconds(least))
+                let shown = least == 0 ? 1 : min(1, (ProcessInfo.processInfo.systemUptime - begun) / least)
                 progress = min(shown, box.value)
                 percent = Int(progress * 100)
                 sound.set(energy: 0.25 + 0.75 * progress)
                 if tick < Int(progress * 10) { effect("tick\(tick)", gain: 0.8); tick += 1 }
-                try? await Task.sleep(for: .milliseconds(30))
+                try? await Task.sleep(nanoseconds: 30_000_000)
             }
             do { try await work.value; finish() } catch { fail(error) }
         }

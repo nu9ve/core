@@ -2,7 +2,7 @@
 import SwiftUI
 
 struct StageView: View {
-    let model: StageModel
+    @ObservedObject var model: StageModel
     let scale: Double
     /// A still for `StageInstaller.picture`: a renderer draws no timeline.
     var still = false
@@ -66,7 +66,7 @@ final class StagePadView: NSView {
 
 /// The sound and the way out: in the page's corner, or where the drawing has a place for them.
 private struct StageButtons: View {
-    let model: StageModel
+    @ObservedObject var model: StageModel
     var body: some View {
         HStack(spacing: 4) {
             small(model.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", model.muted ? model.say("Activar el sonido", "Turn the sound on") : model.say("Silenciar", "Mute")) { model.mute() }
@@ -83,7 +83,8 @@ private struct StageButtons: View {
 }
 
 private struct StagePage: View {
-    let model: StageModel, still: Bool
+    @ObservedObject var model: StageModel
+    let still: Bool
     @State private var details = false
     private var look: StageLook { model.style.look }
     private var ink: Color { Color(stage: look.ink) }
@@ -178,18 +179,18 @@ private struct StagePage: View {
     private var choice: some View {
         // With pictures the choice takes its own line.
         let pictured = model.spec.styles.contains { model.picture(of: $0) != nil }
-        let row = pictured ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7)) : AnyLayout(HStackLayout(spacing: 12))
-        return row {
-            Text(question).font(.system(size: 13, weight: .semibold)).foregroundStyle(accent)
-            HStack(spacing: 8) {
-                ForEach(model.spec.styles) { style in
-                    let on = style.id == model.style.id
-                    Button { model.choose(style) } label: { Text(style.label) }
-                        .buttonStyle(ChoiceAct(look: look, on: on, picture: model.picture(of: style), moves: model.moves) { model.effect("hover") })
-                        .accessibilityLabel(style.label)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                }
+        let asked = Text(question).font(.system(size: 13, weight: .semibold)).foregroundStyle(accent)
+        let row = HStack(spacing: 8) {
+            ForEach(model.spec.styles) { style in
+                let on = style.id == model.style.id
+                Button { model.choose(style) } label: { Text(style.label) }
+                    .buttonStyle(ChoiceAct(look: look, on: on, picture: model.picture(of: style), moves: model.moves) { model.effect("hover") })
+                    .accessibilityLabel(style.label)
+                    .accessibilityAddTraits(on ? .isSelected : [])
             }
+        }
+        return Group {
+            if pictured { VStack(alignment: .leading, spacing: 7) { asked; row } } else { HStack(spacing: 12) { asked; row } }
         }
         .accessibilityElement(children: .contain).accessibilityLabel(question)
     }

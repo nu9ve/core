@@ -32,6 +32,10 @@ echo "Building the profiles writer of the crate"
 (cd "${root}/rust" && cargo build --quiet -p nu9ve-profiles --example writer)
 export NU9VE_PROFILES_RUST_WRITER="${root}/rust/target/debug/examples/writer"
 
+# An app that supports older systems than the package compiles these sources by itself (swift/README.md).
+echo "Compiling Nu9veStage for macOS 12"
+xcrun swiftc -swift-version 6 -parse-as-library -typecheck -target arm64-apple-macos12.0 "${root}"/swift/Sources/Nu9veStage/*.swift
+
 echo "Testing swift/"
 swift test --package-path "${root}/swift"
 

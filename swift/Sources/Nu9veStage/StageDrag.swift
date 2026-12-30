@@ -5,7 +5,7 @@ import SwiftUI
 /// The app and the folder where it goes, to drag one onto the other inside the page. Letting go there is the same as the
 /// main button: the same copy and the same checks. Nothing can be dropped outside the window.
 struct StageDrag: View {
-    let model: StageModel
+    @ObservedObject var model: StageModel
     /// What the folder is called for the person.
     let folder: String
     /// A renderer draws no AppKit views.

@@ -54,6 +54,7 @@ Paquete de Swift (`Package.swift`, paquete `nu9ve-swift`), para las apps de Mac.
 
 - **Fractos** pide macOS 26 y lo usa sin cambios.
 - **nüün, Kyū y SoundBender** subieron su mínimo de macOS 14 a 15 al adoptar `Nu9veTheme`.
+- **`Nu9veStage` compila desde macOS 12.** Una app que no es de Swift, o que soporta sistemas más viejos que el paquete, compila sus archivos con `swiftc` junto a los suyos en un ejecutable aparte, dentro de su bundle, y lo abre antes de arrancar. `scripts/check-swift.sh` lo comprueba. Sólo `StageInstaller.picture`, para las pruebas, pide macOS 13.
 
 ## Reglas
 
