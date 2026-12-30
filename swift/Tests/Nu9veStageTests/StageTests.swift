@@ -255,6 +255,8 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
         try send(.leftMouseDragged, 200, 350)
         model.advance(to: 1); model.advance(to: 1.02)
         #expect(abs(model.frame.turn - before - 0.25) < 0.01 && model.frame.held)
+        let last = try #require(model.frame.pointer)
+        #expect(hypot(last.x - 200, last.y - 350) < 0.01, "the mouse is where the hand says")
         try send(.leftMouseUp, 200, 350)
         #expect(!model.frame.down)
     }
@@ -270,8 +272,6 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
         frame.down = true
         frame.advance(to: 1.2, goal: 0, sound: nil, moves: false)
         #expect(!frame.held, "with Reducir movimiento there is no hand")
-        let window = NSRect(x: 0, y: 0, width: 10, height: 10), size = CGSize(width: 10, height: 10)
-        #expect(StageModel.point(NSPoint(x: 15, y: -2), in: window, of: size, outside: true) == CGPoint(x: 15, y: 12))
     }
 
     // MARK: - The record. The cases of StagePlatterTests in windows/.

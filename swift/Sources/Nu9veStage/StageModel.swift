@@ -29,7 +29,7 @@ final class StageModel: ObservableObject {
     private(set) var progress = 0.0
     /// Closes the window; true when the entrance to the app is still sounding.
     var close: (_ entering: Bool) -> Void = { _ in }
-    private var platter = StagePlatter(), onRecord = false
+    private var platter = StagePlatter(), onRecord = false, hand = CGPoint.zero
     private var painters: [String: StagePainter] = [:]
     private let pictures: [String: NSImage]
     weak var window: NSWindow?
@@ -59,16 +59,17 @@ final class StageModel: ObservableObject {
     /// Where the mouse is over the drawing; nil when another window is there. Asked and not told: a view over the drawing
     /// keeps the mouse from the ones under it, and a window that is not in front hears nothing.
     func pointer() -> CGPoint? {
+        // A hand that holds says it itself, also outside the window.
+        if frame.down { return hand }
         guard moves, let window, window.isVisible else { return nil }
         let mouse = NSEvent.mouseLocation
-        if frame.down { return Self.point(mouse, in: window.frame, of: spec.size, outside: true) }
         guard let at = Self.point(mouse, in: window.frame, of: spec.size),
               NSWindow.windowNumber(at: mouse, belowWindowWithWindowNumber: 0) == window.windowNumber else { return nil }
         return at
     }
     /// From the screen, where y goes up, to the units of the drawing.
-    static func point(_ mouse: NSPoint, in frame: NSRect, of size: CGSize, outside: Bool = false) -> CGPoint? {
-        guard frame.width > 0, frame.height > 0, outside || frame.contains(mouse) else { return nil }
+    static func point(_ mouse: NSPoint, in frame: NSRect, of size: CGSize) -> CGPoint? {
+        guard frame.width > 0, frame.height > 0, frame.contains(mouse) else { return nil }
         return CGPoint(x: (mouse.x - frame.minX) * size.width / frame.width, y: (frame.maxY - mouse.y) * size.height / frame.height)
     }
 
@@ -76,11 +77,14 @@ final class StageModel: ObservableObject {
 
     func grab(at place: CGPoint) {
         guard moves, !leaving else { return }
-        frame.down = true
+        (frame.down, hand) = (true, place)
         onRecord = style.record?.has(place) == true && !style.pads.contains { $0.contains(place) }
         if onRecord, let record = style.record { platter.grab(record.angle(place)) } else { frame.pressed = place }
     }
-    func drag(at place: CGPoint) { if onRecord, let record = style.record { platter.drag(record.angle(place)) } }
+    func drag(at place: CGPoint) {
+        hand = place
+        if onRecord, let record = style.record { platter.drag(record.angle(place)) }
+    }
     func letGo() {
         frame.down = false
         if onRecord { platter.release() }
