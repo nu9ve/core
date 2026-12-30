@@ -84,6 +84,7 @@ Hoy trae Whisper large-v3-turbo (574 MB), small (190 MB) y base (60 MB), cuantiz
 
 - `python3 -I scripts/models-news.py` dice si lo fijado sigue ahí y es lo mismo, si hay versión más nueva y qué modelos de voz y de lenguaje no conoce el catálogo. Sólo lee.
 - Uno nuevo entra a `candidates`. **Debe:** pasa a `models` con su revisión, sus hashes, su licencia y su `fits`, y a `tried` cuando alguien lo vio funcionar en ese sistema. Su lugar en `order` se decide con audio propio.
+- **Debe:** al subir la `revision` del corredor se mira qué DLL piden sus programas de Windows (`dumpbin /dependents`) y con qué versión se enlazaron (`dumpbin /headers`), y se ajustan la lista y `OLDEST` en el `build.rs` de `nu9ve-model-store` (§3.1).
 - Un corredor nuevo pide código en `nu9ve-speech`; un modelo de un corredor que ya está, sólo el catálogo.
 - El catálogo viaja dentro del agente: uno nuevo llega con una versión del agente.
 
@@ -95,6 +96,14 @@ Hoy trae Whisper large-v3-turbo (574 MB), small (190 MB) y base (60 MB), cuantiz
 - **Debe:** lo que se baja va a `.<id>@<revisión>.partial` y sólo entra, con un renombre, cuando su tamaño y su SHA-256 son los del catálogo. Si no lo son, se borra (`download_mismatch`). Un archivo comprimido se comprueba antes de abrirlo.
 - **Debe:** una descarga cortada o cancelada sigue donde iba la próxima vez.
 - El agente baja con el `curl` del sistema y abre con su `tar`: están en todo Windows 10 u 11 y en todo macOS.
+
+### 3.1 El runtime de Visual C++
+
+En Windows, los programas de whisper.cpp piden `MSVCP140.dll` y `VCRUNTIME140.dll`, y los de x64 también `VCRUNTIME140_1.dll` y `VCOMP140.DLL`. Ni su archivo ni un Windows recién instalado las traen, y sin ellas el corredor no abre.
+
+- **Debe:** quien usa el almacén deja esas DLL junto al programa antes de correrlo, y ahí no toca una que ya esté. `Store::program` lo hace, también con un corredor instalado antes o al que una limpieza se las quitó. Van al lado y no en el sistema: no piden permisos de administrador, y una copia vieja del sistema no estorba.
+- Viajan dentro de quien compila `nu9ve-model-store` (el agente, o una app que lo usa sin él): cerca de 1 MB. Su `build.rs` las toma tal cual de `VC\Redist` del Visual Studio de quien compila, nunca de `debug_nonredist`, y se detiene si no hay una versión igual o más nueva que la que enlazó el corredor. `VCToolsRedistDir` nombra otra carpeta. Las DLL no están en este repo.
+- **La licencia:** son «Distributable Code» de Visual Studio, también del Community. Se reparten sin cambiarlas, dentro de una app que les suma lo suyo, con unos términos para la persona que las protejan igual.
 
 ## 4. Una transcripción
 
@@ -147,10 +156,11 @@ Al pedir: `invalid_params`, `model_unknown`, `model_missing`, `runner_missing`, 
 
 - **Probado en Windows** con un servidor y un corredor falsos en la misma máquina: instalar, seguir una descarga cortada, un archivo cambiado, la cola, cancelar, parar el agente a medias y la transcripción completa. El audio, con un `.m4a` de voz sintética decodificado y comparado con su original.
 - **Con whisper.cpp y `whisper-small-q5` de verdad, en Windows:** bajar del catálogo, instalar, volver a instalar un corredor borrado y transcribir un `.m4a` de voz sintética en inglés de 22 s, sin un error en el texto. Se repite a mano con `cargo test -p nu9ve-mcp --test speech -- --ignored --nocapture`, `NU9VE_TEST_MODELS` y `NU9VE_TEST_AUDIO`.
+- **El runtime (§3.1),** en Windows x64 con whisper.cpp bajado del catálogo: ningún archivo suyo pide una DLL de Visual C++ que falte, y mientras transcribe una nota de 10 s las cuatro se cargan de su carpeta, no del sistema.
 - **Velocidad en un procesador sin AVX2** (AMD FX-6100, 3 hilos): el modelo calcula por ventanas de 30 s, unos 35 s cada una aunque el audio sea corto, y detectar el idioma cuesta una más. Eso es la ventana completa. Recortada (§4.2, agente 0.26.0), con el mismo texto y el idioma dado: una nota de 3,6 s pasa de 31 a 11 s y una de 9,6 s, de 38 a 15 s; una de 15,9 s tarda 26 s. La de 22 s, sin recortar, tardó 58 s con el idioma dado y el equipo casi libre, y de 109 a 132 s por el agente, detectándolo y con otras compilaciones a la vez. **Conviene** que la app pase `language` si lo sabe. El avance llega por ventanas: en una nota corta salta de 0 a casi 100, así que la app muestra una espera sin porcentaje.
 - **En macOS** (M1, 16 GB), con el whisper.cpp de Homebrew y `whisper-base-q5`: un `.m4a` de voz sintética en español de 12 s, en 1.5 s y con un error en 37 palabras.
 - **La elección,** con equipos simulados. La lectura del equipo, en una Mac y en un PC con Windows (AMD FX-6100, 8 GB, sin AVX2, dos tarjetas): todo bien leído, y recomienda Whisper small.
-- **Sin probar:** una voz humana, Whisper large-v3-turbo, y Linux entero. Los cortes de `fits` son una propuesta hasta medirlos.
+- **Sin probar:** una voz humana, Whisper large-v3-turbo, Linux entero, un Windows recién instalado de verdad y Windows en arm64. Los cortes de `fits` son una propuesta hasta medirlos.
 
 ## 9. Lo abierto
 

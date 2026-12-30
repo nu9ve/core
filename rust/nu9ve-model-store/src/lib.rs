@@ -8,6 +8,7 @@
 pub mod catalog;
 pub mod choice;
 pub mod machine;
+mod runtime;
 pub mod store;
 
 use std::sync::Arc;

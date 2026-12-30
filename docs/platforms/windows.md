@@ -145,6 +145,7 @@ Un Windows recién instalado no trae `VCRUNTIME140.dll` ni `MSVCP140.dll`, y Rus
 
 - **Lo de Rust lo lleva dentro.** `Set-PrivatePaths` (`private-paths.ps1`) compila con `-Ctarget-feature=+crt-static`, también el C y C++ de los crates que usan `cc` o `cmake`. Una biblioteca ya compilada con `/MD` no enlaza bien así: se compila desde su fuente o lleva sus DLL al lado. Una app que no carga ese script pone la opción en su `.cargo\config.toml` o en `CARGO_ENCODED_RUSTFLAGS`, que reemplaza a la primera.
 - **Lo comprueba el empaquetado.** `Assert-NoMissingRuntime` lee qué DLL pide cada `.exe` y `.dll` del paquete, y `package-msix.ps1` se detiene si falta una de Visual C++, también con lo compilado antes. No ve lo que un programa carga por su nombre mientras corre, lo que baja después, ni lo que va dentro de un Setup de un solo archivo.
+- **Lo que se baja después lleva las suyas.** El corredor de voz a texto las pide y no las trae: el almacén de modelos se las deja al lado ([voz a texto §3.1](../../contracts/nu9ve-speech-v1.md#31-el-runtime-de-visual-c)). Por eso compilar el agente pide las herramientas de C++ 14.52 o posteriores, con su `VC\Redist`. `Assert-NoMissingRuntime` sirve también sobre una carpeta ya bajada.
 - **A mano:** `dumpbin /dependents <archivo>`, de las herramientas de Visual Studio. `api-ms-win-crt-*` y `ucrtbase` sí vienen con Windows.
 
 ### Piezas comunes del Setup y scripts

@@ -11,7 +11,7 @@ publish = false
 # What the runner writes is JSON.
 serde_json = "=1.0.157"
 # The catalog, the store, the machine and the choice of a model.
-nu9ve-model-store = { path = "../nu9ve-model-store", version = "=0.1.0" }
+nu9ve-model-store = { path = "../nu9ve-model-store", version = "=0.1.1" }
 # The normal form of a transcript.
 nu9ve-transcript = { path = "../nu9ve-transcript", version = "=0.1.0" }
 

@@ -309,8 +309,18 @@ fn an_app_installs_a_model_and_reads_what_was_said() {
     // The audio it worked with is gone, and the same id can be asked for again.
     let work = s.tmp.path().join("agent/speech/work");
     assert_eq!(std::fs::read_dir(work).unwrap().count(), 0);
+    // §3.1: a Windows just installed does not have it, and it comes back if a cleaner takes it.
+    let runtime = s
+        .tmp
+        .path()
+        .join("agent/models/whisper-cpp@b1/Release/vcruntime140.dll");
+    assert_eq!(runtime.is_file(), cfg!(windows));
+    if cfg!(windows) {
+        std::fs::remove_file(&runtime).unwrap();
+    }
     s.ask("transcribe", asked).unwrap();
     assert_eq!(s.ended("voz-1")["state"], "complete");
+    assert_eq!(runtime.is_file(), cfg!(windows));
 
     assert_eq!(
         s.ask("model_remove", json!({"model": "good"})),

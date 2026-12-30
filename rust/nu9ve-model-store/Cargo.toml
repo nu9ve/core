@@ -3,7 +3,7 @@ name = "nu9ve-model-store"
 description = "The models a machine can use (nu9ve-models-catalog/1): the catalog, what this machine is, which model suits it, and the store of the weights"
 edition = "2024"
 rust-version = "1.89"
-version = "0.1.0"
+version = "0.1.1"
 license = "MIT OR Apache-2.0"
 publish = false
 

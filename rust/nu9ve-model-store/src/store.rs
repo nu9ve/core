@@ -3,7 +3,7 @@
 //! kept apart until its size and hash are those of the catalog.
 
 use crate::catalog::{File, Item};
-use crate::{Cancel, Failure, Result, quiet, wait};
+use crate::{Cancel, Failure, Result, quiet, runtime, wait};
 use serde_json::{Value, json};
 use std::fs;
 use std::io::{self, Read};
@@ -91,13 +91,17 @@ impl Store {
         whole.then_some(folder)
     }
 
-    /// The program of a runner inside its installed folder, wherever its archive put it.
+    /// The program of a runner inside its installed folder, wherever its archive put it. On Windows, with the runtime
+    /// it asks for beside it (§3.1), also in a folder of before or one a cleaner went through.
     pub fn program(&self, item: &Item, name: &str) -> Option<PathBuf> {
-        find(
+        let program = find(
             &self.installed(item)?,
             &format!("{name}{}", std::env::consts::EXE_SUFFIX),
             3,
-        )
+        )?;
+        // If it could not be written, the system may have it; if not, the program fails and says so when it runs.
+        let _ = runtime::complete(program.parent()?);
+        Some(program)
     }
 
     /// Downloads what is missing, checks it and leaves it installed. `progress` gets the bytes there are. One that
