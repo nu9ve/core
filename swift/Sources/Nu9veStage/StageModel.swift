@@ -29,6 +29,7 @@ final class StageModel: ObservableObject {
     private(set) var progress = 0.0
     /// Closes the window; true when the entrance to the app is still sounding.
     var close: (_ entering: Bool) -> Void = { _ in }
+    private var platter = StagePlatter(), onRecord = false
     private var painters: [String: StagePainter] = [:]
     private let pictures: [String: NSImage]
     weak var window: NSWindow?
@@ -42,6 +43,7 @@ final class StageModel: ObservableObject {
         style = spec.styles.first { $0.id == spec.first } ?? spec.styles[0]
         frame.sounds = { [weak self] in self?.effect($0, gain: Float($1)) }
         painter = paint(style)
+        sound.set(insert: style.insert)
         look()
     }
 
@@ -59,14 +61,39 @@ final class StageModel: ObservableObject {
     func pointer() -> CGPoint? {
         guard moves, let window, window.isVisible else { return nil }
         let mouse = NSEvent.mouseLocation
+        if frame.down { return Self.point(mouse, in: window.frame, of: spec.size, outside: true) }
         guard let at = Self.point(mouse, in: window.frame, of: spec.size),
               NSWindow.windowNumber(at: mouse, belowWindowWithWindowNumber: 0) == window.windowNumber else { return nil }
         return at
     }
     /// From the screen, where y goes up, to the units of the drawing.
-    static func point(_ mouse: NSPoint, in frame: NSRect, of size: CGSize) -> CGPoint? {
-        guard frame.width > 0, frame.height > 0, frame.contains(mouse) else { return nil }
+    static func point(_ mouse: NSPoint, in frame: NSRect, of size: CGSize, outside: Bool = false) -> CGPoint? {
+        guard frame.width > 0, frame.height > 0, outside || frame.contains(mouse) else { return nil }
         return CGPoint(x: (mouse.x - frame.minX) * size.width / frame.width, y: (frame.maxY - mouse.y) * size.height / frame.height)
+    }
+
+    // MARK: - The hand on the drawing
+
+    func grab(at place: CGPoint) {
+        guard moves, !leaving else { return }
+        frame.down = true
+        onRecord = style.record?.has(place) == true && !style.pads.contains { $0.contains(place) }
+        if onRecord, let record = style.record { platter.grab(record.angle(place)) } else { frame.pressed = place }
+    }
+    func drag(at place: CGPoint) { if onRecord, let record = style.record { platter.drag(record.angle(place)) } }
+    func letGo() {
+        frame.down = false
+        if onRecord { platter.release() }
+        onRecord = false
+    }
+    /// One frame of the scene, with its record and what it does to the music.
+    func advance(to now: Double) {
+        frame.pointer = pointer()
+        frame.advance(to: now, goal: progress, sound: sound, moves: moves)
+        guard let record = style.record else { return sound.set(pace: 1) }
+        platter.tick(frame.delta, motor: !muted || page == .installing ? record.speed(frame.drive) : 0, full: record.full)
+        frame.turn = platter.turn
+        sound.set(pace: platter.rate)
     }
 
     func start() {
@@ -96,11 +123,14 @@ final class StageModel: ObservableObject {
         }
     }
     func effect(_ name: String, gain: Float = 1) { sound.effect(name, of: style.track, gain: gain) }
-    func mute() { muted.toggle(); sound.turn(!muted) }
+    func mute() { muted.toggle(); platter.start(); sound.turn(!muted) }
 
     func choose(_ next: StageStyle) {
         guard next.id != style.id, page == .welcome, !leaving, let painter = paint(next) else { return }
+        letGo()
+        platter.start()
         (style, self.painter) = (next, painter)
+        sound.set(insert: next.insert)
         if picture(of: next) != nil { NSApp.applicationIconImage = icon }
         effect("shift")
         play(next)
@@ -118,6 +148,7 @@ final class StageModel: ObservableObject {
         guard wait == nil else { return }
         arranging = false
         if !install.demo, let open = install.running() { open.terminate() }
+        platter.start()
         effect("start")
         page = .installing
         frame.step = .installing
@@ -149,6 +180,7 @@ final class StageModel: ObservableObject {
     }
     private func finish() {
         if !install.demo { spec.keep?(style) }
+        platter.start()
         page = .done
         frame.step = .done
         frame.flash = moves ? 1 : 0

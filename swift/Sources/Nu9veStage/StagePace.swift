@@ -22,6 +22,20 @@ public enum StagePace {
         constant <= 0 ? to : to + (from - to) * exp(-max(0, seconds) / constant)
     }
 
+    /// Where the next sample of a loop comes from: `position` as it is until `end`, and from there back one `loop`. The file
+    /// carries the start of the next turn after its end, so the jump lands on the same music. For a record that goes back,
+    /// before the start comes the turn that would have been there.
+    static func around(_ position: Int, end: Int, loop: Int) -> Int {
+        if position < 0 { return loop <= 0 ? 0 : (position % loop + loop) % loop }
+        return position < end || loop <= 0 ? position : end - loop + (position - end) % loop
+    }
+
+    /// A value at `part` (0…1) of the way from `b` to `c`, four samples in a row, along a smooth curve.
+    static func between(_ a: Float, _ b: Float, _ c: Float, _ d: Float, _ part: Double) -> Float {
+        let t = Float(part), x = 3 * (b - c) + d - a, y = 2 * a - 5 * b + 4 * c - d
+        return b + 0.5 * t * (c - a + t * (y + t * x))
+    }
+
     /// Bands half an octave wide, 0…1 over 50 dB.
     static func bands(_ magnitude: [Float]) -> [Double] {
         (0..<16).map { i in

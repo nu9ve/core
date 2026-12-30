@@ -21,6 +21,8 @@ public final class StageInstaller: NSObject, NSApplicationDelegate {
                                                  silent: silent || work.isVoiceOverEnabled))
         app.delegate = delegate
         app.setActivationPolicy(.regular)
+        // Every position of a fast scratch, and not one for each frame.
+        NSEvent.isMouseCoalescingEnabled = false
         withExtendedLifetime(delegate) { app.run() }
     }
 

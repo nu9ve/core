@@ -12,11 +12,19 @@ public struct StageLook: Sendable {
     public var radius: Double
     /// A font of macOS by its name, or nil for the system's.
     public var titleFont: String?, titleSize: Double
+    /// The one of the rest of the page.
+    public var bodyFont: String?
 
     public init(ink: UInt32, paper: UInt32, accent: UInt32, line: UInt32, selected: UInt32,
-                go: (top: UInt32, bottom: UInt32, text: UInt32), radius: Double = 7, titleFont: String? = nil, titleSize: Double = 25) {
+                go: (top: UInt32, bottom: UInt32, text: UInt32), radius: Double = 7, titleFont: String? = nil, titleSize: Double = 25, bodyFont: String? = nil) {
         (self.ink, self.paper, self.accent, self.line, self.selected) = (ink, paper, accent, line, selected)
         (self.go, self.radius, self.titleFont, self.titleSize) = (go, radius, titleFont, titleSize)
+        self.bodyFont = bodyFont
+    }
+
+    /// A letter of the page. One of its own runs wider than the system's, so it goes a little smaller.
+    func body(_ size: Double, _ weight: Font.Weight = .regular) -> Font {
+        bodyFont.map { .custom($0, fixedSize: size * 0.9).weight(weight) } ?? .system(size: size, weight: weight)
     }
 
     var dark: Bool {
@@ -24,6 +32,9 @@ public struct StageLook: Sendable {
         return 0.299 * r + 0.587 * g + 0.114 * b < 128
     }
 }
+
+/// One stereo sample of the music on its way out, to be changed in place (`StageStyle.insert`).
+public typealias StageInsert = @Sendable (_ left: inout Float, _ right: inout Float) -> Void
 
 /// Paints a scene of `StageSpec.size` points from the frame. It is called for every frame: what does not move goes in
 /// views of its own, outside the canvas, so it is not drawn again. The frame is a class: read it, do not keep it.
@@ -39,13 +50,20 @@ public struct StageStyle: Identifiable, Sendable {
     /// The parts of the drawing a hand can press, in its points: `StageFrame.press` says where. The window does not move
     /// from them. An ornament: what matters is a control of the page.
     public var pads: [CGRect]
+    /// The part of the drawing a hand can grab as a record, when it has one: it carries the music with it.
+    public var record: StageRecord?
+    /// What the drawing does to its music, when a hand can touch it: every sample, before the effects and the volume. It is
+    /// called from the sound's own thread, 44,100 times a second: it may not wait, allocate or touch the window.
+    public var insert: StageInsert?
     /// Reads the art, once per style; nil when a file is missing.
     public var scene: @MainActor @Sendable () -> StagePainter?
 
     public init(id: String, label: String, look: StageLook, track: StageTrack?, install: String? = nil, open: String? = nil,
-                ready: String? = nil, picture: URL? = nil, pads: [CGRect] = [], scene: @escaping @MainActor @Sendable () -> StagePainter?) {
+                ready: String? = nil, picture: URL? = nil, pads: [CGRect] = [], record: StageRecord? = nil, insert: StageInsert? = nil,
+                scene: @escaping @MainActor @Sendable () -> StagePainter?) {
         (self.id, self.label, self.look, self.track) = (id, label, look, track)
         (self.install, self.open, self.ready, self.picture, self.pads, self.scene) = (install, open, ready, picture, pads, scene)
+        (self.record, self.insert) = (record, insert)
     }
 }
 

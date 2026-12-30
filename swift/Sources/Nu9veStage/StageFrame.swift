@@ -23,7 +23,13 @@ public final class StageFrame {
     /// Reducir movimiento.
     public internal(set) var pointer: CGPoint?
     public private(set) var press: CGPoint?
-    var pressed: CGPoint?
+    /// The hand that pressed is still down: `pointer` follows it, also outside the window, until it lets go. A press
+    /// shorter than a frame has `press` and never this.
+    public private(set) var held = false
+    /// Where the style's `StageRecord` is, in turns 0…1: with its motor, or under the person's hand. Its motor is off while
+    /// the installer is silent, except when it installs.
+    public internal(set) var turn = 0.0
+    var pressed: CGPoint?, down = false
     var sounds: (_ effect: String, _ gain: Double) -> Void = { _, _ in }
     /// Sounds an effect of the style: `hover` is one of its variants, `hover0`, `hover1`…
     public func sound(_ effect: String, gain: Double = 1) { sounds(effect, gain) }
@@ -40,6 +46,7 @@ public final class StageFrame {
         last = now
         delta = moves ? passed : 0
         (press, pressed) = (moves ? pressed : nil, nil)
+        held = moves && down
         if !moves { pointer = nil }
         time += delta
         if stepSeen != step { (stepSeen, stepTime) = (step, 0) }

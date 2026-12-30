@@ -208,6 +208,97 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
         #expect(!pad.mouseDownCanMoveWindow)
     }
 
+    /// Only the parts of the drawing take the mouse: a ring leaves its middle, where the page is, and its corners.
+    @MainActor @Test func aHandTakesOnlyWhatItCanGrab() throws {
+        let ring = StageRecord(x: 100, y: 100, inner: 40, outer: 80) { _ in 0.1 }
+        #expect(ring.has(CGPoint(x: 160, y: 100)) && !ring.has(CGPoint(x: 100, y: 100)) && !ring.has(CGPoint(x: 170, y: 170)))
+        #expect(ring.angle(CGPoint(x: 160, y: 100)) == 0.5 && ring.angle(CGPoint(x: 100, y: 160)) == 0.75)
+        let hand = StageHandView(frame: NSRect(x: 0, y: 0, width: 200, height: 200)), around = NSView(frame: hand.frame)
+        around.addSubview(hand)
+        hand.place([CGRect(x: 0, y: 0, width: 10, height: 10)] + ring.strips(), 1)
+        // The one that holds it has y going up.
+        func hit(_ x: Double, _ y: Double) -> Bool { hand.hitTest(NSPoint(x: x, y: 200 - y)) is StagePadView }
+        #expect(hit(5, 5) && hit(160, 100) && hit(100, 30) && hit(100, 170))
+        #expect(!hit(100, 100) && !hit(190, 190) && !hit(30, 5))
+        #expect(hand.hitTest(NSPoint(x: 100, y: 100)) == nil, "the page and the window get what is not the hand's")
+    }
+
+    @MainActor @Test func theHandHoldsUntilItLetsGo() {
+        let frame = StageFrame()
+        (frame.down, frame.pressed) = (true, .zero)
+        frame.advance(to: 1, goal: 0, sound: nil, moves: true)
+        #expect(frame.held && frame.press == .zero)
+        frame.down = false
+        frame.advance(to: 1.1, goal: 0, sound: nil, moves: true)
+        #expect(!frame.held)
+        frame.down = true
+        frame.advance(to: 1.2, goal: 0, sound: nil, moves: false)
+        #expect(!frame.held, "with Reducir movimiento there is no hand")
+        let window = NSRect(x: 0, y: 0, width: 10, height: 10), size = CGSize(width: 10, height: 10)
+        #expect(StageModel.point(NSPoint(x: 15, y: -2), in: window, of: size, outside: true) == CGPoint(x: 15, y: 12))
+    }
+
+    // MARK: - The record. The cases of StagePlatterTests in windows/.
+
+    private static let tick = 1 / 60.0, full = 100 / 180.0
+    private func run(_ record: inout StagePlatter, _ seconds: Double, motor: Double = 0.1) {
+        for _ in 0..<Int((seconds / Self.tick).rounded()) { record.tick(Self.tick, motor: motor, full: Self.full) }
+    }
+
+    @Test func aRecordNobodyTouchesKeepsTheExactSpeedOfItsMusic() {
+        var record = StagePlatter()
+        for _ in 0..<600 { run(&record, Self.tick); #expect(record.rate == 1) }
+        #expect(abs(record.speed - 0.1) < 1e-4 && (0.95...0.99).contains(record.turn))
+        run(&record, 4, motor: 0)
+        let rest = record.turn
+        run(&record, 1, motor: 0)
+        #expect(abs(record.turn - rest) < 1e-4 && record.rate == 1, "the motor off is not the music's business")
+    }
+
+    @Test func aTouchStopsTheRecordAndAnotherStartsIt() {
+        var record = StagePlatter()
+        run(&record, 1)
+        record.grab(0.2)
+        run(&record, 0.1)
+        let touch1 = record.release()
+        #expect(touch1 && record.stopped)
+        run(&record, 3)
+        #expect(record.rate == 0 && abs(record.speed) < 1e-3)
+        record.grab(0.7)
+        let touch2 = record.release()
+        #expect(touch2)
+        run(&record, 3)
+        #expect(record.rate == 1 && abs(record.speed - 0.1) < 1e-3)
+        record.grab(0.5)
+        run(&record, 1)
+        let touch3 = record.release()
+        #expect(abs(record.rate) < 1e-6 && !touch3 && !record.stopped, "holding it only brakes it")
+        record.grab(0.1); record.drag(0.13); record.drag(0.1)
+        let touch4 = record.release()
+        #expect(!touch4, "a scratch that ends where it started is not a touch")
+    }
+
+    @Test(arguments: [1.0, -1]) func draggingTheRecordPlaysAtTheSpeedOfTheHand(way: Double) {
+        var record = StagePlatter(), angle = 0.95
+        record.grab(angle)
+        for _ in 0..<60 {
+            angle += way * Self.full * Self.tick
+            record.drag(angle - angle.rounded(.down))
+            run(&record, Self.tick)
+        }
+        #expect(abs(record.rate - way) < 1e-3)
+        #expect(abs(record.turn - (way * Self.full + 1).truncatingRemainder(dividingBy: 1)) < 1e-3)
+        let touch5 = record.release()
+        #expect(!touch5 && !record.stopped)
+        record.grab(0)
+        for i in 1..<60 { record.drag((Double(i) * 0.4).truncatingRemainder(dividingBy: 1)); run(&record, Self.tick); #expect(abs(record.rate) <= 4) }
+    }
+
+    @Test func aLoopTurnsBothWays() {
+        #expect([0, 99, 100, 149, -1, -50].map { StagePace.around($0, end: 100, loop: 50) } == [0, 99, 50, 99, 49, 0])
+        #expect(StagePace.between(1, 2, 3, 4, 0) == 2 && StagePace.between(1, 2, 3, 4, 0.5) == 2.5)
+    }
+
     @Test func theDrawingFollowsTheInstall() {
         #expect(StagePace.drive(.welcome, 1) == StagePace.idle)
         #expect(abs(StagePace.drive(.installing, 1) - 0.62) < 1e-9)
@@ -355,6 +446,17 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
         #expect(sound.peak(44_100) == 0, "at another rate it stays silent")
         sound.play(good)
         #expect(sound.peak(88_200) > 0.05, "past the jump of the loop too")
+        // Under a hand: stopped it is silent, back it plays, and at its own speed it is the file's again.
+        sound.set(pace: 0); _ = sound.peak(8_820)
+        #expect(sound.peak(4_410) == 0)
+        sound.set(pace: -2); _ = sound.peak(8_820)
+        #expect(sound.peak(88_200) > 0.05, "past the start of the loop too")
+        sound.set(pace: 1); _ = sound.peak(8_820)
+        // What the scene does to its music, sample by sample.
+        sound.set(insert: { left, right in (left, right) = (0, 0) })
+        #expect(sound.peak(4_410) == 0)
+        sound.set(insert: nil)
+        #expect(sound.peak(4_410) > 0.05)
         sound.leave()
         _ = sound.peak(88_200)
         #expect(sound.peak(4_410) < 0.001)

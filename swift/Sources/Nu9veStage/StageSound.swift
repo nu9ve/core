@@ -67,13 +67,14 @@ final class StageSound: @unchecked Sendable {
         }
     }
     private struct Voice { let samples: [Float]; let gain: Float; var at = 0 }
-    private struct Playing { let take: Take; var at = 0, gain: Float = 0, leaving = false }
+    private struct Playing { let take: Take; var at = 0, part = 0.0, gain: Float = 0, leaving = false }
 
     // Everything below is read and written under `lock`, except `engine`, which only the main actor touches.
     private let lock = NSLock()
     private var takes: [StageTrack: Take] = [:], music: [Playing] = [], voices: [Voice] = []
     private var heard = [Float](repeating: 0, count: listen), heardAt = 0, lastBeat = -1.0
     private var energy: Float = 0, energyGoal: Float = 0, master: Float = 0, masterGoal: Float = 0
+    private var rate = 1.0, rateGoal = 1.0, change: StageInsert?
     private var engine: AVAudioEngine?
 
     /// Reads a track, once. Nil files leave it silent.
@@ -100,6 +101,11 @@ final class StageSound: @unchecked Sendable {
     }
     /// 0 is the calm take and 1 the full one; it goes between them in about a second.
     func set(energy: Double) { lock.withLock { energyGoal = Float(min(1, max(0, energy))) } }
+    /// The speed of the music, as a hand moves a record: 1 its own, 0 stopped, back in negative. The effects keep theirs.
+    /// At 1 every sample is the one of the file.
+    func set(pace: Double) { lock.withLock { rateGoal = pace } }
+    /// What the scene does to the music (`StageStyle.insert`); nil leaves every sample as it is.
+    func set(insert: StageInsert?) { lock.withLock { change = insert } }
     /// By its name; one with variants, as `hover`, sounds in any of them.
     func effect(_ name: String, of track: StageTrack?, gain: Float = 1) {
         lock.withLock {
@@ -171,10 +177,25 @@ final class StageSound: @unchecked Sendable {
         for i in 0..<count {
             energy += (energyGoal - energy) * 0.00004
             master += (masterGoal - master) * 0.0004
+            // About 5 ms: a hand sends 60 positions a second and the ear would hear the steps.
+            rate = abs(rateGoal - rate) < 0.0005 ? rateGoal : rate + (rateGoal - rate) * 0.0045
             var l: Float = 0, r: Float = 0
             for m in music.indices {
                 music[m].gain += ((music[m].leaving ? 0 : 1) - music[m].gain) * (music[m].leaving ? 0.00022 : 0.002)
                 let take = music[m].take, at = music[m].at, gain = music[m].gain
+                if rate != 1 {
+                    // A record that barely turns barely sounds; still, it would leave the speaker pushed to one side.
+                    let touch = gain * Float(min(1, abs(rate) * 4)), part = music[m].part
+                    func near(_ by: Int) -> (Float, Float) { sample(take, StagePace.around(at + by, end: take.end, loop: take.loop)) }
+                    let a = near(-1), b = near(0), c = near(1), d = near(2)
+                    l += StagePace.between(a.0, b.0, c.0, d.0, part) * touch
+                    r += StagePace.between(a.1, b.1, c.1, d.1, part) * touch
+                    let next = part + rate, whole = next.rounded(.down)
+                    music[m].part = next - whole
+                    music[m].at = StagePace.around(at + Int(whole), end: take.end, loop: take.loop)
+                    continue
+                }
+                music[m].part = 0
                 var (a, b) = sample(take, at)
                 // The last 20 ms before the jump lean on the music it jumps to.
                 let near = take.end - at
@@ -185,6 +206,7 @@ final class StageSound: @unchecked Sendable {
                 l += a * gain; r += b * gain
                 music[m].at = at + 1 >= take.end ? at + 1 - take.loop : at + 1
             }
+            change?(&l, &r)
             for v in voices.indices where voices[v].at + 1 < voices[v].samples.count {
                 l += voices[v].samples[voices[v].at] * voices[v].gain
                 r += voices[v].samples[voices[v].at + 1] * voices[v].gain

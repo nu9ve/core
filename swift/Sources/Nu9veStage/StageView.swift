@@ -11,7 +11,7 @@ struct StageView: View {
         let size = model.spec.size, page = model.spec.page
         ZStack(alignment: .topLeading) {
             if let painter = model.painter {
-                if still { painter(model.frame) } else { StageScene(model: model, painter: painter).id(model.style.id).transition(.opacity) }
+                if still { painter(model.frame) } else { StageScene(model: model, style: model.style, painter: painter, scale: scale).id(model.style.id).transition(.opacity) }
             }
             StagePage(model: model, still: still)
                 .frame(width: page.width, height: page.height, alignment: .topLeading)
@@ -29,39 +29,17 @@ struct StageView: View {
 }
 
 private struct StageScene: View {
-    let model: StageModel, painter: StagePainter
+    let model: StageModel, style: StageStyle, painter: StagePainter, scale: Double
     var body: some View {
         TimelineView(.animation(minimumInterval: model.moves ? nil : 0.25)) { time in
-            let _ = model.frame.pointer = model.pointer()
-            let _ = model.frame.advance(to: time.date.timeIntervalSinceReferenceDate, goal: model.progress, sound: model.sound, moves: model.moves)
+            let _ = model.advance(to: time.date.timeIntervalSinceReferenceDate)
             painter(model.frame)
         }
-        .overlay(alignment: .topLeading) {
-            if model.moves {
-                ForEach(Array(model.style.pads.enumerated()), id: \.offset) { _, pad in
-                    StagePad { model.frame.pressed = model.pointer().flatMap { pad.contains($0) ? $0 : nil } ?? CGPoint(x: pad.midX, y: pad.midY) }
-                        .frame(width: pad.width, height: pad.height).offset(x: pad.minX, y: pad.minY)
-                }
-            }
+        .overlay {
+            if model.moves, !style.pads.isEmpty || style.record != nil { StageHand(model: model, style: style, scale: scale) }
         }
         .accessibilityHidden(true)
     }
-}
-
-/// A part of the drawing to press. The window moves with its background, and this part of it must not.
-private struct StagePad: NSViewRepresentable {
-    let press: () -> Void
-    func makeNSView(context: Context) -> StagePadView { StagePadView() }
-    func updateNSView(_ view: StagePadView, context: Context) { view.press = press }
-}
-
-final class StagePadView: NSView {
-    var press: () -> Void = {}
-    override var mouseDownCanMoveWindow: Bool { false }
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func isAccessibilityElement() -> Bool { false }
-    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
-    override func mouseDown(with event: NSEvent) { press() }
 }
 
 /// The sound and the way out: in the page's corner, or where the drawing has a place for them.
@@ -139,12 +117,12 @@ private struct StagePage: View {
             }
         case .welcome where model.arranging:
             VStack(alignment: .leading, spacing: 18) {
-                Text(model.wait?.text ?? say("Suelta \(name) sobre la carpeta y se instala igual.", "Drop \(name) on the folder and it installs just the same.")).font(.system(size: 15)).fixedSize(horizontal: false, vertical: true)
+                Text(model.wait?.text ?? say("Suelta \(name) sobre la carpeta y se instala igual.", "Drop \(name) on the folder and it installs just the same.")).font(look.body(15)).fixedSize(horizontal: false, vertical: true)
                 StageDrag(model: model, folder: folder, still: still)
             }
         case .welcome:
             VStack(alignment: .leading, spacing: 14) {
-                Text(model.wait?.text ?? model.spec.what).font(.system(size: 15)).fixedSize(horizontal: false, vertical: true)
+                Text(model.wait?.text ?? model.spec.what).font(look.body(15)).fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 7) {
                     fact(say("Versión", "Version"), versionLine)
                     fact(say("Dónde", "Where"), folder)
@@ -156,30 +134,30 @@ private struct StagePage: View {
             }
         case .installing:
             VStack(alignment: .leading, spacing: 12) {
-                Text("\(model.percent) %").font(.system(size: 46, weight: .bold).monospacedDigit()).foregroundStyle(accent)
+                Text("\(model.percent) %").font(look.body(46, .bold).monospacedDigit()).foregroundStyle(accent)
                 Capsule().fill(Color(stage: look.line).opacity(0.45)).frame(height: 6)
                     .overlay(alignment: .leading) {
                         GeometryReader { room in Capsule().fill(accent).frame(width: max(6, room.size.width * Double(model.percent) / 100)) }
                     }
                     .animation(.linear(duration: 0.08), value: model.percent)
                     .accessibilityElement().accessibilityLabel(say("Instalación", "Installation")).accessibilityValue("\(model.percent) %")
-                Text(model.spec.doing).font(.system(size: 14))
+                Text(model.spec.doing).font(look.body(14))
             }
         case .done:
             VStack(alignment: .leading, spacing: 8) {
-                Text(say("Ya está en \(folder).", "It is in \(folder).")).font(.system(size: 15))
+                Text(say("Ya está en \(folder).", "It is in \(folder).")).font(look.body(15))
                 Text((model.disk == nil ? "" : say("El disco se expulsa solo al salir. ", "The disk ejects itself when you leave. ")) + say("Puedes borrar la descarga.", "You can delete the download."))
-                    .font(.system(size: 14)).opacity(0.85)
+                    .font(look.body(14)).opacity(0.85)
             }
         case .failed(let why):
-            Text(why).font(.system(size: 15)).fixedSize(horizontal: false, vertical: true)
+            Text(why).font(look.body(15)).fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var choice: some View {
         // With pictures the choice takes its own line.
         let pictured = model.spec.styles.contains { model.picture(of: $0) != nil }
-        let asked = Text(question).font(.system(size: 13, weight: .semibold)).foregroundStyle(accent)
+        let asked = Text(question).font(look.body(13, .semibold)).foregroundStyle(accent)
         let row = HStack(spacing: 8) {
             ForEach(model.spec.styles) { style in
                 let on = style.id == model.style.id
@@ -235,8 +213,8 @@ private struct StagePage: View {
 
     private func fact(_ name: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(name).font(.system(size: 13, weight: .semibold)).foregroundStyle(accent).frame(width: 96, alignment: .leading)
-            Text(text).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+            Text(name).font(look.body(13, .semibold)).foregroundStyle(accent).frame(width: 96, alignment: .leading)
+            Text(text).font(look.body(13)).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
@@ -252,7 +230,7 @@ private struct MainAct: ButtonStyle {
     let look: StageLook, hover: () -> Void
     @State private var over = false
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.system(size: 15, weight: .bold)).foregroundStyle(Color(stage: look.go.text))
+        configuration.label.font(look.body(15, .bold)).foregroundStyle(Color(stage: look.go.text))
             .padding(.horizontal, 22).frame(height: 40)
             .background(LinearGradient(colors: [Color(stage: look.go.top), Color(stage: look.go.bottom)], startPoint: .top, endPoint: .bottom),
                         in: .rect(cornerRadius: look.radius))
@@ -268,7 +246,7 @@ private struct QuietAct: ButtonStyle {
     var square = false
     @State private var over = false
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.system(size: 14, weight: .medium)).foregroundStyle(Color(stage: look.ink))
+        configuration.label.font(look.body(14, .medium)).foregroundStyle(Color(stage: look.ink))
             .padding(.horizontal, square ? 0 : 14).frame(height: square ? 30 : 40)
             .background(Color(stage: look.selected).opacity(configuration.isPressed ? 1 : over ? 0.85 : square ? 0 : 0.5), in: .rect(cornerRadius: look.radius))
             .onHover { over = $0 }
@@ -284,7 +262,7 @@ private struct ChoiceAct: ButtonStyle {
                 Image(nsImage: picture).resizable().interpolation(.high).frame(width: 36, height: 36)
                     .scaleEffect(over && moves ? 1.12 : 1).animation(.easeOut(duration: 0.16), value: over)
             }
-            configuration.label.font(.system(size: picture == nil ? 13 : 14, weight: on ? .bold : .medium)).foregroundStyle(Color(stage: look.ink))
+            configuration.label.font(look.body(picture == nil ? 13 : 14, on ? .bold : .medium)).foregroundStyle(Color(stage: look.ink))
         }
             .padding(.leading, picture == nil ? 12 : 7).padding(.trailing, picture == nil ? 12 : 14).frame(height: picture == nil ? 28 : 46)
             .background(Color(stage: look.selected).opacity(on ? 1 : over ? 0.6 : 0), in: .rect(cornerRadius: look.radius))
