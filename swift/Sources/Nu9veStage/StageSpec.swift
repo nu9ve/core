@@ -32,15 +32,20 @@ public typealias StagePainter = @MainActor (StageFrame) -> AnyView
 /// One of the ways the installer looks: the choice of the welcome page when there is more than one.
 public struct StageStyle: Identifiable, Sendable {
     public var id: String, label: String, look: StageLook, track: StageTrack?
-    /// The words of the main button, and what the last page says the app is.
-    public var install: String, open: String, ready: String
+    /// The words of the main button, and what the last page says the app is; nil: «Instalar», «Abrir» and «está listo».
+    public var install: String?, open: String?, ready: String?
+    /// The icon the app takes with this style, `.icns` or `.png`: beside its choice, in the Dock and on the page to drag it.
+    public var picture: URL?
+    /// The parts of the drawing a hand can press, in its points: `StageFrame.press` says where. The window does not move
+    /// from them. An ornament: what matters is a control of the page.
+    public var pads: [CGRect]
     /// Reads the art, once per style; nil when a file is missing.
     public var scene: @MainActor @Sendable () -> StagePainter?
 
-    public init(id: String, label: String, look: StageLook, track: StageTrack?, install: String = "Instalar", open: String = "Abrir",
-                ready: String = "está listo", scene: @escaping @MainActor @Sendable () -> StagePainter?) {
+    public init(id: String, label: String, look: StageLook, track: StageTrack?, install: String? = nil, open: String? = nil,
+                ready: String? = nil, picture: URL? = nil, pads: [CGRect] = [], scene: @escaping @MainActor @Sendable () -> StagePainter?) {
         (self.id, self.label, self.look, self.track) = (id, label, look, track)
-        (self.install, self.open, self.ready, self.scene) = (install, open, ready, scene)
+        (self.install, self.open, self.ready, self.picture, self.pads, self.scene) = (install, open, ready, picture, pads, scene)
     }
 }
 
@@ -58,14 +63,19 @@ public struct StageFact: Sendable {
 /// What an installer says and how it is shaped. The words, the art and the music are the app's.
 @MainActor
 public struct StageSpec {
+    /// Of the words the installer puts; Spanish unless the app says otherwise, so they never mix with an app's Spanish ones.
+    public var language: StageLanguage
     public var styles: [StageStyle], first: String?
     /// The drawing, in points, and where the page goes in it.
     public var size: CGSize, page: CGRect
+    /// The middle of the sound and close buttons, when the drawing has a place for them; nil: the page's corner.
+    public var buttons: CGPoint?
     /// What the app does, in one line.
     public var what: String
     /// After the version and the place, and behind «Detalles».
     public var facts: [StageFact], details: [StageFact]
-    public var question: String
+    /// Above the styles; nil: «¿Cómo quieres que arranque?».
+    public var question: String?
     /// Under the progress.
     public var doing: String
     /// Asked every second on the welcome page and once more before installing; quick. A demonstration never asks.
@@ -73,11 +83,12 @@ public struct StageSpec {
     /// Keeps the chosen style for the app, after a real install that ended well and only then.
     public var keep: (@MainActor (StageStyle) -> Void)?
 
-    public init(styles: [StageStyle], first: String? = nil, size: CGSize = CGSize(width: 760, height: 770), page: CGRect, what: String,
-                facts: [StageFact] = [], details: [StageFact], question: String = "¿Cómo quieres que arranque?", doing: String,
+    public init(language: StageLanguage = .es, styles: [StageStyle], first: String? = nil, size: CGSize = CGSize(width: 760, height: 770), page: CGRect, buttons: CGPoint? = nil, what: String,
+                facts: [StageFact] = [], details: [StageFact], question: String? = nil, doing: String,
                 before: (@MainActor () -> StageWait?)? = nil, keep: (@MainActor (StageStyle) -> Void)? = nil) {
         precondition(!styles.isEmpty, "an installer has at least one style")
-        (self.styles, self.first, self.size, self.page, self.what) = (styles, first, size, page, what)
+        self.language = language
+        (self.styles, self.first, self.size, self.page, self.buttons, self.what) = (styles, first, size, page, buttons, what)
         (self.facts, self.details, self.question, self.doing) = (facts, details, question, doing)
         (self.before, self.keep) = (before, keep)
     }

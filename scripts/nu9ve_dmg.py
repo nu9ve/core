@@ -30,6 +30,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import zlib
 from pathlib import Path
 
@@ -185,6 +186,7 @@ def check(folder, app='Application'):
 
 def alias(volume, volume_created, name, inode, created):
     """An alias record (version 2) to a file at the top of a volume: how icvp names its picture."""
+    volume = unicodedata.normalize('NFD', volume)  # as HFS+ keeps it, or macOS does not find the volume
     def pascal(text, size):
         data = text.encode('mac_roman', 'replace')[:size - 1]
         return bytes([len(data)]) + data.ljust(size - 1, b'\0')
@@ -259,10 +261,21 @@ def window_records(window, app, picture):
 
 # ---- The image -------------------------------------------------------------------------------------------------------
 
+def bundle_info(app):
+    with open(Path(app) / 'Contents/Info.plist', 'rb') as handle:
+        return plistlib.load(handle)
+
+
+def volume_name(app):
+    """What the window and the sidebar say: the app's own name, which may have accents its file has not."""
+    name = bundle_info(app).get('CFBundleName')
+    fits = isinstance(name, str) and name.strip() and not set(name) & set('/:') and len(name.encode()) <= 27
+    return name if fits else Path(app).stem
+
+
 def app_icon(app):
     """The .icns the app declares, or None."""
-    with open(Path(app) / 'Contents/Info.plist', 'rb') as handle:
-        name = plistlib.load(handle).get('CFBundleIconFile')
+    name = bundle_info(app).get('CFBundleIconFile')
     if not isinstance(name, str) or not name:
         return None
     icon = Path(app) / 'Contents/Resources' / (name if name.endswith('.icns') else name + '.icns')
@@ -274,6 +287,7 @@ def build(app, artifact, folder, run=subprocess.run):
     `folder`. It is not signed here."""
     app, artifact = Path(app), Path(artifact)
     window, _ = check(folder, app.stem)
+    called = volume_name(app)
     with tempfile.TemporaryDirectory(prefix='nu9ve-dmg-') as temporary:
         temporary = Path(temporary)
         staging, mount, draft = temporary / app.stem, temporary / 'mount', temporary / 'draft.dmg'
@@ -293,13 +307,13 @@ def build(app, artifact, folder, run=subprocess.run):
         if icon:
             shutil.copyfile(str(icon), str(staging / VOLUME_ICON))
         (staging / '.DS_Store').write_bytes(b'\0' * (4 + 0x2000))  # its room; the real one needs the mounted volume
-        run(['/usr/bin/hdiutil', 'create', '-quiet', '-volname', app.stem, '-srcfolder', str(staging), '-fs', 'HFS+',
+        run(['/usr/bin/hdiutil', 'create', '-quiet', '-volname', called, '-srcfolder', str(staging), '-fs', 'HFS+',
              '-format', 'UDRW', str(draft)], check=True)
         run(['/usr/bin/hdiutil', 'attach', '-quiet', '-readwrite', '-nobrowse', '-noautoopen', '-mountpoint',
              str(mount), str(draft)], check=True)
         try:
             volume, picture = os.stat(str(mount)), os.stat(str(mount / BACKGROUND))
-            name = alias(app.stem, volume.st_birthtime, BACKGROUND, picture.st_ino, picture.st_birthtime)
+            name = alias(called, volume.st_birthtime, BACKGROUND, picture.st_ino, picture.st_birthtime)
             (mount / '.DS_Store').write_bytes(ds_store(window_records(window, app.name, name)))
             if icon:  # kHasCustomIcon, in the Finder flags of the volume
                 run(['/usr/bin/xattr', '-wx', 'com.apple.FinderInfo', '00' * 8 + '0400' + '00' * 22, str(mount)],

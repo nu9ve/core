@@ -19,6 +19,14 @@ public final class StageFrame {
     public internal(set) var level = 0.0, bands = [Double](repeating: 0.1, count: 16)
     /// Seconds in this step.
     public private(set) var stepTime = 0.0
+    /// Where the mouse is over the drawing, and where it pressed one of `StageStyle.pads`, in this frame only. Nil with
+    /// Reducir movimiento.
+    public internal(set) var pointer: CGPoint?
+    public private(set) var press: CGPoint?
+    var pressed: CGPoint?
+    var sounds: (_ effect: String, _ gain: Double) -> Void = { _, _ in }
+    /// Sounds an effect of the style: `hover` is one of its variants, `hover0`, `hover1`…
+    public func sound(_ effect: String, gain: Double = 1) { sounds(effect, gain) }
     /// False with Reducir movimiento: each step is a still.
     public private(set) var moves = true
     private var last: Double?, stepSeen = StageStep.welcome
@@ -31,6 +39,8 @@ public final class StageFrame {
         let passed = min(0.1, max(0, now - (last ?? now)))
         last = now
         delta = moves ? passed : 0
+        (press, pressed) = (moves ? pressed : nil, nil)
+        if !moves { pointer = nil }
         time += delta
         if stepSeen != step { (stepSeen, stepTime) = (step, 0) }
         stepTime += passed

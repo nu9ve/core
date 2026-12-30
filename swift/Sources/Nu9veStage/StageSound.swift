@@ -100,12 +100,17 @@ final class StageSound: @unchecked Sendable {
     }
     /// 0 is the calm take and 1 the full one; it goes between them in about a second.
     func set(energy: Double) { lock.withLock { energyGoal = Float(min(1, max(0, energy))) } }
+    /// By its name; one with variants, as `hover`, sounds in any of them.
     func effect(_ name: String, of track: StageTrack?, gain: Float = 1) {
         lock.withLock {
-            guard masterGoal > 0, let track, let samples = takes[track]?.effects[name], !samples.isEmpty else { return }
+            guard masterGoal > 0, let track, let effects = takes[track]?.effects,
+                  let samples = effects[name] ?? Self.variants(name, in: track.names).randomElement().flatMap({ effects[$0] }), !samples.isEmpty else { return }
             if voices.count > 11 { voices.removeFirst() }
             voices.append(Voice(samples: samples, gain: gain))
         }
+    }
+    static func variants(_ name: String, in names: [String]) -> [String] {
+        names.filter { $0.hasPrefix(name) && $0.count > name.count && $0.dropFirst(name.count).allSatisfy(\.isNumber) }
     }
     /// An effect still sounds, and there is somewhere for it to sound.
     var busy: Bool { lock.withLock { masterGoal > 0 && !voices.isEmpty } }

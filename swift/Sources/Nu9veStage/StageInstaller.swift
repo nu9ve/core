@@ -30,14 +30,14 @@ public final class StageInstaller: NSObject, NSApplicationDelegate {
         let scale = room.height > 0 ? min(1, room.height * 0.97 / size.height, room.width * 0.97 / size.width) : 1
         let window = StageWindow(contentRect: NSRect(x: 0, y: 0, width: size.width * scale, height: size.height * scale),
                                  styleMask: [.borderless], backing: .buffered, defer: false)
-        window.title = "Instalar \(model.install.app)" + (model.install.demo ? " (demostración)" : "")
+        window.title = model.say("Instalar \(model.install.app)", "Install \(model.install.app)") + (model.install.demo ? model.say(" (demostración)", " (demonstration)") : "")
         (window.isOpaque, window.backgroundColor, window.hasShadow) = (false, .clear, false)
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: StageView(model: model, scale: scale))
         window.center()
         model.close = { [weak self] in self?.leave(entering: $0) }
-        self.window = window
+        (self.window, model.window) = (window, window)
         window.alphaValue = model.moves ? 0 : 1
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)

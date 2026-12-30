@@ -11,18 +11,22 @@ public struct SelfInstall: Sendable {
     public struct Failure: LocalizedError, Equatable {
         public enum Reason: Equatable, Sendable { case running, space, copy(String), signature }
         public let app: String, reason: Reason
-        public var errorDescription: String? {
+        public var errorDescription: String? { text(.es) }
+        public func text(_ say: StageLanguage) -> String {
             switch reason {
-            case .running: "\(app) está abierto. Ciérralo y vuelve a intentarlo."
-            case .space: "No hay espacio suficiente en el disco."
-            case .copy(let why): "No se pudo copiar: \(why)"
-            case .signature: "La copia no conserva la firma de \(app), así que la quité. Vuelve a descargar el disco."
+            case .running: say("\(app) está abierto. Ciérralo y vuelve a intentarlo.", "\(app) is open. Quit it and try again.")
+            case .space: say("No hay espacio suficiente en el disco.", "There is not enough space on the disk.")
+            case .copy(let why): say("No se pudo copiar: \(why)", "It could not be copied: \(why)")
+            case .signature: say("La copia no conserva la firma de \(app), así que la quité. Vuelve a descargar el disco.",
+                                 "The copy did not keep the signature of \(app), so I removed it. Download the disk again.")
             }
         }
     }
 
-    /// The bundle's name without `.app`, as the person reads it.
+    /// The app's name, as the person reads it.
     public let app: String
+    /// The bundle's name without `.app`: `app`, unless the app keeps another on the disk, as one without accents.
+    public let file: String
     public let source: URL
     public let folder: URL
     /// Shows everything and changes nothing.
@@ -30,30 +34,30 @@ public struct SelfInstall: Sendable {
     /// The names the same app was installed under before: a copy with one of them and the same identifier is the
     /// previous version, and it goes once the new one is in place.
     public let formerly: [String]
-    public var target: URL { folder.appendingPathComponent(app + ".app", isDirectory: true) }
+    public var target: URL { folder.appendingPathComponent(file + ".app", isDirectory: true) }
 
-    public init(app: String, source: URL, folder: URL, demo: Bool, formerly: [String] = []) {
-        (self.app, self.source, self.folder, self.demo, self.formerly) = (app, source, folder, demo, formerly)
+    public init(app: String, file: String? = nil, source: URL, folder: URL, demo: Bool, formerly: [String] = []) {
+        (self.app, self.file, self.source, self.folder, self.demo, self.formerly) = (app, file ?? app, source, folder, demo, formerly)
     }
 
     /// The copies under a former name in this folder. Another app that happens to have that name is not one of them.
     var former: [URL] {
         guard let id = Self.identifier(of: source) else { return [] }
-        return formerly.filter { $0 != app }.map { folder.appendingPathComponent($0 + ".app", isDirectory: true) }
+        return formerly.filter { $0 != file }.map { folder.appendingPathComponent($0 + ".app", isDirectory: true) }
             .filter { Self.identifier(of: $0) == id }
     }
 
     /// What this launch should do instead of opening the app, or nil. `variable` in the environment = `demo` shows the
     /// installer from any place without installing; a folder path installs there, for a test. `--no-install` opens the
     /// app from its disk. The app asks this before it reads or writes anything of its own.
-    public static func offered(app: String, formerly: [String] = [], variable: String, bundle: URL = Bundle.main.bundleURL,
+    public static func offered(app: String, file: String? = nil, formerly: [String] = [], variable: String, bundle: URL = Bundle.main.bundleURL,
                                arguments: [String] = CommandLine.arguments,
                                environment: [String: String] = ProcessInfo.processInfo.environment) -> SelfInstall? {
         guard bundle.pathExtension == "app" else { return nil }
         func install(_ folder: URL, demo: Bool = false) -> SelfInstall {
-            SelfInstall(app: app, source: bundle, folder: folder, demo: demo, formerly: formerly)
+            SelfInstall(app: app, file: file, source: bundle, folder: folder, demo: demo, formerly: formerly)
         }
-        func usual() -> URL { applications(for: app, formerly: formerly, identifier: identifier(of: bundle)) }
+        func usual() -> URL { applications(for: file ?? app, formerly: formerly, identifier: identifier(of: bundle)) }
         switch environment[variable] {
         case "demo": return install(usual(), demo: true)
         case let path? where path.hasPrefix("/"):
@@ -109,7 +113,7 @@ public struct SelfInstall: Sendable {
         let files = FileManager.default
         func fail(_ reason: Failure.Reason) -> Failure { Failure(app: app, reason: reason) }
         if demo { progress(1); return }
-        let copy = folder.appendingPathComponent(".\(app)-\(UUID().uuidString).app", isDirectory: true)
+        let copy = folder.appendingPathComponent(".\(file)-\(UUID().uuidString).app", isDirectory: true)
         defer { try? files.removeItem(at: copy) }
         do {
             let entries = try Self.entries(of: source), total = max(1, entries.reduce(0) { $0 + $1.size })

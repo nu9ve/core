@@ -150,7 +150,7 @@ El manifiesto:
 
 Sin más, el `.dmg` abre una ventana blanca con la app y Aplicaciones. Con `--window <carpeta>`, `release` le pone la imagen de la app: es lo que en la Mac corresponde al Setup con identidad de Windows ([`Nu9ve.Stage`](../windows/README.md#escena-de-un-setup-nu9vestage)). macOS sólo admite ahí una imagen quieta e íconos: sin animación, música ni botones, así que la identidad va en el dibujo. Tampoco deja que un disco abra algo solo. La escena viva va dentro de la app: [`Nu9veStage`](../swift/README.md#nu9vestage-instalarse-desde-el-disco) la enseña al abrirla desde el disco, y se instala sola.
 
-La carpeta lleva `window.json` y su PNG al doble de tamaño; [`nu9ve_dmg.py`](../scripts/nu9ve_dmg.py) dice los campos. La app fija ese script junto a `nu9ve_sign.py`.
+La carpeta lleva `window.json` y su PNG al doble de tamaño; [`nu9ve_dmg.py`](../scripts/nu9ve_dmg.py) dice los campos. La app fija ese script junto a `nu9ve_sign.py`. El disco se llama como la app (`CFBundleName`), también con acentos que su archivo no lleve. Para que el Finder muestre ese nombre y no el del archivo, `CFBundleDisplayName` es el del archivo sin `.app`, y el que se lee va en el `InfoPlist.strings` de cada idioma, con `LSHasLocalizedDisplayName`.
 
 - **Una app que se instala sola va sola en su disco:** `window.json` sin `applications`, el ícono grande y una línea que diga «Doble clic para instalar». Arrastrar se ofrece dentro de la escena.
 - **Si se instala arrastrando,** con `applications`, los dos lugares se entienden solos: dónde está la app, dónde se suelta y el camino entre los dos, con una línea que lo diga.

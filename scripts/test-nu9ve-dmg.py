@@ -9,6 +9,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import zlib
 from pathlib import Path
 
@@ -161,14 +162,14 @@ def stores(root):
     check('alias length', struct.unpack('>hh', record[4:8]), (len(record), 2))
 
 
-def app(root):
+def app(root, shown=None):
     where = Path(root) / 'QA.app'
     (where / 'Contents/MacOS').mkdir(parents=True)
     (where / 'Contents/Resources').mkdir()
     (where / 'Contents/Resources/QA.icns').write_bytes(b'icns')
     (where / 'Contents/MacOS/QA').write_bytes(b'x')
     with open(where / 'Contents/Info.plist', 'wb') as handle:
-        plistlib.dump({'CFBundleIconFile': 'QA'}, handle)
+        plistlib.dump({'CFBundleIconFile': 'QA', **({'CFBundleName': shown} if shown else {})}, handle)
     return where
 
 
@@ -185,11 +186,11 @@ def alone(root, built):
         subprocess.run(['/usr/bin/hdiutil', 'detach', '-quiet', str(mount)], check=True)
 
 
-def real(root):
+def real(root, shown=None):
     """The image itself; macOS resolves the alias of the picture to the picture."""
     out, mount = Path(root) / 'QA.dmg', Path(root) / 'mount'
     mount.mkdir()
-    built = app(root)
+    built = app(root, shown)
     alone(root, built)
     dmg.build(built, out, folder(root, 'real'))
     subprocess.run(['/usr/bin/hdiutil', 'attach', '-quiet', '-readonly', '-nobrowse', '-noautoopen', '-mountpoint',
@@ -197,6 +198,8 @@ def real(root):
     try:
         check('contents', {'QA.app', 'Applications', '.DS_Store', '.background.tiff', '.VolumeIcon.icns'}
               <= set(os.listdir(str(mount))), True)
+        given = subprocess.run(['/usr/sbin/diskutil', 'info', '-plist', str(mount)], capture_output=True, check=True)
+        check('name of the disk', unicodedata.normalize('NFC', plistlib.loads(given.stdout)['VolumeName']), shown or 'QA')
         check('link', os.readlink(str(mount / 'Applications')), '/Applications')
         shown = subprocess.run(['/usr/bin/tiffutil', '-info', str(mount / '.background.tiff')], capture_output=True, text=True)
         check('both sizes', [w in shown.stdout + shown.stderr for w in ('Image Width: 400', 'Image Width: 800')], [True] * 2)
@@ -222,7 +225,10 @@ with tempfile.TemporaryDirectory(prefix='nu9ve-dmg-test-') as temporary:
     descriptions(temporary)
     stores(temporary)
     if sys.platform == 'darwin':
-        real(temporary)
+        for number, shown in enumerate((None, 'nüün', 'Kyū')):
+            place = Path(temporary) / str(number)
+            place.mkdir()
+            real(place, shown)
 if failures:
     sys.exit('\n'.join(['nu9ve_dmg:'] + failures))
 print('nu9ve_dmg: all cases pass')

@@ -16,13 +16,13 @@ struct StageDrag: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            figure(Self.icon(model.install.source.path), model.install.app)
+            figure(model.icon, model.install.app)
                 .opacity(lifted ? 0.3 : model.canInstall ? 1 : 0.45)
                 .overlay { if !still { Handle(model: model, lifted: $lifted) } }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(model.install.app)
-                .accessibilityHint("Se arrastra a \(folder). También se instala con la acción «Instalar».")
-                .accessibilityAction(named: "Instalar") { model.begin() }
+                .accessibilityHint(model.say("Se arrastra a \(folder). También se instala con la acción «Instalar».", "Drag it to \(folder). The “Install” action installs it too."))
+                .accessibilityAction(named: model.say("Instalar", "Install")) { model.begin() }
             HStack(spacing: 2) {
                 ForEach(0..<3) { Image(systemName: "chevron.right").opacity(0.45 + 0.27 * Double($0)) }
             }
@@ -79,7 +79,7 @@ final class HandleView: NSView, NSDraggingSource {
         board.setString(model.install.app, forType: stageApp)
         let item = NSDraggingItem(pasteboardWriter: board), side = min(bounds.width, bounds.height, 96)
         item.setDraggingFrame(NSRect(x: bounds.midX - side / 2, y: bounds.maxY - side, width: side, height: side),
-                              contents: NSWorkspace.shared.icon(forFile: model.install.source.path))
+                              contents: model.icon)
         model.effect("select")
         lifted(true)
         beginDraggingSession(with: [item], event: event, source: self).animatesToStartingPositionsOnCancelOrFail = model.moves
