@@ -13,7 +13,7 @@ struct StageView: View {
             if let painter = model.painter {
                 if still { painter(model.frame) } else { StageScene(model: model, painter: painter).id(model.style.id).transition(.opacity) }
             }
-            StagePage(model: model)
+            StagePage(model: model, still: still)
                 .frame(width: page.width, height: page.height, alignment: .topLeading)
                 .offset(x: page.minX, y: page.minY)
         }
@@ -37,7 +37,7 @@ private struct StageScene: View {
 }
 
 private struct StagePage: View {
-    let model: StageModel
+    let model: StageModel, still: Bool
     @State private var details = false
     private var look: StageLook { model.style.look }
     private var ink: Color { Color(stage: look.ink) }
@@ -60,7 +60,10 @@ private struct StagePage: View {
             Spacer(minLength: 0)
             HStack(spacing: 10) {
                 if model.page == .welcome {
-                    Button(details ? "Volver" : "Detalles") { model.effect("select"); details.toggle() }.buttonStyle(QuietAct(look: look))
+                    if model.arranging { quiet("Volver") { model.arrange(false) } } else {
+                        quiet(details ? "Volver" : "Detalles") { model.effect("select"); details.toggle() }
+                        if !details, canDrag { quiet("Prefiero arrastrar") { model.arrange(true) } }
+                    }
                 }
                 Spacer()
                 actions
@@ -72,7 +75,7 @@ private struct StagePage: View {
 
     private var title: String {
         switch model.page {
-        case .welcome: details ? "Qué hace" : model.wait?.title ?? "Instalar \(name)"
+        case .welcome: details ? "Qué hace" : model.wait?.title ?? (model.arranging ? "Arrastra \(name)" : "Instalar \(name)")
         case .installing: "Instalando \(name)"
         case .done: "\(name) \(model.style.ready)"
         case .failed: "No se instaló"
@@ -85,6 +88,11 @@ private struct StagePage: View {
             VStack(alignment: .leading, spacing: 9) {
                 fact("Copia", "\(name).app en \(folder). No pide tu contraseña ni instala nada más.")
                 ForEach(model.spec.details.indices, id: \.self) { fact(model.spec.details[$0].label, model.spec.details[$0].text) }
+            }
+        case .welcome where model.arranging:
+            VStack(alignment: .leading, spacing: 18) {
+                Text(model.wait?.text ?? "Suelta \(name) sobre la carpeta y se instala igual.").font(.system(size: 15)).fixedSize(horizontal: false, vertical: true)
+                StageDrag(model: model, folder: folder, still: still)
             }
         case .welcome:
             VStack(alignment: .leading, spacing: 14) {
@@ -112,7 +120,7 @@ private struct StagePage: View {
         case .done:
             VStack(alignment: .leading, spacing: 8) {
                 Text("Ya está en \(folder).").font(.system(size: 15))
-                Text("Puedes expulsar el disco y borrar la descarga.").font(.system(size: 14)).opacity(0.85)
+                Text(model.disk == nil ? "Puedes borrar la descarga." : "El disco se expulsa solo al salir. Puedes borrar la descarga.").font(.system(size: 14)).opacity(0.85)
             }
         case .failed(let why):
             Text(why).font(.system(size: 15)).fixedSize(horizontal: false, vertical: true)
@@ -134,6 +142,7 @@ private struct StagePage: View {
 
     @ViewBuilder private var actions: some View {
         switch model.page {
+        case .welcome where model.arranging: EmptyView()
         case .welcome:
             if case .newer = model.found {
                 quiet("Reemplazar") { model.begin() }.disabled(!model.canInstall)
@@ -151,6 +160,8 @@ private struct StagePage: View {
         case .same: "Instalar de nuevo"
         }
     }
+    /// Going back to an older version is asked for by its own button.
+    private var canDrag: Bool { if case .newer = model.found { false } else { true } }
     private var versionLine: String {
         switch model.found {
         case .nothing: model.version

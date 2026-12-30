@@ -108,8 +108,8 @@ Una release es la `.app` que la persona descarga: firmada con Developer ID, nota
        --inner Contents/Helpers/app-engine --inner Contents/MacOS/nu9ve \
        --team-requirement Contents/MacOS/nu9ve --entitlements packaging/App.entitlements
    ```
-   Elige la única «Developer ID Application» del llavero si la app no pasa `--identity`, y se niega con ad hoc. Firma con sello de tiempo, notariza y engrapa la app; la empaqueta en `App-<versión>.dmg` con un enlace a Aplicaciones, firma ese `.dmg`, lo notariza y lo engrapa también (es lo que se descarga). Con `--format zip`, un `.zip` de `ditto` de la app engrapada. Al lado deja `App-<versión>.dmg.sha256` y, al final, el manifiesto `<producto>-<versión>-macos.json`.
-4. **Probar la descarga** en otra cuenta o Mac: abrir el `.dmg`, arrastrar la app y abrirla sin aviso de Gatekeeper.
+   Elige la única «Developer ID Application» del llavero si la app no pasa `--identity`, y se niega con ad hoc. Firma con sello de tiempo, notariza y engrapa la app; la empaqueta en `App-<versión>.dmg`, con un enlace a Aplicaciones salvo que su ventana diga que va sola, firma ese `.dmg`, lo notariza y lo engrapa también (es lo que se descarga). Con `--format zip`, un `.zip` de `ditto` de la app engrapada. Al lado deja `App-<versión>.dmg.sha256` y, al final, el manifiesto `<producto>-<versión>-macos.json`.
+4. **Probar la descarga** en otra cuenta o Mac: abrir el `.dmg`, instalar la app y abrirla sin que Gatekeeper la rechace.
 5. **Subir el archivo, su `sha256` y el manifiesto** ([abajo](#publicar-una-app-abierta)), y anotar la release en la bitácora de la app.
 
 Nunca sobrescribe: si en `--out` ya está esa versión (el archivo, su `sha256` o el manifiesto), se niega antes de firmar. Las releases anteriores se quedan donde estaban; `--out` vive fuera de git (`releases/` en el `.gitignore` de la app). Si algo falla al empaquetar o notarizar el `.dmg`, lo borra y no escribe el manifiesto: un manifiesto presente quiere decir una release completa.
@@ -148,11 +148,12 @@ El manifiesto:
 
 #### La ventana del `.dmg`
 
-Sin más, el `.dmg` abre una ventana blanca con la app y Aplicaciones. Con `--window <carpeta>`, `release` le pone la imagen de la app: es lo que en la Mac corresponde al Setup con identidad de Windows ([`Nu9ve.Stage`](../windows/README.md#escena-de-un-setup-nu9vestage)). macOS sólo admite ahí una imagen quieta y los dos íconos: sin animación, música ni botones, así que la identidad va en el dibujo. La escena viva va dentro de la app: [`Nu9veStage`](../swift/README.md#nu9vestage-instalarse-desde-el-disco) la enseña al abrirla desde el disco, y se instala sola.
+Sin más, el `.dmg` abre una ventana blanca con la app y Aplicaciones. Con `--window <carpeta>`, `release` le pone la imagen de la app: es lo que en la Mac corresponde al Setup con identidad de Windows ([`Nu9ve.Stage`](../windows/README.md#escena-de-un-setup-nu9vestage)). macOS sólo admite ahí una imagen quieta e íconos: sin animación, música ni botones, así que la identidad va en el dibujo. Tampoco deja que un disco abra algo solo. La escena viva va dentro de la app: [`Nu9veStage`](../swift/README.md#nu9vestage-instalarse-desde-el-disco) la enseña al abrirla desde el disco, y se instala sola.
 
 La carpeta lleva `window.json` y su PNG al doble de tamaño; [`nu9ve_dmg.py`](../scripts/nu9ve_dmg.py) dice los campos. La app fija ese script junto a `nu9ve_sign.py`.
 
-- **Los dos lugares se entienden solos:** dónde está la app, dónde se suelta y el camino entre los dos, con una línea que lo diga.
+- **Una app que se instala sola va sola en su disco:** `window.json` sin `applications`, el ícono grande y una línea que diga «Doble clic para instalar». Arrastrar se ofrece dentro de la escena.
+- **Si se instala arrastrando,** con `applications`, los dos lugares se entienden solos: dónde está la app, dónde se suelta y el camino entre los dos, con una línea que lo diga.
 - **Los nombres los escribe el Finder,** en negro o en blanco según la apariencia de la persona. Debajo de cada uno va un tono medio liso; se niega por debajo de 3:1 con cualquiera de los dos.
 - **Nada importante en los últimos 64 puntos:** quien tiene visibles las barras de pestañas y de estado del Finder no los ve.
 - **El dibujo sale de un script** de la app, con sus colores y su letra, como los íconos.

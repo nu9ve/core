@@ -805,7 +805,10 @@ host.stop()
 
 ## `Nu9veStage`: instalarse desde el disco
 
-Un `.dmg` sólo muestra una imagen quieta. Con esta pieza **la app es su instalador**: abierta desde un volumen de sólo lectura (el disco, o la carpeta donde macOS corre una descarga), enseña su escena y se copia a Aplicaciones. No hay otro programa que firmar y notarizar, y arrastrarla sigue sirviendo.
+Un `.dmg` sólo muestra una imagen quieta. Con esta pieza **la app es su instalador**: abierta desde un volumen de sólo lectura (el disco, o la carpeta donde macOS corre una descarga), enseña su escena y se copia a Aplicaciones. No hay otro programa que firmar y notarizar. Su disco lleva sólo la app, para abrirla con doble clic ([la ventana del `.dmg`](../docs/practices.md#la-ventana-del-dmg)); macOS no deja que un disco abra algo solo.
+
+- **Quien prefiere arrastrar** lo elige en la primera página: el ícono y la carpeta salen dentro de la escena, y soltar uno sobre la otra es lo mismo que «Instalar», con las mismas comprobaciones. Arrastrarla desde el Finder también sirve, y entonces la escena no sale.
+- **Al salir después de instalar, el disco se expulsa solo.** La app corre desde ahí, así que lo hace un proceso del sistema cuando ella termina, sin forzarlo: si algo más lo usa, se queda. La descarga no se toca.
 
 ```swift
 // Lo primero en `main`, antes de leer o escribir nada propio.
@@ -814,7 +817,7 @@ if let install = SelfInstall.offered(app: "App", variable: "APP_INSTALLER") { St
 
 | Pieza | Qué hace |
 | --- | --- |
-| `SelfInstall` | Va donde la app ya está, en Aplicaciones o en la de la persona, para que no queden dos; nunca pide contraseña. Si la app cambió de nombre, `formerly` dice los de antes: la copia con uno de ellos y el mismo identificador cuenta como la anterior y se quita al quedar la nueva. Copia al lado, comprueba la firma y que sea del mismo firmante, y sólo entonces reemplaza: si algo falla, la anterior queda como estaba. Si la app está abierta le pide cerrarse y espera hasta 10 s. La copia no lleva la marca de cuarentena |
+| `SelfInstall` | Va donde la app ya está, en Aplicaciones o en la de la persona, para que no queden dos; nunca pide contraseña. Si la app cambió de nombre, `formerly` dice los de antes: la copia con uno de ellos y el mismo identificador cuenta como la anterior y se quita al quedar la nueva. Copia al lado, comprueba la firma y que sea del mismo firmante, y sólo entonces reemplaza: si algo falla, la anterior queda como estaba. Si la app está abierta le pide cerrarse y espera hasta 10 s. La copia no lleva la marca de cuarentena. `disk` es el disco del que salió, también cuando macOS corre la descarga desde otro lugar, y `ejectAfterQuitting` lo expulsa |
 | `StageSpec` | Los textos, el tamaño del dibujo y dónde va la página. `before` dice qué tiene que acabar antes, como una grabación (`StageWait`): se pregunta cada segundo y al pulsar Instalar. `keep` guarda el estilo elegido, sólo tras instalar de verdad |
 | `StageStyle` | Un aspecto: colores, letra, música y escena. Con más de uno, la bienvenida deja elegir |
 | `StagePainter`, `StageFrame` | La escena es una vista de SwiftUI que se pide en cada cuadro. Del cuadro lee `time`, `delta`, `progress`, `step`, `stepTime`, `drive`, `beat`, `level`, `flash` y 16 `bands`. Lo que no se redibuja va en vistas aparte, fuera del `Canvas` |

@@ -67,10 +67,11 @@ GOOD = {'background': 'fondo@2x.png', 'size': [400, 300], 'icon': 96, 'text': 13
 PLATE = (0xd6, 0x33, 0x6f)
 
 
-def folder(root, name, color=PLATE, **changes):
+def folder(root, name, color=PLATE, without=(), **changes):
     where = Path(root) / name
     where.mkdir()
-    (where / 'window.json').write_text(json.dumps({**GOOD, **changes}))
+    given = {key: value for key, value in {**GOOD, **changes}.items() if key not in without}
+    (where / 'window.json').write_text(json.dumps(given))
     png(where / 'fondo@2x.png', 800, 600, color)
     return where
 
@@ -79,6 +80,10 @@ def descriptions(root):
     window, found = dmg.check(folder(root, 'good'))
     check('size', window['size'], (400, 300))
     check('a middle tone reads in black and in white', all(v > 4.5 for v in found.values()), True)
+    window, found = dmg.check(folder(root, 'alone', without=['applications']))
+    check('the app alone', (window['applications'], sorted(found)), (None, ['app']))
+    refused('no app', 'exactly', lambda: dmg.load(folder(root, 'empty', without=['app'])))
+    refused('a null is not «without»', 'whole numbers', lambda: dmg.load(folder(root, 'null', applications=None)))
     for method in (1, 2, 3, 4):
         small = Path(root) / ('filter%d.png' % method)
         png(small, 40, 30, PLATE, method)
@@ -145,6 +150,9 @@ def stores(root):
     by = {(name, code): value for name, code, value in records}
     check('the app goes at its place', struct.unpack('>II', by[('Una Ñ.app', b'Iloc')][:8]), (110, 130))
     check('Applications too', struct.unpack('>II', by[('Applications', b'Iloc')][:8]), (290, 130))
+    alone = dmg.load(folder(root, 'store-alone', without=['applications']))
+    names = {r[0] for r in read_store(dmg.ds_store(dmg.window_records(alone, 'Una Ñ.app', b'alias')))}
+    check('no place for a link that is not there', ('Una Ñ.app' in names, 'Applications' in names), (True, False))
     icons = plistlib.loads(by[('.', b'icvp')])
     check('icon view', (icons['backgroundType'], icons['backgroundImageAlias'], icons['iconSize']), (2, b'alias', 96.0))
     check('window', plistlib.loads(by[('.', b'bwsp')])['WindowBounds'], '{{200, 200}, {400, 332}}')
@@ -164,11 +172,26 @@ def app(root):
     return where
 
 
+def alone(root, built):
+    """The image of an app that installs itself: nothing to drag it to."""
+    out, mount = Path(root) / 'alone.dmg', Path(root) / 'mount-alone'
+    mount.mkdir()
+    dmg.build(built, out, folder(root, 'real-alone', without=['applications']))
+    subprocess.run(['/usr/bin/hdiutil', 'attach', '-quiet', '-readonly', '-nobrowse', '-noautoopen', '-mountpoint',
+                    str(mount), str(out)], check=True)
+    try:
+        check('only the app is seen', [n for n in sorted(os.listdir(str(mount))) if not n.startswith('.')], ['QA.app'])
+    finally:
+        subprocess.run(['/usr/bin/hdiutil', 'detach', '-quiet', str(mount)], check=True)
+
+
 def real(root):
     """The image itself; macOS resolves the alias of the picture to the picture."""
     out, mount = Path(root) / 'QA.dmg', Path(root) / 'mount'
     mount.mkdir()
-    dmg.build(app(root), out, folder(root, 'real'))
+    built = app(root)
+    alone(root, built)
+    dmg.build(built, out, folder(root, 'real'))
     subprocess.run(['/usr/bin/hdiutil', 'attach', '-quiet', '-readonly', '-nobrowse', '-noautoopen', '-mountpoint',
                     str(mount), str(out)], check=True)
     try:

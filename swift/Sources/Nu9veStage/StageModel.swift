@@ -13,6 +13,10 @@ final class StageModel {
     @ObservationIgnored let frame = StageFrame()
     @ObservationIgnored let moves: Bool
     private(set) var page = Page.welcome
+    /// The welcome page as the app and its folder, for whoever prefers to drag.
+    private(set) var arranging = false
+    /// The disk image to eject at the end, if it came from one.
+    @ObservationIgnored let disk: URL?
     private(set) var percent = 0
     private(set) var found: SelfInstall.Found
     private(set) var muted: Bool
@@ -30,6 +34,7 @@ final class StageModel {
     init(install: SelfInstall, spec: StageSpec, moves: Bool, silent: Bool) {
         (self.install, self.spec, self.moves) = (install, spec, moves)
         found = install.found()
+        disk = install.disk
         muted = silent
         style = spec.styles.first { $0.id == spec.first } ?? spec.styles[0]
         painter = paint(style)
@@ -74,10 +79,17 @@ final class StageModel {
         play(next)
     }
 
+    func arrange(_ on: Bool) {
+        guard page == .welcome, !leaving else { return }
+        effect("select")
+        arranging = on
+    }
+
     func begin() {
         guard page != .installing, !leaving else { return }
         look()
         guard wait == nil else { return }
+        arranging = false
         if !install.demo, let open = install.running() { open.terminate() }
         effect("start")
         page = .installing
@@ -146,8 +158,9 @@ final class StageModel {
     }
 
     /// A step as a still, for `StageInstaller.picture`.
-    func pose(_ page: Page, progress: Double) {
+    func pose(_ page: Page, progress: Double, arranging: Bool = false) {
         self.page = page
+        self.arranging = arranging
         self.progress = progress
         percent = Int(progress * 100)
         switch page {

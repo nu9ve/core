@@ -59,13 +59,17 @@ public final class StageInstaller: NSObject, NSApplicationDelegate {
         }
     }
 
+    public func applicationWillTerminate(_ notification: Notification) {
+        if model.page == .done { model.install.ejectAfterQuitting() }
+    }
+
     public func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         model.page == .installing ? .terminateCancel : .terminateNow
     }
 
     // MARK: - Stills
 
-    public enum Still: Sendable { case welcome, installing(Double), done, failed(String) }
+    public enum Still: Sendable { case welcome, drag, installing(Double), done, failed(String) }
 
     /// A step as a picture at twice its size, without opening a window: to look at a scene, or to compare it in a test.
     public static func picture(_ install: SelfInstall, _ spec: StageSpec, _ still: Still) -> CGImage? {
@@ -73,6 +77,7 @@ public final class StageInstaller: NSObject, NSApplicationDelegate {
         guard model.painter != nil else { return nil }
         switch still {
         case .welcome: model.pose(.welcome, progress: 0)
+        case .drag: model.pose(.welcome, progress: 0, arranging: true)
         case .installing(let progress): model.pose(.installing, progress: progress)
         case .done: model.pose(.done, progress: 1)
         case .failed(let why): model.pose(.failed(why), progress: 0)

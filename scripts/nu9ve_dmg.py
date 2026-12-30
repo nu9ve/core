@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The window a person sees when a .dmg opens: the app's own picture, the app on one side and Applications on the
-other (practices §2.2). macOS shows only a still picture and icons there; the rest of the identity is in the picture.
+"""The window a person sees when a .dmg opens: the app's own picture with the app alone, for one that installs itself, or
+with the app on one side and Applications on the other (practices §2.2). macOS shows only a still picture and icons there; the rest of the identity is in the picture.
 
     nu9ve_dmg.py <built.app> <out.dmg> --window <folder>     an unsigned image, to look at the window
     nu9ve_dmg.py --check <folder>                            the description and its picture, without building
@@ -12,8 +12,9 @@ The folder has a `window.json` and its picture:
 
 - `size` is the picture in points, and the PNG is exactly twice that: the image carries both sizes. The window opens
   with that content, plus its title bar.
-- `app` and `applications` are the centers of the two icons, in points from the top left.
-- Finder writes the names below the icons, in black or white as the person's appearance asks, and nothing here can
+- `app` and `applications` are the centers of the two icons, in points from the top left. Without `applications` the
+  image has no link to that folder: the app alone, to open it and let it install itself (Nu9veStage).
+- Finder writes the name below each icon, in black or white as the person's appearance asks, and nothing here can
   choose. Under each name the picture must be readable with both: `--check` measures it (3:1 at least).
 
 It writes the .DS_Store itself: no Finder window opens, no permission is asked, and nothing is installed. nu9ve_sign.py
@@ -63,7 +64,8 @@ def number(value, name, low, high):
 
 
 def load(folder):
-    """The window of a folder, checked: {'picture', 'size', 'icon', 'text', 'app', 'applications'}."""
+    """The window of a folder, checked: {'picture', 'size', 'icon', 'text', 'app', 'applications'}. `applications` is None
+    when the app goes alone."""
     folder = Path(folder)
     try:
         given = json.loads((folder / DESCRIPTION).read_text(encoding='utf-8'))
@@ -71,9 +73,10 @@ def load(folder):
         raise WindowError('no readable %s in %s: %s' % (DESCRIPTION, folder, error))
     if not isinstance(given, dict):
         raise WindowError('%s is an object' % DESCRIPTION)
-    keys = {'background', 'size', 'icon', 'text', 'app', 'applications'}
-    if set(given) != keys:
-        raise WindowError('%s has exactly: %s' % (DESCRIPTION, ', '.join(sorted(keys))))
+    keys = {'background', 'size', 'icon', 'text', 'app'}
+    if set(given) - {'applications'} != keys:
+        raise WindowError('%s has exactly: %s; and applications, for an app that is dragged'
+                          % (DESCRIPTION, ', '.join(sorted(keys))))
     name = given['background']
     if not isinstance(name, str) or Path(name).name != name or not name.endswith('.png'):
         raise WindowError('background is a .png next to %s: %r' % (DESCRIPTION, name))
@@ -82,7 +85,7 @@ def load(folder):
         raise WindowError('size goes from 400x300 to 1200x800 points: %r' % (size,))
     window = {'picture': folder / name, 'size': size, 'icon': number(given['icon'], 'icon', 48, 256),
               'text': number(given['text'], 'text', 10, 16), 'app': point(given['app'], 'app', size),
-              'applications': point(given['applications'], 'applications', size)}
+              'applications': point(given['applications'], 'applications', size) if 'applications' in given else None}
     try:
         with open(window['picture'], 'rb') as handle:
             head = handle.read(24)
@@ -149,6 +152,8 @@ def contrasts(window, app='Application'):
     table = [light(v) for v in range(256)]
     found = {}
     for key, name in (('app', app), ('applications', 'Applications')):
+        if window[key] is None:
+            continue
         left, top, right, bottom = (int(v * 2) for v in label_area(window, window[key], name))
         if left < 0 or right > width or bottom > height:
             raise WindowError('the name under %s does not fit in the picture' % key)
@@ -243,8 +248,9 @@ def window_records(window, app, picture):
     def at(x, y):
         return struct.pack('>IIII', x, y, 0xffffffff, 0xffff0000)
     records = [('.', b'bwsp', b'blob', frame), ('.', b'icvl', b'type', b'icnv'), ('.', b'icvp', b'blob', icons),
-               ('.', b'vSrn', b'long', 1), (app, b'Iloc', b'blob', at(*window['app'])),
-               ('Applications', b'Iloc', b'blob', at(*window['applications']))]
+               ('.', b'vSrn', b'long', 1), (app, b'Iloc', b'blob', at(*window['app']))]
+    if window['applications']:
+        records.append(('Applications', b'Iloc', b'blob', at(*window['applications'])))
     # Whoever shows hidden files finds these below the picture, not on it.
     for i, name in enumerate((BACKGROUND, '.DS_Store', VOLUME_ICON, '.fseventsd')):
         records.append((name, b'Iloc', b'blob', at(100 + 150 * i, height + 200)))
@@ -264,7 +270,8 @@ def app_icon(app):
 
 
 def build(app, artifact, folder, run=subprocess.run):
-    """A compressed .dmg with the app, the link to Applications and the window of `folder`. It is not signed here."""
+    """A compressed .dmg with the app, the link to Applications if the window has a place for it, and the window of
+    `folder`. It is not signed here."""
     app, artifact = Path(app), Path(artifact)
     window, _ = check(folder, app.stem)
     with tempfile.TemporaryDirectory(prefix='nu9ve-dmg-') as temporary:
@@ -273,7 +280,8 @@ def build(app, artifact, folder, run=subprocess.run):
         staging.mkdir()
         mount.mkdir()
         run(['/usr/bin/ditto', str(app), str(staging / app.name)], check=True)
-        os.symlink('/Applications', str(staging / 'Applications'))
+        if window['applications']:
+            os.symlink('/Applications', str(staging / 'Applications'))
         both = [temporary / 'one.png', temporary / 'two.png']
         for path, scale in zip(both, (1, 2)):
             run(['/usr/bin/sips', '-s', 'dpiWidth', str(72 * scale), '-s', 'dpiHeight', str(72 * scale), '-z',

@@ -3,7 +3,7 @@ import AppKit
 import Security
 
 /// An app that installs itself: opened from its disk image, or from wherever macOS runs a download read-only, it copies
-/// its own bundle to Aplicaciones instead of opening. Dragging it there still works and never shows this. There is no
+/// its own bundle to Aplicaciones instead of opening. Dragging it there from Finder still works and never shows this. There is no
 /// second program to sign and notarize, and it never asks for a password.
 public struct SelfInstall: Sendable {
     public enum Found: Equatable, Sendable { case nothing, older(String), same(String), newer(String) }
@@ -158,6 +158,47 @@ public struct SelfInstall: Sendable {
               SecCodeCopyDesignatedRequirement(original, [], &requirement) == errSecSuccess else { return false }
         let flags = SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckNestedCode | kSecCSCheckAllArchitectures)
         return SecStaticCodeCheckValidity(code, flags, requirement) == errSecSuccess
+    }
+
+    /// The disk image this app was opened from, or nil. macOS may run a download from a read-only place of its own: then
+    /// it is the read-only volume that has this same app at its top.
+    public var disk: URL? {
+        demo ? nil : Self.disk(of: source, among: FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: Self.volumeKeys) ?? [])
+    }
+    private static let volumeKeys: [URLResourceKey] = [.volumeIsReadOnlyKey, .volumeIsLocalKey, .volumeIsRootFileSystemKey]
+    static func disk(of app: URL, among volumes: [URL]) -> URL? {
+        guard let id = identifier(of: app) else { return nil }
+        func same(_ other: URL) -> Bool {
+            identifier(of: other) == id && ["CFBundleShortVersionString", "CFBundleVersion", "Nu9veBuildID"].allSatisfy { info(other, $0) == info(app, $0) }
+        }
+        let found = volumes.filter { volume in
+            guard let values = try? volume.resourceValues(forKeys: Set(volumeKeys)), values.volumeIsReadOnly == true, values.volumeIsLocal == true,
+                  values.volumeIsRootFileSystem != true else { return false }
+            return same(volume.appendingPathComponent(app.lastPathComponent, isDirectory: true))
+        }
+        let here = app.deletingLastPathComponent().resolvingSymlinksInPath().path
+        return found.first { $0.resolvingSymlinksInPath().path == here } ?? found.first
+    }
+
+    /// Ejects that disk once this process ends, because it runs from there. Without force: if something else uses it, it
+    /// stays. It never touches the file that was downloaded.
+    public func ejectAfterQuitting() {
+        guard let disk else { return }
+        Self.eject(disk, after: getpid())
+    }
+    @discardableResult
+    static func eject(_ disk: URL, after process: pid_t) -> Process? {
+        let shell = Process()
+        shell.executableURL = URL(fileURLWithPath: "/bin/sh")
+        shell.currentDirectoryURL = URL(fileURLWithPath: "/", isDirectory: true)
+        // Up to 20 s for this process to end, then up to 5 tries.
+        shell.arguments = ["-c", """
+            n=0; while kill -0 "$1" 2>/dev/null; do n=$((n+1)); [ $n -gt 100 ] && exit 1; sleep 0.2; done
+            for n in 1 2 3 4 5; do /usr/bin/hdiutil detach -quiet "$2" && exit 0; sleep 1; done; exit 1
+            """, "sh", String(process), disk.path]
+        (shell.standardInput, shell.standardOutput, shell.standardError) = (FileHandle.nullDevice, FileHandle.nullDevice, FileHandle.nullDevice)
+        do { try shell.run() } catch { return nil }
+        return shell
     }
 
     @MainActor public func open() async throws {

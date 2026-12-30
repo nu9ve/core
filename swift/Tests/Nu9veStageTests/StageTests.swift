@@ -135,6 +135,37 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
     #expect(offered(there, ["--no-install"]) == nil)
 }
 
+/// The disk is found from the app on it, and from the copy macOS runs elsewhere; it goes when the installer ends.
+@Test func theDiskItCameFromIsEjectedAtTheEnd() throws {
+    let bench = try Bench(), app = try bench.app("a", version: "1.0"), other = try bench.app("b", version: "2.0")
+    let image = bench.folder.appendingPathComponent("disco.dmg").path, mount = bench.folder.appendingPathComponent("disco")
+    try bench.run("/usr/bin/hdiutil", "create", "-quiet", "-srcfolder", app.deletingLastPathComponent().path, "-volname", "Prueba", image)
+    try bench.run("/usr/bin/hdiutil", "attach", "-quiet", "-nobrowse", "-noautoopen", "-readonly", "-mountpoint", mount.path, image)
+    var ejected = false
+    defer { if !ejected { try? bench.run("/usr/bin/hdiutil", "detach", "-quiet", "-force", mount.path) } }
+    let there = mount.appendingPathComponent("Muestra.app"), volumes = [URL(fileURLWithPath: "/"), bench.folder, mount]
+    #expect(SelfInstall.disk(of: there, among: volumes) == mount)
+    #expect(SelfInstall.disk(of: app, among: volumes) == mount, "the same app, run from another place")
+    #expect(SelfInstall.disk(of: other, among: volumes) == nil, "another version is another disk")
+    #expect(SelfInstall.disk(of: app, among: [URL(fileURLWithPath: "/"), bench.folder]) == nil, "never a folder that can be written")
+    #expect(bench.install(there).disk?.resolvingSymlinksInPath() == mount.resolvingSymlinksInPath())
+    #expect(bench.install(there, demo: true).disk == nil)
+
+    // It waits for the one that runs from there.
+    let running = Process()
+    running.executableURL = URL(fileURLWithPath: "/bin/sleep")
+    running.arguments = ["60"]
+    try running.run()
+    defer { running.terminate() }
+    let eject = try #require(SelfInstall.eject(mount, after: running.processIdentifier))
+    Thread.sleep(forTimeInterval: 0.6)
+    #expect(FileManager.default.fileExists(atPath: there.path) && eject.isRunning)
+    running.terminate(); running.waitUntilExit(); eject.waitUntilExit()
+    ejected = eject.terminationStatus == 0
+    #expect(ejected && !FileManager.default.fileExists(atPath: there.path))
+    #expect(FileManager.default.fileExists(atPath: image), "what was downloaded stays")
+}
+
 @Test func theDrawingFollowsTheInstall() {
     #expect(StagePace.drive(.welcome, 1) == StagePace.idle)
     #expect(abs(StagePace.drive(.installing, 1) - 0.62) < 1e-9)
@@ -177,6 +208,37 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
     #expect(model.found == .nothing && model.install.found() == .same("1.0"))
 }
 
+@MainActor private final class Busy {
+    var wait: StageWait?
+    init(wait: StageWait?) { self.wait = wait }
+}
+
+/// Dragging inside the page is the main button by another way: the same wait, the same copy.
+@MainActor @Test func draggingItOntoTheFolderInstalls() async throws {
+    let bench = try Bench()
+    let recording = Busy(wait: StageWait(title: "Está grabando", text: "Espero."))
+    let model = StageModel(install: bench.install(try bench.app("a", version: "1.0")), spec: spec(before: { recording.wait }), moves: false, silent: true)
+    model.arrange(true)
+    #expect(model.arranging && model.page == .welcome)
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 130), styleMask: [.borderless], backing: .buffered, defer: true)
+    window.isReleasedWhenClosed = false
+    let handle = HandleView(frame: NSRect(x: 0, y: 0, width: 150, height: 130)), place = PlaceView(frame: NSRect(x: 150, y: 0, width: 150, height: 130))
+    (handle.model, place.model) = (model, model)
+    window.contentView?.addSubview(handle); window.contentView?.addSubview(place)
+    #expect(!handle.mouseDownCanMoveWindow, "it moves the app, not the window")
+    #expect(!place.takes(handle), "nothing is touched while it waits")
+    recording.wait = nil
+    model.back()
+    #expect(place.takes(handle))
+    #expect(!place.takes(HandleView()) && !place.takes(nil), "only what this window brings")
+    model.begin()
+    #expect(model.page == .installing && !model.arranging)
+    try await until { model.page == .done }
+    #expect(model.install.found() == .same("1.0"))
+    model.arrange(true)
+    #expect(!model.arranging, "only before installing")
+}
+
 @MainActor @Test func aFailureSaysWhyAndKeepsNothing() async throws {
     let bench = try Bench(), app = try bench.app("a", version: "1.0")
     try Data("otra cosa".utf8).write(to: app.appendingPathComponent("Contents/Resources/uno"))
@@ -203,7 +265,7 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
 
 @MainActor @Test func everyPageIsDrawn() throws {
     let bench = try Bench(), install = bench.install(try bench.app("a", version: "1.0"))
-    for still in [StageInstaller.Still.welcome, .installing(0.4), .done, .failed("No hay espacio.")] {
+    for still in [StageInstaller.Still.welcome, .drag, .installing(0.4), .done, .failed("No hay espacio.")] {
         let picture = try #require(StageInstaller.picture(install, spec(), still))
         #expect(picture.width == 1520 && picture.height == 1540)
     }
