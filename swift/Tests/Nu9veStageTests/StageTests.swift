@@ -223,6 +223,42 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
         #expect(hand.hitTest(NSPoint(x: 100, y: 100)) == nil, "the page and the window get what is not the hand's")
     }
 
+    /// The whole window, at its size and in a small screen: the record under the page, and the page over it.
+    @MainActor @Test(arguments: [1.0, 0.5]) func theRecordIsUnderThePage(scale: Double) async throws {
+        let bench = try Bench(), install = bench.install(try bench.app("disco", version: "1.0"))
+        let ring = StageRecord(x: 200, y: 200, inner: 120, outer: 180) { _ in 0.1 }
+        let look = StageLook(ink: 0, paper: 0xFFFFFF, accent: 0, line: 0, selected: 0xCCCCCC, go: (0, 0, 0xFFFFFF))
+        let style = StageStyle(id: "a", label: "a", look: look, track: nil, record: ring) { { _ in AnyView(Color.gray) } }
+        let spec = StageSpec(styles: [style], size: CGSize(width: 400, height: 400), page: CGRect(x: 120, y: 120, width: 160, height: 160), what: "Muestra.", details: [], doing: "Copio.")
+        let model = StageModel(install: install, spec: spec, moves: true, silent: true)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400 * scale, height: 400 * scale), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: StageView(model: model, scale: scale))
+        model.window = window
+        func at(_ x: Double, _ y: Double) -> NSPoint { NSPoint(x: x * scale, y: (400 - y) * scale) }
+        func grabs(_ x: Double, _ y: Double) -> Bool { window.contentView?.hitTest(at(x, y)) is StagePadView }
+        window.layoutIfNeeded()
+        try await until { grabs(350, 200) }
+        #expect(grabs(200, 50) && grabs(200, 350) && grabs(50, 200))
+        #expect(!grabs(200, 200) && !grabs(250, 270) && !grabs(5, 5) && !grabs(395, 395), "the page, its button and the corners")
+        // A window nobody sees gets no events: they go to the part that takes them.
+        let part = try #require(window.contentView?.hitTest(at(350, 200)) as? StagePadView)
+        func send(_ kind: NSEvent.EventType, _ x: Double, _ y: Double) throws {
+            let event = try #require(NSEvent.mouseEvent(with: kind, location: at(x, y), modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            switch kind { case .leftMouseDown: part.mouseDown(with: event); case .leftMouseDragged: part.mouseDragged(with: event); default: part.mouseUp(with: event) }
+        }
+        // A quarter of a turn by hand, from the right to the bottom.
+        let before = model.frame.turn
+        try send(.leftMouseDown, 350, 200)
+        #expect(model.frame.down)
+        try send(.leftMouseDragged, 306, 306)
+        try send(.leftMouseDragged, 200, 350)
+        model.advance(to: 1); model.advance(to: 1.02)
+        #expect(abs(model.frame.turn - before - 0.25) < 0.01 && model.frame.held)
+        try send(.leftMouseUp, 200, 350)
+        #expect(!model.frame.down)
+    }
+
     @MainActor @Test func theHandHoldsUntilItLetsGo() {
         let frame = StageFrame()
         (frame.down, frame.pressed) = (true, .zero)
