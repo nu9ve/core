@@ -12,7 +12,7 @@ struct StageDrag: View {
     let still: Bool
     @State private var lifted = false
     @State private var over = false
-    private var look: StageLook { model.style.look }
+    private var look: StageLook { model.colors }
 
     var body: some View {
         HStack(spacing: 0) {

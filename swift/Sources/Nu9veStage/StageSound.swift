@@ -118,6 +118,7 @@ final class StageSound: @unchecked Sendable {
     static func variants(_ name: String, in names: [String]) -> [String] {
         names.filter { $0.hasPrefix(name) && $0.count > name.count && $0.dropFirst(name.count).allSatisfy(\.isNumber) }
     }
+    var on: Bool { lock.withLock { masterGoal > 0 } }
     /// An effect still sounds, and there is somewhere for it to sound.
     var busy: Bool { lock.withLock { masterGoal > 0 && !voices.isEmpty } }
     @MainActor func stop() { engine?.stop(); engine = nil }

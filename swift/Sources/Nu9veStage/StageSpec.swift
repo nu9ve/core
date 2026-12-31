@@ -22,6 +22,17 @@ public struct StageLook: Sendable {
         self.bodyFont = bodyFont
     }
 
+    /// The page with Aumentar contraste: a sheet with black, white and edges, and the letters of the style.
+    var contrast: Bool { edges }
+    private var edges = false
+    func contrasted(dark: Bool) -> StageLook {
+        let ink: UInt32 = dark ? 0xFFFFFF : 0, paper: UInt32 = dark ? 0 : 0xFFFFFF
+        var look = StageLook(ink: ink, paper: paper, accent: ink, line: ink, selected: dark ? 0x3A3A3A : 0xD6D6D6, go: (ink, ink, paper),
+                             radius: radius, titleFont: titleFont, titleSize: titleSize, bodyFont: bodyFont)
+        look.edges = true
+        return look
+    }
+
     /// A letter of the page. One of its own runs wider than the system's, so it goes a little smaller.
     func body(_ size: Double, _ weight: Font.Weight = .regular) -> Font {
         bodyFont.map { .custom($0, fixedSize: size * 0.9).weight(weight) } ?? .system(size: size, weight: weight)
@@ -70,7 +81,21 @@ public struct StageStyle: Identifiable, Sendable {
 /// What has to end before installing, in words, like a recording. The page waits and goes on by itself.
 public struct StageWait: Equatable, Sendable {
     public var title: String, text: String
-    public init(title: String, text: String) { (self.title, self.text) = (title, text) }
+    /// The one thing the installer can do about it, or nil: then it only waits.
+    public var act: StageWaitAct?
+    public init(title: String, text: String, act: StageWaitAct? = nil) { (self.title, self.text, self.act) = (title, text, act) }
+}
+
+/// The main button while something stands in the way. Two with the same words are the same one.
+public struct StageWaitAct: Equatable, Sendable {
+    /// The button, and what the page says while `run` works.
+    public var label: String, title: String, text: String
+    /// Nil, or why it could not be done, which the page shows. What stands in the way is asked again after it.
+    public var run: @MainActor @Sendable () async -> String?
+    public init(_ label: String, title: String, text: String, run: @escaping @MainActor @Sendable () async -> String?) {
+        (self.label, self.title, self.text, self.run) = (label, title, text, run)
+    }
+    public static func == (one: Self, other: Self) -> Bool { (one.label, one.title, one.text) == (other.label, other.title, other.text) }
 }
 
 public struct StageFact: Sendable {
@@ -100,15 +125,18 @@ public struct StageSpec {
     public var before: (@MainActor () -> StageWait?)?
     /// Keeps the chosen style for the app, after a real install that ended well and only then.
     public var keep: (@MainActor (StageStyle) -> Void)?
+    /// Where the style is changed later, in the app; nil: «Lo cambias cuando quieras en Ajustes.». Only said with `keep` and
+    /// more than one style.
+    public var later: String?
 
     public init(language: StageLanguage = .es, styles: [StageStyle], first: String? = nil, size: CGSize = CGSize(width: 760, height: 770), page: CGRect, buttons: CGPoint? = nil, what: String,
                 facts: [StageFact] = [], details: [StageFact], question: String? = nil, doing: String,
-                before: (@MainActor () -> StageWait?)? = nil, keep: (@MainActor (StageStyle) -> Void)? = nil) {
+                before: (@MainActor () -> StageWait?)? = nil, keep: (@MainActor (StageStyle) -> Void)? = nil, later: String? = nil) {
         precondition(!styles.isEmpty, "an installer has at least one style")
         self.language = language
         (self.styles, self.first, self.size, self.page, self.buttons, self.what) = (styles, first, size, page, buttons, what)
         (self.facts, self.details, self.question, self.doing) = (facts, details, question, doing)
-        (self.before, self.keep) = (before, keep)
+        (self.before, self.keep, self.later) = (before, keep, later)
     }
 }
 

@@ -65,6 +65,7 @@ let package = Package(
         .library(name: "Nu9veProfilesUI", targets: ["Nu9veProfilesUI"]),
         .library(name: "Nu9veBench", targets: ["Nu9veBench"]),
         .library(name: "Nu9veCommands", targets: ["Nu9veCommands"]),
+        .library(name: "Nu9veCommandsUI", targets: ["Nu9veCommandsUI"]),
         .library(name: "Nu9veNotify", targets: ["Nu9veNotify"]),
         .library(name: "Nu9veWorkspace", targets: ["Nu9veWorkspace"]),
         .library(name: "Nu9veWorkspaceUI", targets: ["Nu9veWorkspaceUI"])
@@ -179,6 +180,13 @@ let package = Package(
         // (shortcuts, search, menu layout). macOS and iOS; Foundation and CryptoKit, SwiftUI and AppKit only for
         // the conversions, no other target.
         .target(name: "Nu9veCommands", swiftSettings: strictSettings),
+        // nu9ve-interaction-v1 §4 and §5 in SwiftUI (macOS): the help line with its store, and the shortcuts panel by
+        // task and by keyboard. What the panel shows is decided in ShortcutSheet, without views.
+        .target(
+            name: "Nu9veCommandsUI",
+            dependencies: ["Nu9veCommands", "Nu9veControls", "Nu9vePeriod", "Nu9veTheme", "NuMacShell"],
+            swiftSettings: strictSettings
+        ),
         // nu9ve-notifications-v1: the queue of system notifications with its limits, the same rules as the crate
         // nu9ve-notify, and the UNUserNotificationCenter adapter. Foundation, Synchronization, UserNotifications.
         .target(name: "Nu9veNotify", swiftSettings: strictSettings),
@@ -209,7 +217,7 @@ let package = Package(
         .testTarget(name: "Nu9veUpdatesTests", dependencies: ["Nu9veUpdates"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9veFormatTests", dependencies: ["Nu9veFormat"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9vePeriodTests", dependencies: ["Nu9vePeriod"], swiftSettings: strictSettings),
-        .testTarget(name: "Nu9veControlsTests", dependencies: ["Nu9veControls", "Nu9veFormat", "Nu9vePeriod", "Nu9veTheme"], swiftSettings: strictSettings),
+        .testTarget(name: "Nu9veControlsTests", dependencies: ["Nu9veControls", "Nu9veCommands", "Nu9veCommandsUI", "Nu9veFormat", "Nu9vePeriod", "Nu9veTheme"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9veAppearanceUITests", dependencies: ["Nu9veAppearanceUI", "Nu9vePeriod", "Nu9veTheme", "NuMacShell"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9veJSONTests", dependencies: ["Nu9veJSON"], swiftSettings: strictSettings),
         .testTarget(
@@ -243,6 +251,11 @@ let package = Package(
         .testTarget(name: "Nu9veSurfaceTests", dependencies: ["Nu9veSurface", "Nu9veSurfaceTesting", "Nu9veMIDI"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9veBenchTests", dependencies: ["Nu9veBench"], swiftSettings: strictSettings),
         .testTarget(name: "Nu9veCommandsTests", dependencies: ["Nu9veCommands"], swiftSettings: strictSettings),
+        .testTarget(
+            name: "Nu9veCommandsUITests",
+            dependencies: ["Nu9veCommandsUI", "Nu9veCommands"],
+            swiftSettings: strictSettings
+        ),
         .testTarget(
             name: "Nu9veWorkspaceTests",
             dependencies: ["Nu9veWorkspace", "Nu9veJSON", "Nu9veCommands"],

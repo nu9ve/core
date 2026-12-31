@@ -24,6 +24,7 @@ struct KeyboardReturnTests {
         window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 400, height: 200), styleMask: [.borderless],
                           backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        KeptWindows.keep(window)
         note.frame = NSRect(x: 0, y: 0, width: 200, height: 24)
         for view in [note, probe, taker] { window.contentView?.addSubview(view) }
         KeyboardReturn.shared.add(probe)

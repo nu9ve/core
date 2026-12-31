@@ -452,6 +452,95 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
         #expect(model.page == .welcome)
     }
 
+    /// The copy is ready in an instant and the scene lasts longer: until it ends, cancelling leaves the previous one.
+    @MainActor @Test func cancellingLeavesThePreviousOne() async throws {
+        let bench = try Bench(), files = FileManager.default
+        try bench.install(try bench.app("a", version: "1.0")).run { _ in }
+        var kept = 0, said: [String] = [], slow = spec(keep: { _ in kept += 1 })
+        let nowhere = bench.folder.appendingPathComponent("nada.m4a")
+        for i in slow.styles.indices { slow.styles[i].track = StageTrack(calm: nowhere, full: nowhere, effects: nowhere, intro: 1, loop: 1, beat: 0.4, slot: 1, names: []) }
+        let model = StageModel(install: bench.install(try bench.app("b", version: "2.0")), spec: slow, moves: true, silent: true)
+        model.tell = { said.append($0) }
+        model.cancel()
+        #expect(model.page == .welcome, "nothing to cancel")
+        model.begin()
+        #expect(model.canCancel)
+        // The copy waits beside, whole.
+        try await until { model.percent >= 30 }
+        #expect(try files.contentsOfDirectory(atPath: bench.to.path).count == 2)
+        #expect(SelfInstall.version(of: model.install.target) == "1.0")
+        model.quit()
+        #expect(!model.canCancel && !model.leaving, "closing while it installs is cancelling")
+        try await until { model.page == .cancelled }
+        #expect(SelfInstall.version(of: model.install.target) == "1.0" && kept == 0)
+        #expect(try files.contentsOfDirectory(atPath: bench.to.path) == ["Muestra.app"], "nothing left behind")
+        model.back()
+        model.begin()
+        try await until { model.page == .done }
+        #expect(SelfInstall.version(of: model.install.target) == "2.0" && kept == 1)
+        #expect(try files.contentsOfDirectory(atPath: bench.to.path) == ["Muestra.app"])
+        // What VoiceOver says: the steps, each quarter once, and the end.
+        #expect(said.first == "Instalando Muestra." && said.contains("Cancelado. No se instaló nada."))
+        #expect(Array(said.suffix(4)) == ["25 por ciento", "50 por ciento", "75 por ciento", "Muestra está listo. Ya está en \(bench.to.path). Abre con el estilo Estilo 0. Lo cambias cuando quieras en Ajustes."])
+    }
+
+    /// The button does its one thing, says why it could not, and the page goes on when it could.
+    @MainActor @Test func whatStandsInTheWayHasAButton() async throws {
+        let bench = try Bench(), open = Busy(wait: nil), tries = Busy(wait: nil)
+        let act = StageWaitAct("Cerrar Muestra", title: "Cerrando Muestra", text: "Guarda lo suyo.") {
+            if tries.wait == nil { tries.wait = StageWait(title: "", text: ""); return "No contestó." }
+            open.wait = nil
+            return nil
+        }
+        open.wait = StageWait(title: "Muestra está abierta", text: "Ciérrala.", act: act)
+        let model = StageModel(install: bench.install(try bench.app("a", version: "1.0")), spec: spec(before: { open.wait }), moves: false, silent: true)
+        #expect(model.wait?.act?.label == "Cerrar Muestra" && !model.canInstall)
+        model.solve()
+        #expect(model.solving == act)
+        model.begin()
+        #expect(model.page == .welcome, "not while it works on it")
+        try await until { model.solving == nil }
+        #expect(model.problem == "No contestó." && model.wait != nil)
+        model.solve()
+        try await until { model.solving == nil }
+        #expect(model.problem == nil && model.canInstall)
+        model.solve()
+        #expect(model.solving == nil, "nothing left to solve")
+    }
+
+    /// In the Dock nobody hears it; behind another window only the drawing rests.
+    @MainActor @Test func outOfSightItRests() throws {
+        let bench = try Bench(), model = StageModel(install: bench.install(try bench.app("a", version: "1.0")), spec: spec(), moves: true, silent: true)
+        model.rest(drawing: true, inDock: false)
+        #expect(model.unseenDrawing)
+        model.rest(drawing: true, inDock: true)
+        #expect(!model.sound.on && model.muted, "it does not change what the person chose")
+        model.rest(drawing: false, inDock: false)
+        #expect(!model.unseenDrawing && !model.sound.on, "it was silent before")
+    }
+
+    /// Only an app that keeps the style promises it.
+    @MainActor @Test func theLastPageSaysTheStyleItOpensWith() throws {
+        let bench = try Bench(), install = bench.install(URL(fileURLWithPath: "/nowhere/Muestra.app"), demo: true)
+        func says(_ spec: StageSpec) -> String? { StageModel(install: install, spec: spec, moves: false, silent: true).opensWith }
+        #expect(says(spec()) == nil && says(spec(styles: 1, keep: { _ in })) == nil)
+        var own = spec(keep: { _ in })
+        #expect(says(own) == "Abriría con el estilo Estilo 0. Lo cambias cuando quieras en Ajustes.")
+        (own.language, own.later) = (.en, "Change it in Look.")
+        #expect(says(own) == "It would open in the Estilo 0 style. Change it in Look.")
+    }
+
+    @MainActor @Test(arguments: [true, false]) func contrastIsBlackOnWhiteOrWhiteOnBlack(dark: Bool) throws {
+        let bench = try Bench(), model = StageModel(install: bench.install(try bench.app("a", version: "1.0")), spec: spec(), moves: false, silent: true)
+        #expect(!model.colors.contrast && model.colors.accent == 0xFF4A4A)
+        model.set(contrast: true, dark: dark)
+        let look = model.colors
+        #expect(look.contrast && look.dark == dark && [look.ink, look.paper] == (dark ? [0xFFFFFF, 0] : [0, 0xFFFFFF]))
+        #expect(look.go.text == look.paper && look.go.top == look.ink)
+        model.set(contrast: false, dark: dark)
+        #expect(!model.colors.contrast)
+    }
+
     @MainActor @Test func aDemonstrationNeverAsksNorKeeps() async throws {
         let bench = try Bench()
         let model = StageModel(install: bench.install(try bench.app("a", version: "1.0"), demo: true),
@@ -464,7 +553,7 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
 
     @MainActor @Test func everyPageIsDrawn() throws {
         let bench = try Bench(), install = bench.install(try bench.app("a", version: "1.0"))
-        for still in [StageInstaller.Still.welcome, .drag, .installing(0.4), .done, .failed("No hay espacio.")] {
+        for still in [StageInstaller.Still.welcome, .drag, .installing(0.4), .done, .cancelled, .failed("No hay espacio.")] {
             let picture = try #require(StageInstaller.picture(install, spec(), still))
             #expect(picture.width == 1520 && picture.height == 1540)
         }

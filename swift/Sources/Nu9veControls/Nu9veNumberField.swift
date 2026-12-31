@@ -11,6 +11,7 @@ import SwiftUI
 public struct Nu9veNumberField: View {
     @Binding var value: Double
     let spec: ParamSpec
+    let alignment: TextAlignment
     let editing: ((Bool) -> Void)?
     @State private var gesture = ParamGesture()
     @State private var draft = ""
@@ -21,9 +22,11 @@ public struct Nu9veNumberField: View {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.locale) private var locale
 
-    public init(value: Binding<Double>, spec: ParamSpec, editing: ((Bool) -> Void)? = nil) {
+    /// - Parameter alignment: `.trailing` lines up a column of figures; `.center` goes under a knob.
+    public init(value: Binding<Double>, spec: ParamSpec, alignment: TextAlignment = .trailing, editing: ((Bool) -> Void)? = nil) {
         _value = value
         self.spec = spec
+        self.alignment = alignment
         self.editing = editing
     }
 
@@ -36,7 +39,7 @@ public struct Nu9veNumberField: View {
             .labelsHidden()
             .textFieldStyle(.plain)
             .font(.system(.callout, design: .monospaced))
-            .multilineTextAlignment(.trailing)
+            .multilineTextAlignment(alignment)
             .foregroundStyle(spec.isDefault(value) ? colors.muted : colors.ink)
             .padding(.horizontal, 5).padding(.vertical, 2)
             .background(focused ? colors.raised : .clear, in: colors.control)

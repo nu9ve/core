@@ -15,23 +15,26 @@ struct StageView: View {
             }
             StagePage(model: model, still: still)
                 .frame(width: page.width, height: page.height, alignment: .topLeading)
+                // With Aumentar contraste the page is a sheet over the drawing.
+                .background { if model.contrast.on { RoundedRectangle(cornerRadius: 8).fill(Color(stage: model.colors.paper)).overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(stage: model.colors.line))).padding(-10) } }
                 .offset(x: page.minX, y: page.minY)
             if let at = model.spec.buttons {
-                StageButtons(model: model).foregroundStyle(Color(stage: model.style.look.ink)).position(at)
+                StageButtons(model: model).foregroundStyle(Color(stage: model.colors.ink)).position(at)
             }
         }
         .frame(width: size.width, height: size.height)
         .animation(model.moves ? .easeInOut(duration: 0.35) : nil, value: model.style.id)
         .scaleEffect(scale)
         .frame(width: size.width * scale, height: size.height * scale)
-        .environment(\.colorScheme, model.style.look.dark ? .dark : .light)
+        .environment(\.colorScheme, model.colors.dark ? .dark : .light)
     }
 }
 
 private struct StageScene: View {
-    let model: StageModel, style: StageStyle, painter: StagePainter, scale: Double
+    @ObservedObject var model: StageModel
+    let style: StageStyle, painter: StagePainter, scale: Double
     var body: some View {
-        TimelineView(.animation(minimumInterval: model.moves ? nil : 0.25)) { time in
+        TimelineView(.animation(minimumInterval: model.moves ? nil : 0.25, paused: model.unseenDrawing)) { time in
             let _ = model.advance(to: time.date.timeIntervalSinceReferenceDate)
             painter(model.frame)
         }
@@ -42,21 +45,23 @@ private struct StageScene: View {
     }
 }
 
-/// The sound and the way out: in the page's corner, or where the drawing has a place for them.
+/// The sound, the Dock and the way out: in the page's corner, or where the drawing has a place for them.
 private struct StageButtons: View {
     @ObservedObject var model: StageModel
     var body: some View {
         HStack(spacing: 4) {
             small(model.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", model.muted ? model.say("Activar el sonido", "Turn the sound on") : model.say("Silenciar", "Mute")) { model.mute() }
                 .keyboardShortcut("m", modifiers: [])
-            small("xmark", model.say("Cerrar", "Close")) { model.quit() }
+            small("minus", model.say("Minimizar", "Minimize")) { model.window?.miniaturize(nil) }
+                .keyboardShortcut("m", modifiers: .command)
+            small("xmark", model.page == .installing ? model.say("Cancelar", "Cancel") : model.say("Cerrar", "Close")) { model.quit() }
                 .keyboardShortcut(.cancelAction)
-                .disabled(model.page == .installing)
+                .disabled(model.page == .installing && !model.canCancel)
         }
     }
     private func small(_ symbol: String, _ name: String, act: @escaping () -> Void) -> some View {
         Button(action: act) { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).frame(width: 30, height: 30).contentShape(Rectangle()) }
-            .buttonStyle(QuietAct(look: model.style.look, square: true)).accessibilityLabel(name).help(name)
+            .buttonStyle(QuietAct(look: model.colors, square: true)).accessibilityLabel(name).help(name)
     }
 }
 
@@ -64,7 +69,7 @@ private struct StagePage: View {
     @ObservedObject var model: StageModel
     let still: Bool
     @State private var details = false
-    private var look: StageLook { model.style.look }
+    private var look: StageLook { model.colors }
     private var ink: Color { Color(stage: look.ink) }
     private var accent: Color { Color(stage: look.accent) }
     private var name: String { model.install.app }
@@ -99,10 +104,11 @@ private struct StagePage: View {
 
     private var title: String {
         switch model.page {
-        case .welcome: details ? say("Qué hace", "What it does") : model.wait?.title
+        case .welcome: details ? say("Qué hace", "What it does") : model.solving?.title ?? model.wait?.title
             ?? (model.arranging ? say("Arrastra \(name)", "Drag \(name)") : say("Instalar \(name)", "Install \(name)"))
         case .installing: say("Instalando \(name)", "Installing \(name)")
-        case .done: "\(name) \(model.style.ready ?? say("está listo", "is ready"))"
+        case .done: model.readyTitle
+        case .cancelled: say("Cancelado", "Cancelled")
         case .failed: say("No se instaló", "It was not installed")
         }
     }
@@ -122,7 +128,8 @@ private struct StagePage: View {
             }
         case .welcome:
             VStack(alignment: .leading, spacing: 14) {
-                Text(model.wait?.text ?? model.spec.what).font(look.body(15)).fixedSize(horizontal: false, vertical: true)
+                Text(model.solving?.text ?? model.wait?.text ?? model.spec.what).font(look.body(15)).fixedSize(horizontal: false, vertical: true)
+                if let problem = model.problem { Text(problem).font(look.body(14, .semibold)).fixedSize(horizontal: false, vertical: true) }
                 VStack(alignment: .leading, spacing: 7) {
                     fact(say("Versión", "Version"), versionLine)
                     fact(say("Dónde", "Where"), folder)
@@ -141,14 +148,17 @@ private struct StagePage: View {
                     }
                     .animation(.linear(duration: 0.08), value: model.percent)
                     .accessibilityElement().accessibilityLabel(say("Instalación", "Installation")).accessibilityValue("\(model.percent) %")
-                Text(model.spec.doing).font(look.body(14))
+                Text(model.canCancel || still ? model.spec.doing : say("Termino.", "Finishing.")).font(look.body(14))
             }
         case .done:
             VStack(alignment: .leading, spacing: 8) {
-                Text(say("Ya está en \(folder).", "It is in \(folder).")).font(look.body(15))
+                Text(model.readyText).font(look.body(15))
+                if let opens = model.opensWith { Text(opens).font(look.body(14)).fixedSize(horizontal: false, vertical: true) }
                 Text((model.disk == nil ? "" : say("El disco se expulsa solo al salir. ", "The disk ejects itself when you leave. ")) + say("Puedes borrar la descarga.", "You can delete the download."))
-                    .font(look.body(14)).opacity(0.85)
+                    .font(look.body(14)).opacity(look.contrast ? 1 : 0.85)
             }
+        case .cancelled:
+            Text(say("No se instaló nada. Lo que tenías sigue igual.", "Nothing was installed. What you had is as it was.")).font(look.body(15)).fixedSize(horizontal: false, vertical: true)
         case .failed(let why):
             Text(why).font(look.body(15)).fixedSize(horizontal: false, vertical: true)
         }
@@ -176,14 +186,16 @@ private struct StagePage: View {
     @ViewBuilder private var actions: some View {
         switch model.page {
         case .welcome where model.arranging: EmptyView()
+        case .welcome where model.solving != nil: EmptyView()
+        case .welcome where model.wait?.act != nil: main(model.wait?.act?.label ?? "") { model.solve() }
         case .welcome:
             if case .newer = model.found {
                 quiet(say("Reemplazar", "Replace")) { model.begin() }.disabled(!model.canInstall)
                 main(say("Abrir la que tengo", "Open the one I have")) { model.open() }
             } else { main(label) { model.begin() }.disabled(!model.canInstall).opacity(model.canInstall ? 1 : 0.45) }
-        case .installing: EmptyView()
+        case .installing: quiet(say("Cancelar", "Cancel")) { model.cancel() }.disabled(!model.canCancel).opacity(model.canCancel ? 1 : 0.45)
         case .done: main(model.style.open ?? say("Abrir", "Open")) { model.open() }
-        case .failed: main(back) { model.back() }
+        case .failed, .cancelled: main(back) { model.back() }
         }
     }
     private var label: String {
@@ -194,7 +206,7 @@ private struct StagePage: View {
         }
     }
     /// Going back to an older version is asked for by its own button.
-    private var canDrag: Bool { if case .newer = model.found { false } else { true } }
+    private var canDrag: Bool { if case .newer = model.found { false } else { model.wait?.act == nil } }
     private var versionLine: String {
         switch model.found {
         case .nothing: model.version
@@ -203,13 +215,7 @@ private struct StagePage: View {
         case .newer(let there): say("\(model.version). Ya tienes una más nueva, la \(there)", "\(model.version). You already have a newer one, \(there)")
         }
     }
-    private var folder: String {
-        switch model.install.folder.path {
-        case "/Applications": say("Aplicaciones", "Applications")
-        case NSHomeDirectory() + "/Applications": say("Aplicaciones, en tu carpeta de inicio", "Applications, in your home folder")
-        case let path: path
-        }
-    }
+    private var folder: String { model.folder }
 
     private func fact(_ name: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -230,7 +236,7 @@ private struct MainAct: ButtonStyle {
     let look: StageLook, hover: () -> Void
     @State private var over = false
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(look.body(15, .bold)).foregroundStyle(Color(stage: look.go.text))
+        configuration.label.font(look.body(15, .bold)).lineLimit(1).fixedSize().foregroundStyle(Color(stage: look.go.text))
             .padding(.horizontal, 22).frame(height: 40)
             .background(LinearGradient(colors: [Color(stage: look.go.top), Color(stage: look.go.bottom)], startPoint: .top, endPoint: .bottom),
                         in: .rect(cornerRadius: look.radius))
@@ -246,9 +252,10 @@ private struct QuietAct: ButtonStyle {
     var square = false
     @State private var over = false
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(look.body(14, .medium)).foregroundStyle(Color(stage: look.ink))
+        configuration.label.font(look.body(14, .medium)).lineLimit(1).fixedSize().foregroundStyle(Color(stage: look.ink))
             .padding(.horizontal, square ? 0 : 14).frame(height: square ? 30 : 40)
-            .background(Color(stage: look.selected).opacity(configuration.isPressed ? 1 : over ? 0.85 : square ? 0 : 0.5), in: .rect(cornerRadius: look.radius))
+            .background(Color(stage: look.selected).opacity(configuration.isPressed ? 1 : over ? 0.85 : square ? 0 : look.contrast ? 0 : 0.5), in: .rect(cornerRadius: look.radius))
+            .background { if look.contrast { RoundedRectangle(cornerRadius: look.radius).fill(Color(stage: look.paper)).overlay(RoundedRectangle(cornerRadius: look.radius).strokeBorder(Color(stage: look.line))) } }
             .onHover { over = $0 }
     }
 }
@@ -266,7 +273,7 @@ private struct ChoiceAct: ButtonStyle {
         }
             .padding(.leading, picture == nil ? 12 : 7).padding(.trailing, picture == nil ? 12 : 14).frame(height: picture == nil ? 28 : 46)
             .background(Color(stage: look.selected).opacity(on ? 1 : over ? 0.6 : 0), in: .rect(cornerRadius: look.radius))
-            .overlay(RoundedRectangle(cornerRadius: look.radius).strokeBorder(Color(stage: on ? look.accent : look.line), lineWidth: on ? 1.5 : 1))
+            .overlay(RoundedRectangle(cornerRadius: look.radius).strokeBorder(Color(stage: on ? look.accent : look.line), lineWidth: on ? (look.contrast ? 3 : 1.5) : 1))
             .contentShape(Rectangle())
             .onHover { over = $0; if $0, picture != nil { hover() } }
     }
