@@ -53,7 +53,7 @@ public struct SelfInstall: Sendable {
     public static func offered(app: String, file: String? = nil, formerly: [String] = [], variable: String, bundle: URL = Bundle.main.bundleURL,
                                arguments: [String] = CommandLine.arguments,
                                environment: [String: String] = ProcessInfo.processInfo.environment) -> SelfInstall? {
-        guard bundle.pathExtension == "app" else { return nil }
+        guard bundle.pathExtension == "app", !arguments.contains("--no-install") else { return nil }
         func install(_ folder: URL, demo: Bool = false) -> SelfInstall {
             SelfInstall(app: app, file: file, source: bundle, folder: folder, demo: demo, formerly: formerly)
         }
@@ -64,8 +64,7 @@ public struct SelfInstall: Sendable {
             return install(URL(fileURLWithPath: path, isDirectory: true))
         default: break
         }
-        guard !arguments.contains("--no-install"),
-              (try? bundle.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly == true else { return nil }
+        guard (try? bundle.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly == true else { return nil }
         return install(usual())
     }
 
@@ -227,6 +226,8 @@ public struct SelfInstall: Sendable {
         let how = NSWorkspace.OpenConfiguration()
         // This process has the same identifier: without it, macOS would only bring this window forward.
         how.createsNewApplicationInstance = true
+        // The new process can inherit the installer's destination override. It must open as the app.
+        how.arguments = ["--no-install"]
         _ = try await NSWorkspace.shared.openApplication(at: target, configuration: how)
     }
 }

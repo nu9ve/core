@@ -141,6 +141,10 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
         #expect(offered(app) == nil, "a folder of this Mac opens the app")
         #expect(offered(app, [], ["MUESTRA_INSTALLER": "demo"])?.demo == true)
         #expect(offered(app, [], ["MUESTRA_INSTALLER": "/x"])?.folder.path == "/x")
+        // An installed copy launched by the installer can inherit the very same destination.
+        for inherited in [app.deletingLastPathComponent().path, "demo"] {
+            #expect(offered(app, ["--no-install"], ["MUESTRA_INSTALLER": inherited]) == nil)
+        }
         #expect(offered(bench.folder, [], ["MUESTRA_INSTALLER": "demo"]) == nil, "swift run has no bundle")
         // A real disk image, as the one a person downloads.
         let image = bench.folder.appendingPathComponent("disco.dmg").path, mount = bench.folder.appendingPathComponent("disco").path
