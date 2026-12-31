@@ -8,10 +8,13 @@ public struct StageRecord: Sendable {
     public var x: Double, y: Double, inner: Double, outer: Double
     /// Turns per second at which a hand hears the music at its own speed: 33⅓ rpm.
     public var full: Double
-    /// Turns per second of its motor for a `StageFrame.drive`.
+    /// Use the eased fraction of the install instead of the slower energy of the scene.
+    public var followsProgress = false
+    /// Turns per second of its motor for the selected input.
     public var speed: @Sendable (_ drive: Double) -> Double
 
-    public init(x: Double, y: Double, inner: Double, outer: Double, full: Double = 100 / 180, speed: @escaping @Sendable (_ drive: Double) -> Double) {
+    public init(x: Double, y: Double, inner: Double, outer: Double, full: Double = 100 / 180, followsProgress: Bool = false, speed: @escaping @Sendable (_ drive: Double) -> Double) {
+        self.followsProgress = followsProgress
         (self.x, self.y, self.inner, self.outer, self.full, self.speed) = (x, y, inner, outer, full, speed)
     }
 

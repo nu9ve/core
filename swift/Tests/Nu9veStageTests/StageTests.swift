@@ -376,6 +376,49 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
         #expect(StageModel(install: install, spec: english, moves: false, silent: true).say("Volver", "Back") == "Back")
     }
 
+    @MainActor @Test func switchingLanguagesPreservesTheSceneAndProgress() throws {
+        let bench = try Bench(), install = bench.install(try bench.app("a", version: "1.0"), demo: true)
+        func words(_ language: StageLanguage) -> StageSpec {
+            var page = spec()
+            page.language = language
+            page.styles[1].label = language("Claro", "Light")
+            page.styles[1].open = language("Abrir", "Open")
+            page.centered = true
+            page.main = CGRect(x: 600, y: 500, width: 130, height: 100)
+            return page
+        }
+        var page = words(.es)
+        page.languagePicker = (CGPoint(x: 660, y: 445), words)
+        let model = StageModel(install: install, spec: page, moves: true, silent: true)
+        model.choose(page.styles[1])
+        model.pose(.installing, progress: 0.5)
+        model.selectLanguage(.en)
+        #expect(model.style.id == "s1" && model.style.label == "Light")
+        #expect(model.page == .installing && model.percent == 50 && model.muted)
+        #expect(model.windowTitle == "Install Muestra (demonstration)")
+        model.pose(.done, progress: 1)
+        model.selectLanguage(.es)
+        #expect(model.page == .done && model.style.open == "Abrir")
+        #expect(model.spec.centered && model.spec.main == page.main)
+        #expect(StageInstaller.picture(install, model.spec, .done) != nil)
+    }
+
+    @MainActor @Test func aRecordCanFollowTheInstallDirectly() throws {
+        let bench = try Bench(), install = bench.install(try bench.app("a", version: "1.0"), demo: true)
+        var page = spec()
+        page.styles[0].record = StageRecord(x: 200, y: 200, inner: 120, outer: 180, followsProgress: true) { $0 * 0.55 }
+        let model = StageModel(install: install, spec: page, moves: true, silent: true)
+        model.advance(to: 0)
+        model.pose(.installing, progress: 0.5)
+        for tick in 1...60 { model.advance(to: Double(tick) / 60) }
+        #expect((0.14...0.20).contains(model.frame.turn))
+        model.grab(at: CGPoint(x: 350, y: 200))
+        let angle = model.frame.turn
+        model.drag(at: CGPoint(x: 200, y: 350))
+        model.advance(to: 1.02)
+        #expect(abs(model.frame.turn - angle - 0.25) < 0.001)
+    }
+
     // MARK: - The steps
 
     @MainActor private func spec(styles: Int = 2, before: (@MainActor () -> StageWait?)? = nil, keep: (@MainActor (StageStyle) -> Void)? = nil) -> StageSpec {

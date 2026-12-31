@@ -8,7 +8,8 @@ import Combine
 final class StageModel: ObservableObject {
     enum Page: Equatable { case welcome, installing, done, cancelled, failed(String) }
     let install: SelfInstall
-    let spec: StageSpec
+    @Published private(set) var spec: StageSpec
+    private var failure: SelfInstall.Failure?
     let sound = StageSound()
     let frame = StageFrame()
     let moves: Bool
@@ -64,6 +65,25 @@ final class StageModel: ObservableObject {
     var canInstall: Bool { wait == nil && !leaving }
 
     func say(_ es: String, _ en: String) -> String { spec.language(es, en) }
+    var windowTitle: String {
+        say("Instalar \(install.app)", "Install \(install.app)") + (install.demo ? say(" (demostración)", " (demonstration)") : "")
+    }
+
+    /// Keep the painter, music, hand and current step. A translation must describe the same window and choices.
+    func selectLanguage(_ language: StageLanguage) {
+        guard !leaving, solving == nil, spec.language != language, let picker = spec.languagePicker else { return }
+        var next = picker.translate(language)
+        guard next.language == language, next.size == spec.size, next.styles.map(\.id) == spec.styles.map(\.id),
+              let translated = next.styles.first(where: { $0.id == style.id }) else { return }
+        next.languagePicker = picker
+        spec = next
+        style = translated
+        window?.title = windowTitle
+        if case .failed = page, let failure { page = .failed(failure.text(language)) }
+        look()
+        tell(language("Español", "English"))
+    }
+
     /// The colors and letters of the page.
     var colors: StageLook { contrast.on ? style.look.contrasted(dark: contrast.dark) : style.look }
     func set(contrast on: Bool, dark: Bool) { if contrast != (on, dark) { contrast = (on, dark) } }
@@ -130,7 +150,7 @@ final class StageModel: ObservableObject {
         unseen = false
         frame.advance(to: now, goal: progress, sound: sound, moves: moves)
         guard let record = style.record else { return sound.set(pace: 1) }
-        platter.tick(frame.delta, motor: !muted || page == .installing ? record.speed(frame.drive) : 0, full: record.full)
+        platter.tick(frame.delta, motor: !muted || page == .installing ? record.speed(record.followsProgress ? frame.progress : frame.drive) : 0, full: record.full)
         frame.turn = platter.turn
         sound.set(pace: platter.rate)
     }
@@ -288,7 +308,8 @@ final class StageModel: ObservableObject {
         tell([readyTitle + ".", readyText, opensWith].compactMap { $0 }.joined(separator: " "))
     }
     private func fail(_ error: any Error) {
-        let why = (error as? SelfInstall.Failure)?.text(spec.language) ?? error.localizedDescription
+        failure = error as? SelfInstall.Failure
+        let why = failure?.text(spec.language) ?? error.localizedDescription
         rewind(to: .failed(why))
         tell(say("No se instaló. ", "It was not installed. ") + why)
     }

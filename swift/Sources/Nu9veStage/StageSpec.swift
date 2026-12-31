@@ -113,6 +113,12 @@ public struct StageSpec {
     public var size: CGSize, page: CGRect
     /// The middle of the sound and close buttons, when the drawing has a place for them; nil: the page's corner.
     public var buttons: CGPoint?
+    /// A separate space in the drawing for the primary action. Otherwise it stays in the page.
+    public var main: CGRect?
+    /// Center the contents of the page horizontally and vertically.
+    public var centered = false
+    /// A bilingual app supplies the same scene and style IDs with new words. Only the installer changes language.
+    public var languagePicker: (at: CGPoint, translate: @MainActor (StageLanguage) -> StageSpec)?
     /// What the app does, in one line.
     public var what: String
     /// After the version and the place, and behind «Detalles».

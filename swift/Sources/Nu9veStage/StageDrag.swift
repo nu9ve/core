@@ -26,7 +26,7 @@ struct StageDrag: View {
             HStack(spacing: 2) {
                 ForEach(0..<3) { Image(systemName: "chevron.right").opacity(0.45 + 0.27 * Double($0)) }
             }
-            .font(.system(size: 26, weight: .black)).foregroundStyle(Color(stage: look.accent)).frame(width: 90)
+            .font(.system(size: 26, weight: .black)).foregroundStyle(Color(stage: look.accent)).frame(width: min(90, model.spec.page.width * 0.22))
             .accessibilityHidden(true)
             figure(Self.icon(FileManager.default.fileExists(atPath: model.install.folder.path) ? model.install.folder.path : "/Applications"), folder)
                 .scaleEffect(over ? 1.08 : 1)
@@ -41,9 +41,9 @@ struct StageDrag: View {
     private func figure(_ image: NSImage, _ name: String) -> some View {
         VStack(spacing: 4) {
             Image(nsImage: image).resizable().interpolation(.high).frame(width: 96, height: 96)
-            Text(name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+            Text(name).font(.system(size: 13, weight: .semibold)).lineLimit(model.spec.centered ? 3 : 1).multilineTextAlignment(.center).minimumScaleFactor(0.85)
         }
-        .frame(width: 150, height: 130)
+        .frame(width: min(150, model.spec.page.width * 0.39), height: model.spec.centered ? 146 : 130)
     }
     private static func icon(_ path: String) -> NSImage { NSWorkspace.shared.icon(forFile: path) }
 }

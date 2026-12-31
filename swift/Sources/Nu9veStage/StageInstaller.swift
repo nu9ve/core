@@ -32,7 +32,7 @@ public final class StageInstaller: NSObject, NSApplicationDelegate {
         let scale = room.height > 0 ? min(1, room.height * 0.97 / size.height, room.width * 0.97 / size.width) : 1
         let window = StageWindow(contentRect: NSRect(x: 0, y: 0, width: size.width * scale, height: size.height * scale),
                                  styleMask: [.borderless, .miniaturizable], backing: .buffered, defer: false)
-        window.title = model.say("Instalar \(model.install.app)", "Install \(model.install.app)") + (model.install.demo ? model.say(" (demostración)", " (demonstration)") : "")
+        window.title = model.windowTitle
         (window.isOpaque, window.backgroundColor, window.hasShadow) = (false, .clear, false)
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false

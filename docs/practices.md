@@ -146,6 +146,14 @@ El manifiesto:
 
 **En Windows,** el `release.ps1` común deja `<App>Setup-<versión>-windows-x64.exe`, el Setup con el paquete dentro, o `<App>-<versión>-windows-x64.zip` si el Setup de la app es una carpeta, con su `sha256` y su manifiesto ([scripts de Windows](../windows/README.md#scripts-de-windows-scriptswindows)). La versión es la de la Mac: la cuarta cifra del MSIX sólo va en `build`. Una app con otro instalador escribe los dos con `nu9ve_release.py windows <archivo> --product app --version 1.2.0 --signature …`.
 
+#### Botones y salida del instalador
+
+En [Mac](../swift/README.md#nu9vestage-instalarse-desde-el-disco) y [Windows](../windows/README.md#escena-de-un-setup-nu9vestage), el botón principal dice «Instalar» o «Actualizar» según corresponda. Al terminar dice «Abrir», con el nombre de la app si se desea. En inglés, «Install», «Update» y «Open». Comprobar los textos en cada estilo, también si la escena propone una acción de juego.
+
+**Disposición en la Mac.** En `Nu9veStage`, `StageSpec.main` reserva un espacio para la acción principal fuera de la página y `centered` centra su contenido, como `StageSpec.Main` y `Centered` en Windows. Ambas opciones son independientes. El botón debe conservar el foco, el atajo y su nombre accesible. Probar «Instalar de nuevo» y «Abrir» con el nombre de la app en los dos idiomas. En una página circular, comprobar que el contenido deja margen al aro incluso en las esquinas.
+
+**Propuesta para la próxima revisión de `Nu9veStage` y `Nu9ve.Stage`, sin prioridad.** Al abrir la app, mantener visible la ventana del instalador mientras suena el efecto `open`. Probar una breve animación de toda la ventana que termine con el sonido y varíe según el estilo. La app puede arrancar desde el clic. En silencio evitar la espera y con movimiento reducido omitir la animación.
+
 #### La ventana del `.dmg`
 
 Sin más, el `.dmg` abre una ventana blanca con la app y Aplicaciones. Con `--window <carpeta>`, `release` le pone la imagen de la app: es lo que en la Mac corresponde al Setup con identidad de Windows ([`Nu9ve.Stage`](../windows/README.md#escena-de-un-setup-nu9vestage)). macOS sólo admite ahí una imagen quieta e íconos: sin animación, música ni botones, así que la identidad va en el dibujo. Tampoco deja que un disco abra algo solo. La escena viva va dentro de la app: [`Nu9veStage`](../swift/README.md#nu9vestage-instalarse-desde-el-disco) la enseña al abrirla desde el disco, y se instala sola.
