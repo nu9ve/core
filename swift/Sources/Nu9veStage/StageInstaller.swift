@@ -78,12 +78,17 @@ public final class StageInstaller: NSObject, NSApplicationDelegate {
     private func leave(entering: Bool) {
         let model = model, window = window
         if !entering { model.sound.turn(false) }
-        if model.moves { NSAnimationContext.runAnimationGroup { $0.duration = 0.45; window?.animator().alphaValue = 0 } }
+        let fade = model.moves && !model.departing
+        if fade { NSAnimationContext.runAnimationGroup { $0.duration = 0.45; window?.animator().alphaValue = 0 } }
         Task {
-            if model.moves { try? await Task.sleep(nanoseconds: 480_000_000) }
-            window?.orderOut(nil)
-            // The entrance ends with the app already open; 4 s at most.
-            for _ in 0..<40 where entering && model.sound.busy { try? await Task.sleep(nanoseconds: 100_000_000) }
+            if fade { try? await Task.sleep(nanoseconds: 480_000_000) }
+            if !model.departing { window?.orderOut(nil) }
+            // A stalled audio device must not keep a window over the app.
+            for _ in 0..<160 {
+                guard entering, model.sound.playing, model.departing ? model.sound.entrance != nil : model.sound.busy else { break }
+                try? await Task.sleep(nanoseconds: 25_000_000)
+            }
+            if model.departing { window?.orderOut(nil) }
             model.sound.stop()
             NSApp.terminate(nil)
         }

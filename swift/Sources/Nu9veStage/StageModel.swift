@@ -38,6 +38,8 @@ final class StageModel: ObservableObject {
     @Published private(set) var painter: StagePainter?
     /// Leaving: nothing else answers.
     @Published private(set) var leaving = false
+    /// The entrance sound is driving the whole window, including its controls.
+    @Published private(set) var departing = false
     /// What the files say; the drawing goes there smoothly.
     private(set) var progress = 0.0
     /// Closes the window; true when the entrance to the app is still sounding.
@@ -212,7 +214,7 @@ final class StageModel: ObservableObject {
         }
     }
     func effect(_ name: String, gain: Float = 1) { sound.effect(name, of: style.track, gain: gain) }
-    func mute() { muted.toggle(); platter.start(); hear() }
+    func mute() { guard !leaving else { return }; muted.toggle(); platter.start(); hear() }
 
     func choose(_ next: StageStyle) {
         guard next.id != style.id, page == .welcome, !leaving, let painter = paint(next) else { return }
@@ -322,9 +324,23 @@ final class StageModel: ObservableObject {
         leaving = true
         effect("open")
         sound.leave()
+        if moves, spec.departure != nil, sound.playing, sound.entrance != nil {
+            departing = true
+            window?.ignoresMouseEvents = true
+            window?.level = .floating
+        }
         guard !install.demo else { close(true); return }
         Task {
-            do { try await install.open(); close(true) } catch { leaving = false; play(style); fail(error) }
+            do { try await install.open(); close(true) } catch {
+                if departing {
+                    departing = false
+                    window?.level = .normal
+                    window?.ignoresMouseEvents = false
+                }
+                leaving = false
+                play(style)
+                fail(error)
+            }
         }
     }
     /// While it installs, the way out is to cancel.

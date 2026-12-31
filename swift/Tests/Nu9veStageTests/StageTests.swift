@@ -613,7 +613,7 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
             try AVAudioFile(forWriting: url, settings: format.settings).write(from: buffer)
             return url
         }
-        func track(_ url: URL) -> StageTrack { StageTrack(calm: url, full: url, effects: url, intro: 0.1, loop: 0.4, beat: 0.1, slot: 0.2, names: ["a", "b"]) }
+        func track(_ url: URL) -> StageTrack { StageTrack(calm: url, full: url, effects: url, intro: 0.1, loop: 0.4, beat: 0.1, slot: 0.2, names: ["a", "b", "open"]) }
         let good = track(try write("bien.wav", rate: 44_100, seconds: 1)), slow = track(try write("mal.wav", rate: 48_000, seconds: 1))
         let sound = StageSound()
         await sound.load(good); await sound.load(slow)
@@ -637,5 +637,13 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
         sound.leave()
         _ = sound.peak(88_200)
         #expect(sound.peak(4_410) < 0.001)
+        sound.effect("open", of: good)
+        #expect(sound.entrance?.seconds == 0)
+        _ = sound.peak(4_410)
+        let cursor = try #require(sound.entrance)
+        #expect(abs(cursor.seconds - 0.1) < 0.0001 && abs(cursor.duration - 0.2) < 0.001)
+        sound.effect("b", of: good)
+        _ = sound.peak(4_411)
+        #expect(sound.entrance == nil && sound.busy, "another sound cannot extend the exit")
     }
 }

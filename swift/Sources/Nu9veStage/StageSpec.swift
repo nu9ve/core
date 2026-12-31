@@ -119,6 +119,9 @@ public struct StageSpec {
     public var centered = false
     /// A bilingual app supplies the same scene and style IDs with new words. Only the installer changes language.
     public var languagePicker: (at: CGPoint, translate: @MainActor (StageLanguage) -> StageSpec)?
+    /// Optional treatment of the complete window while the "open" effect plays. The clock is in seconds from
+    /// the first audible sample. The ordinary close, silence and Reduce Motion skip it.
+    public var departure: (@MainActor (_ scene: AnyView, _ style: StageStyle, _ seconds: Double, _ duration: Double) -> AnyView)?
     /// What the app does, in one line.
     public var what: String
     /// After the version and the place, and behind «Detalles».

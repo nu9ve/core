@@ -152,7 +152,7 @@ En [Mac](../swift/README.md#nu9vestage-instalarse-desde-el-disco) y [Windows](..
 
 **Disposición en la Mac.** En `Nu9veStage`, `StageSpec.main` reserva un espacio para la acción principal fuera de la página y `centered` centra su contenido, como `StageSpec.Main` y `Centered` en Windows. Ambas opciones son independientes. El botón debe conservar el foco, el atajo y su nombre accesible. Probar «Instalar de nuevo» y «Abrir» con el nombre de la app en los dos idiomas. En una página circular, comprobar que el contenido deja margen al aro incluso en las esquinas.
 
-**Propuesta para la próxima revisión de `Nu9veStage` y `Nu9ve.Stage`, sin prioridad.** Al abrir la app, mantener visible la ventana del instalador mientras suena el efecto `open`. Probar una breve animación de toda la ventana que termine con el sonido y varíe según el estilo. La app puede arrancar desde el clic. En silencio evitar la espera y con movimiento reducido omitir la animación.
+**Salida al abrir.** En la Mac, `StageSpec.departure` permite que la ventana siga visible mientras suena `open`. Coordinar el gesto de la escena con el golpe y la caída del sonido del estilo. La app arranca desde el clic. En silencio evitar la espera y con movimiento reducido omitir la animación. Probar también cerrar sin abrir y el caso en que falle el arranque. En Windows queda como propuesta.
 
 #### La ventana del `.dmg`
 

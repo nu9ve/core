@@ -8,8 +8,26 @@ struct StageView: View {
     var still = false
 
     var body: some View {
+        let size = model.spec.size
+        Group {
+            if model.departing, let departure = model.spec.departure {
+                TimelineView(.animation) { _ in
+                    if let time = model.sound.entrance {
+                        departure(AnyView(scene), model.style, time.seconds, time.duration)
+                    } else { Color.clear }
+                }
+                .allowsHitTesting(false)
+            } else { scene }
+        }
+        .frame(width: size.width, height: size.height)
+        .scaleEffect(scale)
+        .frame(width: size.width * scale, height: size.height * scale)
+        .environment(\.colorScheme, model.colors.dark ? .dark : .light)
+    }
+
+    private var scene: some View {
         let size = model.spec.size, page = model.spec.page
-        ZStack(alignment: .topLeading) {
+        return ZStack(alignment: .topLeading) {
             if let painter = model.painter {
                 if still { painter(model.frame) } else { StageScene(model: model, style: model.style, painter: painter, scale: scale).id(model.style.id).transition(.opacity) }
             }
@@ -32,9 +50,6 @@ struct StageView: View {
         }
         .frame(width: size.width, height: size.height)
         .animation(model.moves ? .easeInOut(duration: 0.35) : nil, value: model.style.id)
-        .scaleEffect(scale)
-        .frame(width: size.width * scale, height: size.height * scale)
-        .environment(\.colorScheme, model.colors.dark ? .dark : .light)
     }
 }
 

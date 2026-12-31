@@ -66,7 +66,7 @@ final class StageSound: @unchecked Sendable {
             return Array(samples[(base + max(0, (first & ~1) - 64))..<(base + min(samples.count, (last + 1) & ~1))])
         }
     }
-    private struct Voice { let samples: [Float]; let gain: Float; var at = 0 }
+    private struct Voice { let samples: [Float]; let gain: Float; let entrance: Bool; var at = 0 }
     private struct Playing { let take: Take; var at = 0, part = 0.0, gain: Float = 0, leaving = false }
 
     // Everything below is read and written under `lock`, except `engine`, which only the main actor touches.
@@ -112,13 +112,21 @@ final class StageSound: @unchecked Sendable {
             guard masterGoal > 0, let track, let effects = takes[track]?.effects,
                   let samples = effects[name] ?? Self.variants(name, in: track.names).randomElement().flatMap({ effects[$0] }), !samples.isEmpty else { return }
             if voices.count > 11 { voices.removeFirst() }
-            voices.append(Voice(samples: samples, gain: gain))
+            voices.append(Voice(samples: samples, gain: gain, entrance: name == "open"))
         }
     }
     static func variants(_ name: String, in names: [String]) -> [String] {
         names.filter { $0.hasPrefix(name) && $0.count > name.count && $0.dropFirst(name.count).allSatisfy(\.isNumber) }
     }
     var on: Bool { lock.withLock { masterGoal > 0 } }
+    @MainActor var playing: Bool { engine?.isRunning == true }
+    /// The cursor of the trimmed stereo entrance, independent of any other voice or of the music's speed.
+    var entrance: (seconds: Double, duration: Double)? {
+        lock.withLock {
+            guard masterGoal > 0, let voice = voices.last(where: { $0.entrance }) else { return nil }
+            return (Double(voice.at) / (2 * Self.rate), Double(voice.samples.count) / (2 * Self.rate))
+        }
+    }
     /// An effect still sounds, and there is somewhere for it to sound.
     var busy: Bool { lock.withLock { masterGoal > 0 && !voices.isEmpty } }
     @MainActor func stop() { engine?.stop(); engine = nil }
