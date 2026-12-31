@@ -143,10 +143,11 @@ El instalador nativo de MSIX (App Installer) no se puede personalizar. Para que 
 - **Idioma:** la app dice en cuál habla el Setup y da sus textos en el mismo; sin decirlo, español. Las palabras del instalador, sus números y `--quiet` van en ese idioma. Lo que Windows explica de un error llega en el de Windows.
 - **Duración:** la escena sube con la música, así que una instalación dura en pantalla al menos ocho pulsos. El porcentaje nunca va por delante del de Windows, y cerrar durante esa subida deja la app instalada. Con las animaciones apagadas o con `--quiet` no se espera nada.
 - **Acceso directo en el escritorio:** **puede** ofrecerlo, si la app lo pide. La persona lo marca en la primera página; llega sin marcar. **No debe** crearse con `--quiet`, ni repetirse o volver a ponerse al actualizar.
+- **Salida:** al abrir la app, la ventana **puede** irse con un gesto mientras suena su entrada. La app arranca desde el clic, la ventana no le quita los clics y, si la app no abre, vuelve y lo dice. En silencio o con las animaciones apagadas se cierra sin esperar.
 - **Debe seguir siendo un instalador honesto:**
   - Firmado.
   - El botón que instala dice «Instalar», o «Actualizar» sobre una versión anterior: el tema de la app va en el dibujo, no en esa palabra.
-  - Si la PC ya tiene una versión más nueva, lo dice y ofrece abrirla en lugar de instalar.
+  - Si la PC ya tiene esa versión o una más nueva, lo dice y ofrece abrirla en lugar de instalar. Con la misma, sólo instala si queda una app anterior por quitar.
   - Instala con la API de paquetes (`PackageManager`), igual que `Add-AppxPackage`.
   - Muestra qué instala, dónde, la versión y las atribuciones.
   - Progreso real, Cancelar y errores en palabras.

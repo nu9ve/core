@@ -141,6 +141,17 @@ public class PackageIdentityTests
     }
 
     [Theory]
+    [InlineData(PackageUpgrade.Older, 0, true)]
+    [InlineData(PackageUpgrade.Older, 1, true)]
+    [InlineData(PackageUpgrade.Same, 0, true)]
+    // The old one is still there: installing again is what takes it away.
+    [InlineData(PackageUpgrade.Same, 1, false)]
+    [InlineData(PackageUpgrade.Newer, 0, false)]
+    [InlineData(PackageUpgrade.New, 0, false)]
+    [InlineData(PackageUpgrade.Unknown, 0, false)]
+    public void OffersToOpenWhenThereIsNothingToInstall(PackageUpgrade upgrade, int replaced, bool expected) => Assert.Equal(expected, upgrade.Settled(replaced));
+
+    [Theory]
     [InlineData(null, PackageUpgrade.New)]
     [InlineData("0.32.0.6", PackageUpgrade.Newer)]
     [InlineData("0.32.0.7", PackageUpgrade.Same)]

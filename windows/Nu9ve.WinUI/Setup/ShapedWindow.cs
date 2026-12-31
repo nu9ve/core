@@ -94,6 +94,32 @@ public static partial class ShapedWindow
         InputNonClientPointerSource.GetForWindowId(window.AppWindow.Id).SetRegionRects(NonClientRegionKind.Caption, rects);
     }
 
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static partial nint GetWindowLongPtr(nint hwnd, int index);
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    private static partial nint SetWindowLongPtr(nint hwnd, int index, nint value);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetLayeredWindowAttributes(nint hwnd, uint key, byte alpha, uint flags);
+
+    const int ExtendedStyle = -20;
+    const nint ClickThrough = 0x00080020; // WS_EX_LAYERED | WS_EX_TRANSPARENT: only together do they give clicks to another process.
+
+    /// <summary>
+    /// While <paramref name="on"/>, the window is a picture over the others: it stays above the app that opens under it
+    /// and the clicks go to what is behind.
+    /// </summary>
+    public static void Ghost(Window window, bool on)
+    {
+        if (window.AppWindow.Presenter is OverlappedPresenter presenter) presenter.IsAlwaysOnTop = on;
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
+        var style = GetWindowLongPtr(hwnd, ExtendedStyle);
+        _ = SetWindowLongPtr(hwnd, ExtendedStyle, on ? style | ClickThrough : style & ~ClickThrough);
+        if (on) _ = SetLayeredWindowAttributes(hwnd, 0, 255, 2);
+    }
+
     /// <summary>Minimizes the window: a shaped Setup draws its own − button.</summary>
     public static void Minimize(Window window) => (window.AppWindow.Presenter as OverlappedPresenter)?.Minimize();
 }

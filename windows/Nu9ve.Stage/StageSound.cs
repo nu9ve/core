@@ -47,7 +47,7 @@ public sealed partial class StageSound : IDisposable
         public readonly long End = (long)Math.Round((track.Intro + track.Loop + 0.3) * Rate);
     }
 
-    sealed class Voice(float[] samples, float gain) { public readonly float[] Samples = samples; public readonly float Gain = gain; public int At; }
+    sealed class Voice(float[] samples, float gain, bool entrance) { public readonly float[] Samples = samples; public readonly float Gain = gain; public readonly bool Entrance = entrance; public int At; }
     sealed class Playing(Take take) { public readonly Take Take = take; public long At; public double Part; public float Gain; public bool Leaving; }
 
     readonly object sync = new();
@@ -122,8 +122,20 @@ public sealed partial class StageSound : IDisposable
                 samples = take.Effects[name + Math.Clamp(variant ?? random.Next(count), 0, count - 1)];
             }
             if (voices.Count > 11) voices.RemoveAt(0);
-            voices.Add(new(samples, (float)gain));
+            voices.Add(new(samples, (float)gain, name == "open"));
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Where the entrance to the app (<c>open</c>) goes and how long it is, in seconds, whatever else sounds; null when it
+    /// does not sound: in silence, without a device, or once it ended.
+    /// </summary>
+    public (double Seconds, double Duration)? Entrance
+    {
+        get
+        {
+            lock (sync) return graph is not null && masterGoal > 0 && voices.FindLast(v => v.Entrance) is { } voice ? StagePace.Clock(voice.At, voice.Samples.Length, Rate) : null;
         }
     }
 

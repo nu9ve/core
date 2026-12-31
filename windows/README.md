@@ -80,7 +80,7 @@ bar.Actions = new NuProfileMenu(new ProfileMenuState(profiles, currentId, others
 
 `ThemeService` no dibuja «Contraste» con los skins del catálogo: `Contrasts` se pasa sólo si los roles de la app lo aplican. Los perfiles los da el motor de la app, ya en su orden; aquí no se lee `profiles.json`.
 
-`NuSlider`, `NuSegments`, `NuLevelMeter`, `NuAppearancePage` y `NuProfileMenu` están comprobados por el compilador de C# y sus reglas, por las pruebas portables. **Falta abrirlos en Windows:** ratón, rueda, Narrador, texto grande y alto contraste.
+`NuLevelMeter` ya se vio en Windows, horizontal y vertical, con su zona cálida y su pico, en el skin de cristal; faltan los demás skins, Narrador y alto contraste. `NuSlider`, `NuSegments`, `NuAppearancePage` y `NuProfileMenu` están comprobados por el compilador de C# y sus reglas, por las pruebas portables. **Falta abrirlos en Windows:** ratón, rueda, Narrador, texto grande y alto contraste.
 
 La UI no compila en macOS (el compilador de XAML necesita Windows): estos controles se prueban en el PC; lo que deciden (superficies y contraste) está en `SurfaceChrome` y se prueba en `Nu9ve.Core.Portable.Tests`.
 
@@ -208,7 +208,7 @@ ShapedWindow.Apply(window, width, height, scale, outline, [(0, 0, width - 160, 6
 ShapedWindow.Reshape(window, width, height, newScale, outline, [(0, 0, width - 160, 64)]); // XamlRoot.Changed con otra escala
 ```
 
-Las reglas puras se prueban en `Nu9ve.Setup.Tests` (`net10.0`, compila esos cuatro archivos enlazados y los puros de la escena; también los dos idiomas, el acceso directo y la duración), en cualquier sistema: `dotnet test windows\Nu9ve.Setup.Tests`. Sin probar todavía en una app: la instalación real con un paquete firmado y el paso de UAC. Falta ver en Windows el acceso directo, también si queda en el escritorio al desinstalar la app.
+Las reglas puras se prueban en `Nu9ve.Setup.Tests` (`net10.0`, compila esos cuatro archivos enlazados y los puros de la escena; también los dos idiomas, el acceso directo y la duración), en cualquier sistema: `dotnet test windows\Nu9ve.Setup.Tests`. Sin probar todavía con una app de prueba: el paso de UAC. **Windows no quita el acceso directo al desinstalar la app:** queda en el escritorio, sin nada que abrir.
 
 ## Escena de un Setup (`Nu9ve.Stage`)
 
@@ -216,7 +216,7 @@ Todo lo que un Setup con identidad repite cuando su ventana es un dibujo vivo. L
 
 | Pieza | Qué hace |
 | --- | --- |
-| Duración y versión | Una instalación dura en pantalla al menos ocho pulsos de la música del estilo (`StagePace.Least`; medio segundo por pulso si no tiene), nada con las animaciones de Windows apagadas o con `--quiet`; cancelar y fallar no esperan. Con una versión más nueva ya instalada, la bienvenida lo dice y ofrece «Abrir la que tengo». Las dos valen para todos, sin pedirlas |
+| Duración y versión | Una instalación dura en pantalla al menos ocho pulsos de la música del estilo (`StagePace.Least`; medio segundo por pulso si no tiene), nada con las animaciones de Windows apagadas o con `--quiet`; cancelar y fallar no esperan. Con esa misma versión ya instalada, la bienvenida lo dice y ofrece «Abrir», porque Windows no la repite; con una más nueva, «Abrir la que tengo». Si con la misma todavía hay una app anterior por quitar (`Former`), sigue diciendo «Instalar» y la quita. Las dos valen para todos, sin pedirlas |
 | `StageSetup` | `Run(args, exe, "app-*.msix", spec, () => new App())` desde `Main` y `Open()` desde `OnLaunched`. Resuelve los argumentos, encuentra el paquete (el que lleva dentro o el que tiene al lado), dice si hace falta Windows 11, atiende `--quiet` sin ventana y devuelve `InstallerExit`. Con `packages: null` sólo instala el que lleva dentro; si tampoco lo hay, es demostración. `Run(…, demo => spec, …)` cuando los textos cambian en una demostración |
 | `SetupPayload` y `SetupPayload.targets` | El Setup de un solo archivo ([abajo](#un-solo-archivo)) |
 | `StageWindow` | Las páginas (bienvenida con la elección de estilo, instalando, listo, no puedo empezar), silenciar, minimizar y cerrar, Esc, Narrador, alto contraste y pantallas bajas |
@@ -226,6 +226,7 @@ Todo lo que un Setup con identidad repite cuando su ventana es un dibujo vivo. L
 | `StageSpec.Keep` | Guarda el estilo elegido para la app. Sin él, el estilo es sólo del Setup y la página final no promete que la app abra así |
 | `StageSpec.Language` | El idioma de lo que dice el instalador, también sus errores, sus números y `--quiet`: `StageLanguage.En`, o `StageLanguages.Shown` para seguir a Windows. La app da sus textos en el mismo. Sin él, español. `Question`, `Later` y los `Install`, `Open` y `Ready` de cada estilo son del instalador mientras la app no ponga los suyos |
 | `StageSpec.Shortcut` | `new StageShortcut()` ofrece en la primera página un acceso directo en el escritorio, sin marcar. Sólo la primera vez que se instala: al actualizar no se ofrece ni se toca el que haya. Nunca con `--quiet`; una demostración lo muestra y no crea nada. Si no se pudo crear, o ya había uno con ese nombre, lo dice la página final. Sin él, el Setup no lo menciona |
+| `StageSpec.Departure` | Cómo se va la ventana entera mientras suena `open`, en vez de cerrarse al momento: la app la pinta en cada cuadro desde un `StageDeparture` (`Window`, la escena viva con su página y sus botones; `Place`; el estilo; `Seconds`, `Duration` y `Part`, el reloj de las muestras que ya sonaron, sin temporizador propio). Lo que no pinta deja ver lo de atrás, y nada se ve fuera de `Outline`. La app abre desde el clic, por debajo; la ventana queda encima sin recibir clics y se va cuando el sonido termina (4 s como máximo). Si la app no abre, la ventana vuelve y lo dice. Cerrar sin abrir, el silencio, un estilo sin `open` y las animaciones apagadas lo omiten. La demostración sale igual, sin abrir nada. Es el par de `departure` en la Mac |
 | `StageSpec.Check` | Lo que le falta a esta PC para la app, en palabras. Se pregunta una vez, antes de abrir; la ventana sólo lo dice y `--quiet` devuelve 1 |
 | `StageView` | Pinta la escena por cuadro sobre una cadena transparente; cada cuadro se pinta aparte y se entrega completo. `Flash` es un velo que se apaga |
 | `StageFrame`, `StagePace` | De qué pinta una escena: `Time`, `Delta`, `Progress`, `Step`, `Drive` (0.06 en reposo, sube con el progreso, 1 al terminar), `Beat`, `Level` y 16 `Bands`. `StagePace` es puro |
@@ -233,7 +234,7 @@ Todo lo que un Setup con identidad repite cuando su ventana es un dibujo vivo. L
 | `StageFrame.Pointer`, `Press`, `Held`, `Sound`; `StageScene.Pads` | Una escena que responde al ratón: dónde está sobre el dibujo (también sobre lo que arrastra la ventana), qué se pulsó de sus `Pads` y con qué efecto de su música contesta. Mientras la mano no suelta, `Held` lo dice y `Pointer` la sigue aunque salga de la ventana: así se agarra y se arrastra algo del dibujo. Los `Pads` no pueden estar en `StageSpec.Drag`, que se queda con los clics. Con las animaciones de Windows apagadas no llega nada |
 | `StageScene.Insert` | Lo que una escena le hace a su música mientras suena, como un ecualizador que se mueve con la mano: recibe cada muestra, izquierda y derecha, antes de los efectos y del volumen. Corre en el hilo del sonido: no espera, no reserva memoria y no toca la ventana. Sin nada que hacer **debe** dejar la muestra igual, y no subir el volumen más que un poco. Sin `Insert`, la música es la del archivo |
 | `StageArt` | Una capa desde `nombre.jpg` y su alfa `nombre-alfa.png`, a la escala de la pantalla; `Shadow` la suaviza |
-| `StageSound` | Un `StageTrack`: dos tomas del mismo largo (tranquila y llena) que se cruzan con el progreso, ciclo exacto a la muestra y una tira de efectos con nombre. `open` es la entrada a la app: al pulsar el botón que la abre suena el clic, la ventana se va cuando la app ya abrió y la entrada termina sola (4 s como máximo); sin ese efecto, o en silencio, sólo se cierra. Cerrar sin abrir no suena. La demostración sale igual, sin abrir nada. Los `.m4a` se decodifican a 44.1 kHz por su nombre y `StageWave` (puro) lo comprueba: a otra frecuencia los efectos salen corridos y la música lenta. Sin sonido el Setup sigue igual |
+| `StageSound` | Un `StageTrack`: dos tomas del mismo largo (tranquila y llena) que se cruzan con el progreso, ciclo exacto a la muestra y una tira de efectos con nombre. `open` es la entrada a la app: al pulsar el botón que la abre suena el clic, la ventana se va cuando la app ya abrió y la entrada termina sola (4 s como máximo); con `StageSpec.Departure` empieza en el clic y la ventana se va con ella, y `Entrance` dice por dónde va; sin ese efecto, o en silencio, sólo se cierra. Cerrar sin abrir no suena. La demostración sale igual, sin abrir nada. Los `.m4a` se decodifican a 44.1 kHz por su nombre y `StageWave` (puro) lo comprueba: a otra frecuencia los efectos salen corridos y la música lenta. Sin sonido el Setup sigue igual |
 | `ClearBackdrop` | Ventana transparente por pixel, sin el marco de diálogo |
 
 ### Un solo archivo
@@ -250,7 +251,7 @@ WinUI y .NET van sin comprimir, porque [el contrato](../contracts/windows-app-v1
 
 `NU9VE_SETUP_SILENT=1` abre sin sonido, para quien sólo mira la ventana desde un script. Una lista hacia un tipo de WinRT va como arreglo: CsWinRT rechaza las expresiones de colección hacia interfaces de sólo lectura.
 
-Probado en Windows 11 (22000) a 100 %, con la demostración: cambio de estilo, avance, cancelar, detalles y final. Sin probar: la espera de `Before` en pantalla, alto contraste, otras escalas, Narrador escuchado y Windows 10.
+Probado en Windows 11 (22000) a 100 %, con una app de prueba firmada: instalar, actualizar, cancelar, cerrar durante la subida, la misma versión, una más nueva, quitar la anterior, `--quiet`, el acceso directo, los dos idiomas, y la salida con `Departure`, en silencio y con una app que no abre. Sin probar: las animaciones apagadas, la espera de `Before` en pantalla, alto contraste, otras escalas, Narrador escuchado y Windows 10.
 
 ## Scripts de Windows (`scripts/windows/`)
 

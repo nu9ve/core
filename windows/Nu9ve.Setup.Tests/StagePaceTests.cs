@@ -37,6 +37,19 @@ public class StagePaceTests
     }
 
     [Fact]
+    public void The_way_out_goes_by_the_samples_of_its_sound()
+    {
+        // Stereo: two samples for each instant.
+        Assert.Equal((0, 2), StagePace.Clock(at: 0, length: 176_400, rate: 44_100));
+        Assert.Equal((0.5, 2), StagePace.Clock(at: 44_100, length: 176_400, rate: 44_100));
+        Assert.Equal((2, 2), StagePace.Clock(at: 200_000, length: 176_400, rate: 44_100));
+        Assert.Equal(0.25, StagePace.Part(0.5, 2));
+        Assert.Equal(1, StagePace.Part(3, 2));
+        Assert.Equal(0, StagePace.Part(-1, 2));
+        Assert.Equal(1, StagePace.Part(0, 0));
+    }
+
+    [Fact]
     public void Eases_the_same_at_any_frame_rate()
     {
         double fast = 0, slow = 0;

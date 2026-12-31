@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Windows.Graphics.DirectX;
+using Windows.Storage.Streams;
 using Windows.UI;
 
 namespace Nu9ve.Stage;
@@ -21,6 +22,11 @@ public sealed partial class StageView : IDisposable
     CanvasSwapChain? chain;
     // Each frame is painted here and handed over whole: with the swap chain alone, one frame in a thousand was seen half painted.
     CanvasRenderTarget? canvas;
+    // Only while it leaves: the window in the units of the drawing, and the picture of its page and buttons.
+    CanvasRenderTarget? whole;
+    CanvasBitmap? controls;
+    Action<CanvasDrawingSession, StageDeparture>? gesture;
+    StageStyle? style;
     StageScene? scene;
     double scale, last, drawn, flash, progress, idle;
     bool running;
@@ -93,6 +99,31 @@ public sealed partial class StageView : IDisposable
         drawn = 0;
     }
 
+    /// <summary>The window is leaving (<see cref="StageSpec.Departure"/>).</summary>
+    public bool Departing => gesture is not null;
+
+    /// <summary>
+    /// From now on each frame is the whole window as <paramref name="how"/> paints it, by the clock of <see cref="StageSound.Entrance"/>.
+    /// </summary>
+    /// <param name="page">The controls over the drawing, which the window hides: premultiplied BGRA of <paramref name="across"/> × <paramref name="down"/> pixels.</param>
+    public void Depart(Action<CanvasDrawingSession, StageDeparture> how, StageStyle style, IBuffer page, int across, int down)
+    {
+        Stay();
+        var device = CanvasDevice.GetSharedDevice();
+        controls = CanvasBitmap.CreateFromBytes(device, page, across, down, DirectXPixelFormat.B8G8R8A8UIntNormalized);
+        whole = new CanvasRenderTarget(device, (float)width, (float)height, (float)(96 * scale));
+        (this.style, gesture) = (style, how);
+    }
+
+    /// <summary>The window does not leave after all.</summary>
+    public void Stay()
+    {
+        gesture = null;
+        whole?.Dispose();
+        controls?.Dispose();
+        (whole, controls) = (null, null);
+    }
+
     public void Run(bool on)
     {
         if (on == running) return;
@@ -107,6 +138,9 @@ public sealed partial class StageView : IDisposable
         if (now - drawn < (Moves ? 0.0125 : 0.25)) return;
         Paint(now);
     }
+
+    /// <summary>One frame now, on its own clock.</summary>
+    internal void Paint() => Paint(clock.Elapsed.TotalSeconds);
 
     /// <summary>One frame now: also what a capture without a screen asks for.</summary>
     public void Paint(double now)
@@ -142,11 +176,12 @@ public sealed partial class StageView : IDisposable
         var watch = Stopwatch.GetTimestamp();
         try
         {
-            using (var session = canvas.CreateDrawingSession())
+            var unit = System.Numerics.Matrix3x2.CreateScale((float)(Panel.Width / width));
+            using (var session = (whole ?? canvas).CreateDrawingSession())
             {
                 session.Clear(Color.FromArgb(0, 0, 0, 0));
-                var unit = (float)(Panel.Width / width);
-                session.Transform = System.Numerics.Matrix3x2.CreateScale(unit);
+                // The whole window is already in the units of the drawing.
+                if (whole is null) session.Transform = unit;
                 scene.Draw(session, Frame);
                 if (flash > 0.01)
                 {
@@ -154,7 +189,16 @@ public sealed partial class StageView : IDisposable
                     var all = new Rect(0, 0, width, height);
                     session.DrawImage(light, all, all, (float)Math.Min(1, flash), CanvasImageInterpolation.NearestNeighbor, CanvasComposite.SourceAtop);
                 }
+                if (controls is not null) session.DrawImage(controls, new Rect(0, 0, width, height));
             }
+            if (gesture is not null && whole is not null)
+                using (var session = canvas.CreateDrawingSession())
+                {
+                    session.Clear(Color.FromArgb(0, 0, 0, 0));
+                    session.Transform = unit;
+                    // Once the entrance ended there is no window left, though the app may still be opening.
+                    if (sound.Entrance is { } at) gesture(session, new(whole, new Rect(0, 0, width, height), style!, Frame, at.Seconds, at.Duration));
+                }
             using (var session = chain.CreateDrawingSession(Color.FromArgb(0, 0, 0, 0)))
                 session.DrawImage(canvas, 0, 0, canvas.Bounds, 1, CanvasImageInterpolation.NearestNeighbor, CanvasComposite.Copy);
             chain.Present();
@@ -163,6 +207,8 @@ public sealed partial class StageView : IDisposable
         catch (Exception error) when (CanvasDevice.GetSharedDevice().IsDeviceLost(error.HResult))
         {
             CanvasDevice.GetSharedDevice().RaiseDeviceLost();
+            // Its pictures went with the device: the window just goes.
+            Stay();
             Lost?.Invoke();
         }
         Cost = Stopwatch.GetElapsedTime(watch).TotalMilliseconds;
@@ -174,6 +220,7 @@ public sealed partial class StageView : IDisposable
     public void Dispose()
     {
         Run(false);
+        Stay();
         Panel.RemoveFromVisualTree();
         chain?.Dispose();
         canvas?.Dispose();

@@ -1,3 +1,4 @@
+using Microsoft.Graphics.Canvas;
 using Nu9ve.WinUI.Setup;
 using Windows.Foundation;
 
@@ -117,6 +118,13 @@ public sealed record StageSpec
     /// promise that the app opens with it; <see cref="Question"/> should not either.
     /// </summary>
     public Action<StageStyle>? Keep { get; init; }
+    /// <summary>
+    /// How the whole window leaves while <c>open</c> sounds, painted once per frame (<see cref="StageDeparture"/>); what it
+    /// does not paint shows what is behind, and nothing is seen outside <see cref="Outline"/>. The app opens at the same
+    /// time, below, and clicks are already its own. If it does not open, the window comes back. Closing without opening,
+    /// silence, a style without that effect and Windows' animations turned off skip it. Null: the window goes at once.
+    /// </summary>
+    public Action<CanvasDrawingSession, StageDeparture>? Departure { get; init; }
     /// <summary>Offers a shortcut on the desktop, <c>new()</c>. Null: the Setup does not mention it.</summary>
     public StageShortcut? Shortcut { get; init; }
 

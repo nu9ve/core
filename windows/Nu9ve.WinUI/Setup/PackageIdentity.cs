@@ -97,3 +97,12 @@ public sealed record PackageIdentity(string Name, string Version, string Publish
 
 /// <summary>A package against the installed version.</summary>
 public enum PackageUpgrade { New, Newer, Same, Older, Unknown }
+
+public static class PackageUpgrades
+{
+    /// <summary>
+    /// There is nothing to install, only to open what the PC has: a newer version, or this same one, which Windows does not
+    /// repeat. With this one and others still to be taken away (<paramref name="replaced"/>) there is something left to do.
+    /// </summary>
+    public static bool Settled(this PackageUpgrade upgrade, int replaced) => upgrade == PackageUpgrade.Older || upgrade == PackageUpgrade.Same && replaced == 0;
+}

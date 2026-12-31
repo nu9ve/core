@@ -60,10 +60,12 @@ public sealed partial class StageWindow : Window
     string? failure;
     /// <summary>Opening the app; leaving into it, with its entrance still sounding.</summary>
     bool opening, leaving;
+    /// <summary>Since <see cref="DepartAsync"/> began.</summary>
+    readonly Stopwatch departing = new();
     /// <summary>The app is in place and its install still rises on screen (<see cref="StagePace.Least"/>).</summary>
     bool settling;
-    /// <summary>The PC has a newer version: nothing to install, only to open it.</summary>
-    bool newer;
+    /// <summary>The PC already has this version, or a newer one: nothing to install, only to open it (<see cref="PackageUpgrades.Settled"/>).</summary>
+    bool settled;
     /// <summary>The shortcut on the desktop: it is offered, and the person ticked it.</summary>
     bool offered, desktop;
     /// <summary>On the welcome page, or on the wait in its place; asking what stands in the way; closed.</summary>
@@ -88,6 +90,8 @@ public sealed partial class StageWindow : Window
         desk.HorizontalAlignment = HorizontalAlignment.Left;
         desk.VerticalAlignment = VerticalAlignment.Top;
         desk.RenderTransform = fit;
+        // A picture of the desk (DepartAsync) is cut to what it holds: this makes it the whole drawing. Clicks do not see it.
+        desk.Children.Add(new Microsoft.UI.Xaml.Shapes.Rectangle { Width = spec.Width, Height = spec.Height, Fill = new SolidColorBrush(Microsoft.UI.Colors.Transparent), IsHitTestVisible = false });
         (page.Width, page.Height) = (spec.Page.Width, spec.Page.Height);
         Canvas.SetLeft(page, spec.Page.X);
         Canvas.SetTop(page, spec.Page.Y);
@@ -293,17 +297,21 @@ public sealed partial class StageWindow : Window
 
     void Leave()
     {
+        if (leaving) return;
         if (installing is not null) installing.Cancel();
         else Close();
     }
 
     /// <summary>
-    /// The way out into the app: the window goes at once and its entrance (<c>open</c>) ends of its own accord. A style
-    /// without that effect, or a Setup in silence, just closes.
+    /// The way out into the app: with <see cref="StageSpec.Departure"/> the window leaves with its entrance (<c>open</c>);
+    /// otherwise it goes at once and the entrance ends of its own accord. A style without that effect, or a Setup in
+    /// silence, just closes.
     /// </summary>
     async Task EnterAppAsync()
     {
         if (leaving) return;
+        if (await DepartAsync()) { await GoneAsync(); return; }
+        if (leaving || closed) return;
         leaving = true;
         sound.Stop();
         if (Effect("open"))
@@ -313,6 +321,58 @@ public sealed partial class StageWindow : Window
             await sound.DrainAsync(TimeSpan.FromSeconds(4));
         }
         if (!closed) Close();
+    }
+
+    /// <summary>
+    /// Starts <c>open</c> and the gesture of <see cref="StageSpec.Departure"/> with it. False when there is none, or nothing
+    /// to hear or to move: then nothing has changed.
+    /// </summary>
+    async Task<bool> DepartAsync()
+    {
+        if (spec.Departure is not { } how || !view.Moves || muted) return false;
+        var picture = new RenderTargetBitmap();
+        global::Windows.Storage.Streams.IBuffer pixels;
+        try
+        {
+            await picture.RenderAsync(desk);
+            pixels = await picture.GetPixelsAsync();
+        }
+        catch (Exception error) when (error is System.Runtime.InteropServices.COMException or ArgumentException) { return false; }
+        if (closed || leaving || muted || picture.PixelWidth == 0 || !Effect("open") || sound.Entrance is null) return false;
+        leaving = true;
+        departing.Restart();
+        sound.Stop();
+        view.Depart(how, style, pixels, picture.PixelWidth, picture.PixelHeight);
+        view.Paint();
+        Answers(false);
+        return true;
+    }
+
+    /// <summary>The app is open: the window closes when its entrance ends, and before if the audio device stalled.</summary>
+    async Task GoneAsync()
+    {
+        while (!closed && view.Departing && sound.Entrance is not null && departing.Elapsed < TimeSpan.FromSeconds(4)) await Task.Delay(25);
+        if (closed) return;
+        view.Run(false);
+        AppWindow.Hide();
+        await sound.DrainAsync(TimeSpan.FromSeconds(4) - departing.Elapsed);
+        if (!closed) Close();
+    }
+
+    /// <summary>The app did not open: the window is here again, as it was.</summary>
+    void Return()
+    {
+        leaving = false;
+        view.Stay();
+        Answers(true);
+        if (style.Track is { } track) _ = sound.PlayAsync(track);
+    }
+
+    /// <summary>Whether the window answers. When it does not, it is only a drawing over the app that opens, and lets clicks through.</summary>
+    void Answers(bool on)
+    {
+        desk.Visibility = platter.Visibility = pads.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        ShapedWindow.Ghost(this, !on);
     }
 
     // ---------- Controls ----------
@@ -570,19 +630,20 @@ public sealed partial class StageWindow : Window
         // Windows takes these for other apps; the person sees one that is replaced.
         replaced = package is null ? [] : StageSetup.Replaced(package, spec);
         var upgrade = package?.Upgrade(installed) ?? PackageUpgrade.New;
-        newer = upgrade == PackageUpgrade.Older;
+        settled = upgrade.Settled(replaced.Length);
         offered = StageShortcut.Offers(spec.Shortcut, upgrade, replaced.Length);
         // What stands in the way of installing does not matter when there is nothing to install.
-        if (wait is not null && !newer) { Waiting(wait); return; }
+        if (wait is not null && !settled) { Waiting(wait); return; }
         var version = package is null ? L("Demostración: no instala nada", "Demonstration: it installs nothing") : upgrade switch
         {
             PackageUpgrade.Newer => L($"{package.Version}, la nueva; tienes la {installed}", $"{package.Version}, the new one; you have {installed}"),
+            PackageUpgrade.Same when replaced is [var one, ..] => L($"{package.Version}, la que ya tienes; quita tu {one.Label} {one.Version}", $"{package.Version}, the one you have; it removes your {one.Label} {one.Version}"),
             PackageUpgrade.Same => L($"{package.Version}, la que ya tienes: Windows no la repite", $"{package.Version}, the one you have: Windows does not repeat it"),
             PackageUpgrade.Older => L($"{package.Version}, más vieja que tu {installed}: Windows no la instala", $"{package.Version}, older than your {installed}: Windows does not install it"),
             _ when replaced is [var one, ..] => L($"{package.Version}, la nueva; quita tu {one.Label} {one.Version}", $"{package.Version}, the new one; it removes your {one.Label} {one.Version}"),
             _ => $"{package.Version}, {package.SizeIn(spec.Speaks)}",
         };
-        var title = Heading($"{L("Instalar", "Install")} {style.AppName}");
+        var title = Heading(settled ? L($"Ya tienes {style.AppName}", $"You already have {style.AppName}") : $"{L("Instalar", "Install")} {style.AppName}");
         if (!spec.Centered) title.Margin = new Thickness(0, 0, 120, 0);
         var what = Text(spec.What);
         what.Margin = new Thickness(0, 5, 0, 7);
@@ -605,12 +666,12 @@ public sealed partial class StageWindow : Window
         details.Flyout = Details();
         details.HorizontalAlignment = HorizontalAlignment.Left;
         details.Click += (_, _) => Effect("select");
-        if (newer)
+        if (settled)
         {
             // Nothing starts from here, so there is no style to choose either.
             Page([title, what, facts], details, Act(L("Ahora no", "Not now"), Leave, key: "C"),
-                Act(L("Abrir la que tengo", "Open the one I have"), () => _ = StartAsync(), main: true, key: L("A", "O")));
-            Say($"{Title}. {version}");
+                Act(upgrade == PackageUpgrade.Same ? L("Abrir", "Open") : L("Abrir la que tengo", "Open the one I have"), () => _ = StartAsync(), main: true, key: L("A", "O")));
+            Say($"{title.Text}. {version}");
             return;
         }
         Page([title, what, facts, question, choices, .. offered ? [Shortcut()] : Array.Empty<UIElement>()], details, Act(L("Ahora no", "Not now"), Leave, key: "C"),
@@ -701,7 +762,7 @@ public sealed partial class StageWindow : Window
         if (found == wait) return;
         if (found?.Title != wait?.Title) failure = null;
         wait = found;
-        if (!newer) Welcome();
+        if (!settled) Welcome();
     }
 
     void Waiting(StageWait one)
@@ -903,26 +964,32 @@ public sealed partial class StageWindow : Window
 
     async Task StartAsync()
     {
-        if (opening) return;
+        if (opening || leaving) return;
         opening = true;
-        Effect("select");
-        var opened = await PackageInstaller.OpenAsync(spec.Identity, newer ? package?.Publisher : null);
+        var departs = await DepartAsync();
+        // Closed meanwhile: the person no longer wants it.
+        if (closed) return;
+        if (!departs) Effect("select");
+        var opened = await PackageInstaller.OpenAsync(spec.Identity, settled ? package?.Publisher : null);
         opening = false;
         if (closed) return;
-        if (opened) await EnterAppAsync();
+        if (opened && departs) await GoneAsync();
+        else if (opened) await EnterAppAsync();
         else
         {
+            if (departs) Return();
             var why = L($"No pude abrir {spec.Voice.AppName} desde aquí. Está en Inicio.", $"I could not open {spec.Voice.AppName} from here. It is in Start.");
-            if (newer) Unopened(why);
+            Unopened(why, again);
             Say(why);
         }
     }
 
-    /// <summary>The newer version did not open: here it is the only thing the page offered, so it is also seen.</summary>
-    void Unopened(string why)
+    /// <summary>The app did not open: said on a page of its own, since the button that offered it did nothing the person can see.</summary>
+    /// <param name="back">The page that offered to open it.</param>
+    void Unopened(string why, Action back)
     {
-        again = () => Unopened(why);
+        again = () => Unopened(why, back);
         home = false;
-        Page([Heading(L("No se abrió", "It did not open")), Text(why)], null, Act(L("Volver", "Back"), () => { Effect("select"); Welcome(); }), Act(L("Cerrar", "Close"), Close, main: true));
+        Page([Heading(L("No se abrió", "It did not open")), Text(why)], null, Act(L("Volver", "Back"), () => { Effect("select"); back(); }), Act(L("Cerrar", "Close"), Close, main: true));
     }
 }
