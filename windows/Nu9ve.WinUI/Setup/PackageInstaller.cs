@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Nu9ve.Shell;
+using Nu9ve.Stage;
 using Windows.Management.Deployment;
 
 namespace Nu9ve.WinUI.Setup;
@@ -31,15 +32,15 @@ public static class PackageInstaller
                 ? new(InstallerExit.Installed, InstallerTexts.Installed(voice))
                 : new(InstallerExit.Failed, InstallerTexts.Explain(code, result.ErrorText, voice), code);
         }
-        catch (OperationCanceledException) { return Cancelled; }
-        catch (COMException) when (cancellation.IsCancellationRequested) { return Cancelled; }
+        catch (OperationCanceledException) { return Cancelled(voice); }
+        catch (COMException) when (cancellation.IsCancellationRequested) { return Cancelled(voice); }
         catch (Exception error) when (error is COMException or IOException or UnauthorizedAccessException or ArgumentException)
         {
             return new(InstallerExit.Failed, InstallerTexts.Explain(error.HResult, error.Message, voice), error.HResult);
         }
     }
 
-    static InstallResult Cancelled => new(InstallerExit.Cancelled, InstallerTexts.Cancelled);
+    static InstallResult Cancelled(InstallerVoice voice) => new(InstallerExit.Cancelled, InstallerTexts.CancelledIn(voice));
 
     /// <summary>
     /// The version of the package <paramref name="identityName"/> installed for this person, or null (read-only). With
@@ -82,7 +83,7 @@ public static class PackageInstaller
     }
 
     /// <summary>Removes a package for this person, as Settings does. Null, or why it could not. What the app keeps outside its package stays.</summary>
-    public static async Task<string?> RemoveAsync(InstalledPackage package)
+    public static async Task<string?> RemoveAsync(InstalledPackage package, StageLanguage language = StageLanguage.Es)
     {
         // Windows only tells the end to an operation someone keeps: awaited loose, .NET may collect it and the end never arrives.
         var manager = new PackageManager();
@@ -90,9 +91,10 @@ public static class PackageInstaller
         try
         {
             return await InstalledPackage.RemovedAsync(EndAsync(), Gone, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(2))
-                ? null : $"Windows sigue quitando {package.Label} {package.Version} y no avisa que terminó. Si todavía la ves en Inicio, quítala en Configuración, Aplicaciones.";
+                ? null : language.Say($"Windows sigue quitando {package.Label} {package.Version} y no avisa que terminó. Si todavía la ves en Inicio, quítala en Configuración, Aplicaciones.",
+                    $"Windows is still removing {package.Label} {package.Version} and does not say it finished. If you still see it in Start, remove it in Settings, Apps.");
         }
-        catch (Exception error) when (error is COMException or UnauthorizedAccessException or ArgumentException) { return Gone() ? null : ByHand(package, error); }
+        catch (Exception error) when (error is COMException or UnauthorizedAccessException or ArgumentException) { return Gone() ? null : ByHand(package, error, language); }
         finally
         {
             GC.KeepAlive(operation);
@@ -107,21 +109,41 @@ public static class PackageInstaller
         }
     }
 
-    static string ByHand(InstalledPackage package, Exception error) =>
-        $"Windows no quitó {package.Label} {package.Version} (0x{error.HResult:X8}). Hazlo en Configuración, Aplicaciones.";
+    static string ByHand(InstalledPackage package, Exception error, StageLanguage language) =>
+        language.Say($"Windows no quitó {package.Label} {package.Version} (0x{error.HResult:X8}). Hazlo en Configuración, Aplicaciones.",
+            $"Windows did not remove {package.Label} {package.Version} (0x{error.HResult:X8}). Do it in Settings, Apps.");
 
     /// <summary>Opens the installed app from its entry in the app list, the same as Inicio. False when it could not.</summary>
-    public static async Task<bool> OpenAsync(string identityName)
+    /// <param name="publisher">Only the one of that signer; null: the last one installed.</param>
+    public static async Task<bool> OpenAsync(string identityName, string? publisher = null)
+    {
+        try { return await EntryAsync(identityName, publisher) is { } entry && await entry.LaunchAsync(); }
+        catch (Exception error) when (error is UnauthorizedAccessException or COMException) { return false; }
+    }
+
+    /// <summary>
+    /// Puts a shortcut to the installed app on this person's desktop, as dragging it there from Inicio does. One that is
+    /// already there with that name stays as it is. Null, or why it is not there, in words.
+    /// </summary>
+    /// <param name="file">Its name, with <c>.lnk</c>.</param>
+    public static async Task<string?> ShortcutAsync(string identityName, string publisher, string file, StageLanguage language = StageLanguage.Es)
     {
         try
         {
-            // The last one installed: one from another signer may still be there.
-            var package = new PackageManager().FindPackagesForUser(string.Empty).Where(p => p.Id.Name == identityName).OrderByDescending(p => p.InstalledDate).FirstOrDefault();
-            if (package is null) return false;
-            var entries = await package.GetAppListEntriesAsync();
-            return entries.Count > 0 && await entries[0].LaunchAsync();
+            if (await EntryAsync(identityName, publisher) is { } entry && await DesktopShortcut.CreateAsync(entry.AppUserModelId, file) is { } made)
+                return made ? null : language.Say("Ya había un acceso directo con ese nombre en tu escritorio y lo dejé como estaba.",
+                    "There was already a shortcut with that name on your desktop and I left it as it was.");
         }
-        catch (Exception error) when (error is UnauthorizedAccessException or COMException) { return false; }
+        catch (Exception error) when (error is UnauthorizedAccessException or COMException or IOException) { }
+        return language.Say("No pude crear el acceso directo: arrastra la app de Inicio al escritorio.", "I could not create the shortcut: drag the app from Start to the desktop.");
+    }
+
+    static async Task<Windows.ApplicationModel.Core.AppListEntry?> EntryAsync(string identityName, string? publisher)
+    {
+        // The last one installed: one from another signer may still be there.
+        var package = new PackageManager().FindPackagesForUser(string.Empty).Where(p => p.Id.Name == identityName && (publisher is null || p.Id.Publisher == publisher))
+            .OrderByDescending(p => p.InstalledDate).FirstOrDefault();
+        return package is null ? null : (await package.GetAppListEntriesAsync()).FirstOrDefault();
     }
 
     /// <summary>

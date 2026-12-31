@@ -1,4 +1,5 @@
 using Nu9ve.Shell;
+using Nu9ve.Stage;
 
 namespace Nu9ve.WinUI.Setup;
 
@@ -17,8 +18,8 @@ public static class SetupArguments
     public static readonly string[] Options = ["--package", "--skin"];
 
     /// <summary>The usage line for an executable and its skin ids: «Uso: AppSetup.exe [--package &lt;app.msix&gt;] …».</summary>
-    public static string Usage(string executable, string packageHint, IReadOnlyList<string> skins) =>
-        $"Uso: {executable} [--package <{packageHint}>] [--quiet] [--skin <{string.Join('|', skins)}>] [--demo]";
+    public static string Usage(string executable, string packageHint, IReadOnlyList<string> skins, StageLanguage language = StageLanguage.Es) =>
+        $"{language.Say("Uso", "Usage")}: {executable} [--package <{packageHint}>] [--quiet] [--skin <{string.Join('|', skins)}>] [--demo]";
 
     /// <summary>
     /// The words as this Setup reads them: <c>/quiet</c>, as other Windows installers write it, is <c>--quiet</c>. The
@@ -37,18 +38,18 @@ public static class SetupArguments
     }
 
     /// <summary>The first word the Setup does not know, or an option without its value; null when every word is known.</summary>
-    public static string? Unknown(IReadOnlyList<string> args)
+    public static string? Unknown(IReadOnlyList<string> args, StageLanguage language = StageLanguage.Es)
     {
         for (var i = 0; i < args.Count; i++)
         {
             if (Flags.Contains(args[i])) continue;
             if (Options.Contains(args[i]))
             {
-                if (i + 1 >= args.Count || args[i + 1].StartsWith("--", StringComparison.Ordinal)) return $"{args[i]} necesita un valor";
+                if (i + 1 >= args.Count || args[i + 1].StartsWith("--", StringComparison.Ordinal)) return language.Say($"{args[i]} necesita un valor", $"{args[i]} needs a value");
                 i++;
                 continue;
             }
-            return $"No conozco «{args[i]}»";
+            return language.Say($"No conozco «{args[i]}»", $"I don’t know “{args[i]}”");
         }
         return null;
     }
@@ -59,17 +60,17 @@ public static class SetupArguments
     /// cannot run. A skin outside <paramref name="skins"/> is a problem too (null: any).
     /// </summary>
     public static (InstallerArguments Arguments, string? Problem) Resolve(IReadOnlyList<string> args, string usage, Func<string?> beside,
-        Func<string, bool> exists, IReadOnlyCollection<string>? skins = null)
+        Func<string, bool> exists, IReadOnlyCollection<string>? skins = null, StageLanguage language = StageLanguage.Es)
     {
-        if (Unknown(args) is { } unknown) return (InstallerArguments.Parse(args), $"{unknown}. {usage}");
+        if (Unknown(args, language) is { } unknown) return (InstallerArguments.Parse(args), $"{unknown}. {usage}");
         var demo = args.Contains("--demo");
-        if (demo && args.Contains("--package")) return (InstallerArguments.Parse(args), $"--demo no lleva --package. {usage}");
+        if (demo && args.Contains("--package")) return (InstallerArguments.Parse(args), $"{language.Say("--demo no lleva --package", "--demo does not take --package")}. {usage}");
         var effective = args.ToList();
         if (!demo && !args.Contains("--package") && beside() is { } found) effective.AddRange(new[] { "--package", found });
         var parsed = InstallerArguments.Parse(effective);
-        if (demo && parsed.Quiet) return (parsed, $"--quiet instala un paquete; la demostración sólo tiene ventana. {usage}");
-        if (parsed.Skin is { } skin && skins is not null && !skins.Contains(skin)) return (parsed, $"No conozco el skin «{skin}». {usage}");
-        return (parsed, parsed.Problem(exists) is { } problem ? $"{problem}. {usage}" : null);
+        if (demo && parsed.Quiet) return (parsed, $"{language.Say("--quiet instala un paquete; la demostración sólo tiene ventana", "--quiet installs a package; the demonstration only has a window")}. {usage}");
+        if (parsed.Skin is { } skin && skins is not null && !skins.Contains(skin)) return (parsed, $"{language.Say($"No conozco el skin «{skin}»", $"I don’t know the skin “{skin}”")}. {usage}");
+        return (parsed, parsed.Problem(exists, language) is { } problem ? $"{problem}. {usage}" : null);
     }
 
     /// <summary>

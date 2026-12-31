@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Xml;
 using System.Xml.Linq;
+using Nu9ve.Stage;
 
 namespace Nu9ve.WinUI.Setup;
 
@@ -51,10 +52,13 @@ public sealed record PackageIdentity(string Name, string Version, string Publish
     /// the package at <paramref name="path"/>: unreadable, or another app's. <paramref name="appName"/> is how the person
     /// calls the app. Null when it may.
     /// </summary>
-    public static string? Refusal(PackageIdentity? package, string path, string expectedName, string appName) => package switch
+    public static string? Refusal(PackageIdentity? package, string path, string expectedName, string appName,
+        StageLanguage language = StageLanguage.Es) => package switch
     {
-        null => $"No pude leer el manifiesto de {Path.GetFileName(path)}: no parece un MSIX completo.",
-        { } other when other.Name != expectedName => $"{Path.GetFileName(path)} es «{other.Name}», no {appName}. Este Setup sólo instala {appName}.",
+        null => language.Say($"No pude leer el manifiesto de {Path.GetFileName(path)}: no parece un MSIX completo.",
+            $"I could not read the manifest of {Path.GetFileName(path)}: it does not look like a whole MSIX."),
+        { } other when other.Name != expectedName => language.Say($"{Path.GetFileName(path)} es «{other.Name}», no {appName}. Este Setup sólo instala {appName}.",
+            $"{Path.GetFileName(path)} is “{other.Name}”, not {appName}. This Setup only installs {appName}."),
         _ => null,
     };
 
@@ -72,17 +76,23 @@ public sealed record PackageIdentity(string Name, string Version, string Publish
     }
 
     /// <summary>The version line the Setup shows before installing, against the one installed (null: none).</summary>
-    public string VersionLine(string? installed) => Upgrade(installed) switch
+    public string VersionLine(string? installed, StageLanguage language = StageLanguage.Es) => Upgrade(installed) switch
     {
         PackageUpgrade.New => Version,
-        PackageUpgrade.Newer => $"{Version}; ya tienes la {installed} y se actualiza encima, sin tocar tus datos.",
-        PackageUpgrade.Same => $"{Version}, la misma que ya tienes instalada: Windows no la vuelve a instalar. Empaqueta otra vez para subir la revisión.",
-        PackageUpgrade.Older => $"{Version}, más vieja que la {installed} que tienes: Windows no instala una versión anterior encima.",
-        _ => $"{Version}; tienes instalada la {installed}.",
+        PackageUpgrade.Newer => language.Say($"{Version}; ya tienes la {installed} y se actualiza encima, sin tocar tus datos.",
+            $"{Version}; you have {installed} and it updates in place, without touching your data."),
+        PackageUpgrade.Same => language.Say($"{Version}, la misma que ya tienes instalada: Windows no la vuelve a instalar. Empaqueta otra vez para subir la revisión.",
+            $"{Version}, the one you already have installed: Windows does not install it again. Package it again to raise the revision."),
+        PackageUpgrade.Older => language.Say($"{Version}, más vieja que la {installed} que tienes: Windows no instala una versión anterior encima.",
+            $"{Version}, older than the {installed} you have: Windows does not install an earlier version over it."),
+        _ => language.Say($"{Version}; tienes instalada la {installed}.", $"{Version}; you have {installed} installed."),
     };
 
     /// <summary>"148.2 MB" as Mexican Spanish writes it.</summary>
-    public string Size => string.Format(CultureInfo.GetCultureInfo("es-MX"), "{0:0.0} MB", Bytes / 1048576.0);
+    public string Size => SizeIn(StageLanguage.Es);
+
+    /// <summary>The same as each language writes it.</summary>
+    public string SizeIn(StageLanguage language) => string.Format(language.Culture(), "{0:0.0} MB", Bytes / 1048576.0);
 }
 
 /// <summary>A package against the installed version.</summary>

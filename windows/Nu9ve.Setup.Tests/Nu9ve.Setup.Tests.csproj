@@ -17,6 +17,7 @@
     <Compile Include="..\Nu9ve.Stage\StageFrame.cs" Link="Stage\StageFrame.cs" />
     <Compile Include="..\Nu9ve.Stage\StagePace.cs" Link="Stage\StagePace.cs" />
     <Compile Include="..\Nu9ve.Stage\StageRecord.cs" Link="Stage\StageRecord.cs" />
+    <Compile Include="..\Nu9ve.Stage\StageShortcut.cs" Link="Stage\StageShortcut.cs" />
     <Compile Include="..\Nu9ve.Stage\StageWave.cs" Link="Stage\StageWave.cs" />
     <Compile Include="..\Nu9ve.Stage\StageWait.cs" Link="Stage\StageWait.cs" />
     <Compile Include="..\Nu9ve.Stage\SetupPayload.cs" Link="Stage\SetupPayload.cs" />

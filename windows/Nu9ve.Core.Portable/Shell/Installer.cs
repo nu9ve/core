@@ -1,3 +1,5 @@
+using Nu9ve.Stage;
+
 namespace Nu9ve.Shell;
 
 /// <summary>
@@ -19,12 +21,12 @@ public sealed record InstallerArguments(string? Package, bool Quiet, string? Ski
     }
 
     /// <summary>Why these arguments cannot run, in words; null when they can.</summary>
-    public string? Problem(Func<string, bool> exists)
+    public string? Problem(Func<string, bool> exists, StageLanguage language = StageLanguage.Es)
     {
-        if (Quiet && Package is null) return "--quiet necesita --package <ruta al .msix>";
+        if (Quiet && Package is null) return language.Say("--quiet necesita --package <ruta al .msix>", "--quiet needs --package <path to the .msix>");
         if (Package is not null && !Package.EndsWith(".msix", StringComparison.OrdinalIgnoreCase) && !Package.EndsWith(".msixbundle", StringComparison.OrdinalIgnoreCase))
-            return $"{Package} no es un paquete .msix";
-        if (Package is not null && !exists(Package)) return $"No existe {Package}";
+            return language.Say($"{Package} no es un paquete .msix", $"{Package} is not an .msix package");
+        if (Package is not null && !exists(Package)) return language.Say($"No existe {Package}", $"{Package} does not exist");
         return null;
     }
 }

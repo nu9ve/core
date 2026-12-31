@@ -35,6 +35,30 @@ public static partial class SoundSystem
     /// <summary>Whether a screen reader (Narrador, NVDA, JAWS) is running.</summary>
     public static bool ScreenReader() => SystemParametersInfo(GetScreenReader, 0, out var on, 0) && on != 0;
 
+    /// <summary>The window in front is of this app, whichever of its windows it is.</summary>
+    public static bool InFront()
+    {
+        var front = GetForegroundWindow();
+        if (front == 0) return false;
+        _ = GetWindowThreadProcessId(front, out var process);
+        return process == (uint)Environment.ProcessId;
+    }
+
+    /// <summary>
+    /// The moment as Windows says it, for <see cref="SoundSource.Moment"/>; the app says the rest.
+    /// </summary>
+    /// <param name="recording"><c>quiet</c> of nu9ve-recording-v1.</param>
+    /// <param name="playback">The app plays its own audio or video.</param>
+    /// <param name="active">Null: <see cref="InFront"/>. True for an app that lives in the notification area, which is always with the person.</param>
+    public static SoundContext Moment(bool recording = false, bool playback = false, bool? active = null) =>
+        new(active ?? InFront(), SystemEffects(), recording, playback, ScreenReader());
+
+    [LibraryImport("user32.dll")]
+    private static partial nint GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetWindowThreadProcessId(nint window, out uint process);
+
     [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SystemParametersInfo(uint action, uint param, out int value, uint winIni);
@@ -44,6 +68,8 @@ public static partial class SoundSystem
 /// Keeps <see cref="InterfaceSounds.Context"/> current for one window: in front or not (its activation), the system's
 /// sounds and the screen reader (read again each time the window comes to front). The app says the rest:
 /// <see cref="Recording"/> (<c>quiet</c> of nu9ve-recording-v1) and <see cref="Playback"/> (its own media playing).
+/// For an app that uses <see cref="InterfaceSounds"/> by itself: with <see cref="AppSounds"/> the moment is read at each
+/// sound (<see cref="SoundSystem.Moment"/>).
 /// </summary>
 public sealed class SoundContextTracker : IDisposable
 {

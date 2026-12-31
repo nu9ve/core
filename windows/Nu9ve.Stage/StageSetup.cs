@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -37,9 +38,13 @@ public static class StageSetup
     public static int Run(string[] args, string executable, string? packages, Func<bool, StageSpec> setup, Func<Application> application)
     {
         args = SetupArguments.Usual(args);
-        spec = setup(false);
+        spec = setup(false).Spoken();
+        var language = spec.Speaks;
+        // Only when the app asks: otherwise it all stays as Windows has it.
+        if (spec.Language is not null)
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = language.Culture();
         var temporary = Path.GetTempPath();
-        payload = SetupPayload.Of(Assembly.GetEntryAssembly(), Environment.ProcessPath, AppContext.BaseDirectory, temporary, spec.Voice.CertificateFile);
+        payload = SetupPayload.Of(Assembly.GetEntryAssembly(), Environment.ProcessPath, AppContext.BaseDirectory, temporary, spec.Voice.CertificateFile, language);
         if (payload is not null)
         {
             AppDomain.CurrentDomain.ProcessExit += (_, _) => payload.Dispose();
@@ -48,14 +53,15 @@ public static class StageSetup
         // A one-file Setup runs from where .NET extracts it: what is beside it is beside its .exe.
         var beside = Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
         var skins = spec.Styles.Select(s => s.Id).ToArray();
-        var usage = SetupArguments.Usage(executable, packages?.Replace("-*", "") ?? "app.msix", skins);
+        var usage = SetupArguments.Usage(executable, packages?.Replace("-*", "") ?? "app.msix", skins, language);
         (arguments, problem) = SetupArguments.Resolve(args, usage,
-            () => payload?.Package ?? (packages is null ? null : SetupArguments.PackageBeside(beside, packages)), path => path == payload?.Package || File.Exists(path), skins);
-        if (arguments.Package is null) spec = setup(true);
+            () => payload?.Package ?? (packages is null ? null : SetupArguments.PackageBeside(beside, packages)), path => path == payload?.Package || File.Exists(path), skins, language);
+        if (arguments.Package is null) spec = setup(true).Spoken();
         else if (problem is null && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
-            Refuse($"{spec.Voice.AppName} necesita Windows 11 (compilación 22000 o más nueva) y éste es {Environment.OSVersion.Version}.");
+            Refuse(language.Say($"{spec.Voice.AppName} necesita Windows 11 (compilación 22000 o más nueva) y éste es {Environment.OSVersion.Version}.",
+                $"{spec.Voice.AppName} needs Windows 11 (build 22000 or newer) and this one is {Environment.OSVersion.Version}."));
         else if (problem is null && spec.Check?.Invoke() is { } lack) Refuse(lack);
-        if (arguments.Package is not null) spec = spec with { After = StageFormer.After(Replaced, PackageInstaller.IsOpen, p => PackageInstaller.RemoveAsync(p).GetAwaiter().GetResult(), spec.After) };
+        if (arguments.Package is not null) spec = spec with { After = StageFormer.After(Replaced, PackageInstaller.IsOpen, p => PackageInstaller.RemoveAsync(p, language).GetAwaiter().GetResult(), spec.After, language) };
         if (args.Contains("--quiet")) return Quiet(executable);
         Application.Start(init =>
         {
@@ -104,7 +110,7 @@ public static class StageSetup
         var (output, error) = QuietConsole.Open();
         var name = Path.GetFileNameWithoutExtension(executable);
         if (problem is null && Carried?.Prepare() is { } broken) Refuse(broken);
-        problem ??= PackageIdentity.Refusal(PackageIdentity.Read(arguments.Package!), arguments.Package!, spec!.Identity, spec.Voice.AppName);
+        problem ??= PackageIdentity.Refusal(PackageIdentity.Read(arguments.Package!), arguments.Package!, spec!.Identity, spec.Voice.AppName, spec.Speaks);
         if (problem is not null)
         {
             error.WriteLine($"{name}: {problem}");
@@ -112,7 +118,7 @@ public static class StageSetup
         }
         if (spec!.Before is { } before && StageWait.Solve(() => before(arguments.Package!)) is { } wait)
         {
-            error.WriteLine($"{name}: {InstallerTexts.ExitName(InstallerExit.Failed)} · {wait}");
+            error.WriteLine($"{name}: {InstallerTexts.ExitName(InstallerExit.Failed, spec.Speaks)} · {wait}");
             return InstallerExit.Failed;
         }
         using var cancel = new CancellationTokenSource();
@@ -120,7 +126,7 @@ public static class StageSetup
         var result = PackageInstaller.InstallAsync(arguments.Package!, spec!.Voice, null, cancel.Token).GetAwaiter().GetResult();
         if (result.Code == InstallerExit.Installed && spec.After is { } after && StageWait.Settle(after) is { Left: { } left } settled)
             result = result with { Message = $"{result.Message} {left.Title}. {settled.Why ?? left.Unattended ?? left.Text}" };
-        (result.Code == InstallerExit.Installed ? output : error).WriteLine($"{name}: {InstallerTexts.ExitName(result.Code)} · {result.Message}");
+        (result.Code == InstallerExit.Installed ? output : error).WriteLine($"{name}: {InstallerTexts.ExitName(result.Code, spec.Speaks)} · {result.Message}");
         return result.Code;
     }
 }

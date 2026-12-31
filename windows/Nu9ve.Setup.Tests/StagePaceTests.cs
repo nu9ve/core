@@ -22,6 +22,21 @@ public class StagePaceTests
     }
 
     [Fact]
+    public void An_install_lasts_eight_beats_and_never_goes_ahead_of_windows()
+    {
+        var least = StagePace.Least(moves: true, beat: 0.6);
+        Assert.Equal(4.8, least, 9);
+        Assert.Equal(4, StagePace.Least(moves: true, beat: null));
+        Assert.Equal(0.5, StagePace.Shown(real: 1, elapsed: 2.4, least), 9);
+        Assert.Equal(0.1, StagePace.Shown(real: 0.1, elapsed: 60, least));
+        Assert.Equal(1, StagePace.Shown(real: 1, elapsed: 4.8, least));
+        // Without animations it is only the real one.
+        Assert.Equal(0, StagePace.Least(moves: false, beat: 0.6));
+        Assert.Equal(1, StagePace.Shown(real: 1, elapsed: 0, least: 0));
+        Assert.Equal(0.3, StagePace.Shown(real: 0.3, elapsed: 0, least: 0));
+    }
+
+    [Fact]
     public void Eases_the_same_at_any_frame_rate()
     {
         double fast = 0, slow = 0;

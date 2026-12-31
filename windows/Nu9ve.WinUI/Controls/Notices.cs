@@ -35,6 +35,9 @@ public static class NuText
     public static string ResetTo(string value) => English ? $"Reset to {value}" : $"Restablecer a {value}";
     public static string ValueOf(string name) => English ? $"{name}, value" : $"{name}, valor";
 
+    /// <summary>What a level meter measures when the app gives it no name.</summary>
+    public static string Level => English ? "Level" : "Nivel";
+
     // Perfiles (nu9ve-profile-v1).
     public static string NoProfile => English ? "No profile" : "Sin perfil";
     public static string ProfileNamed(string name) => English ? $"Profile: {name}" : $"Perfil: {name}";

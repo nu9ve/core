@@ -1,5 +1,6 @@
 using System.Globalization;
 using Nu9ve.Shell;
+using Nu9ve.Stage;
 
 namespace Nu9ve.WinUI.Setup;
 
@@ -16,7 +17,11 @@ public sealed record InstallerVoice(
     string CertificateFile = "nu9ve-dev.cer",
     string PackageScript = @"scripts\windows\package-msix.ps1",
     string TrustScript = @"scripts\windows\trust-dev-cert.ps1",
-    string DataFolder = "");
+    string DataFolder = "")
+{
+    /// <summary>The language of its messages. A Setup with a <c>StageSpec</c> says it there.</summary>
+    public StageLanguage Language { get; init; }
+}
 
 /// <summary>The words of a Setup: what failed, in a sentence the person can act on.</summary>
 public static class InstallerTexts
@@ -33,23 +38,36 @@ public static class InstallerTexts
     public static string Explain(int hresult, string? detail, InstallerVoice voice) => unchecked((uint)hresult) switch
     {
         CertificateUntrusted or CertificateChainUntrusted =>
-            $"Windows no confía todavía en el certificado de desarrollo de {voice.AppName}. Se agrega una sola vez, como administrador (es lo mismo que {voice.TrustScript}), y después se vuelve a instalar.",
-        NotSigned => $"El paquete no está firmado. Vuelve a empaquetarlo con {voice.PackageScript} -Sign.",
-        InvalidPackage => "Windows no pudo abrir el paquete: el archivo no es un MSIX completo o está dañado.",
-        HigherVersionInstalled => $"Ya está instalada una versión igual o más nueva de {voice.AppName}. Empaqueta otra vez: la revisión sube sola.",
-        PackageInUse => $"La app {voice.AppName} está abierta. Ciérrala y vuelve a intentar; el instalador no la cierra por ti.",
-        DependencyMissing => "Falta una dependencia del paquete o entra en conflicto con lo instalado.",
-        DeploymentFailed => "Windows no pudo completar la instalación. El detalle está en el Visor de eventos → AppXDeployment-Server.",
-        AccessDenied => "Windows negó el acceso al instalar. Si una directiva del equipo bloquea las apps de prueba, la decide quien administra el equipo.",
-        _ => $"No se pudo instalar: {(string.IsNullOrWhiteSpace(detail) ? "error desconocido" : detail.Trim())} (0x{hresult:X8}).",
+            voice.Language.Say($"Windows no confía todavía en el certificado de desarrollo de {voice.AppName}. Se agrega una sola vez, como administrador (es lo mismo que {voice.TrustScript}), y después se vuelve a instalar.",
+                $"Windows does not trust the development certificate of {voice.AppName} yet. It is added only once, as administrator (the same as {voice.TrustScript}), and then you install again."),
+        NotSigned => voice.Language.Say($"El paquete no está firmado. Vuelve a empaquetarlo con {voice.PackageScript} -Sign.",
+            $"The package is not signed. Package it again with {voice.PackageScript} -Sign."),
+        InvalidPackage => voice.Language.Say("Windows no pudo abrir el paquete: el archivo no es un MSIX completo o está dañado.",
+            "Windows could not open the package: the file is not a whole MSIX or it is damaged."),
+        HigherVersionInstalled => voice.Language.Say($"Ya está instalada una versión igual o más nueva de {voice.AppName}. Empaqueta otra vez: la revisión sube sola.",
+            $"The same version of {voice.AppName}, or a newer one, is already installed. Package it again: the revision goes up by itself."),
+        PackageInUse => voice.Language.Say($"La app {voice.AppName} está abierta. Ciérrala y vuelve a intentar; el instalador no la cierra por ti.",
+            $"{voice.AppName} is open. Close it and try again; the installer does not close it for you."),
+        DependencyMissing => voice.Language.Say("Falta una dependencia del paquete o entra en conflicto con lo instalado.",
+            "A dependency of the package is missing or conflicts with what is installed."),
+        DeploymentFailed => voice.Language.Say("Windows no pudo completar la instalación. El detalle está en el Visor de eventos → AppXDeployment-Server.",
+            "Windows could not complete the installation. The detail is in Event Viewer → AppXDeployment-Server."),
+        AccessDenied => voice.Language.Say("Windows negó el acceso al instalar. Si una directiva del equipo bloquea las apps de prueba, la decide quien administra el equipo.",
+            "Windows denied access while installing. If a policy of this PC blocks test apps, whoever manages it decides."),
+        _ => $"{voice.Language.Say("No se pudo instalar", "It could not be installed")}: {(string.IsNullOrWhiteSpace(detail) ? voice.Language.Say("error desconocido", "unknown error") : detail.Trim())} (0x{hresult:X8}).",
     };
 
     /// <summary>The message of a finished install: where the app opens, how it uninstalls and that the data stays.</summary>
     public static string Installed(InstallerVoice voice) =>
-        $"La app {voice.AppName} quedó instalada. Se abre desde Inicio y se desinstala desde Configuración → Aplicaciones"
-        + (voice.DataFolder.Length > 0 ? $"; tus datos en {voice.DataFolder} se conservan." : ".");
+        voice.Language.Say($"La app {voice.AppName} quedó instalada. Se abre desde Inicio y se desinstala desde Configuración → Aplicaciones",
+            $"{voice.AppName} is installed. Open it from Start and uninstall it from Settings → Apps")
+        + (voice.DataFolder.Length > 0 ? voice.Language.Say($"; tus datos en {voice.DataFolder} se conservan.", $"; your data in {voice.DataFolder} stays.") : ".");
 
     public const string Cancelled = "Instalación cancelada. No quedó nada a medias: Windows revierte el paquete.";
+
+    /// <summary><see cref="Cancelled"/> in the language of <paramref name="voice"/>.</summary>
+    public static string CancelledIn(InstallerVoice voice) =>
+        voice.Language.Say(Cancelled, "Installation cancelled. Nothing was left halfway: Windows rolls the package back.");
 
     /// <summary>
     /// The certificate a release carries beside its package (<see cref="InstallerVoice.CertificateFile"/>), or null. Only
@@ -63,12 +81,12 @@ public static class InstallerTexts
     }
 
     /// <summary>Exit code in words, for <c>--quiet</c> output and the log of a script.</summary>
-    public static string ExitName(int code) => code switch
+    public static string ExitName(int code, StageLanguage language = StageLanguage.Es) => code switch
     {
-        InstallerExit.Installed => "instalado",
-        InstallerExit.Failed => "falló",
-        InstallerExit.InvalidArguments => "argumentos",
-        InstallerExit.Cancelled => "cancelado",
+        InstallerExit.Installed => language.Say("instalado", "installed"),
+        InstallerExit.Failed => language.Say("falló", "failed"),
+        InstallerExit.InvalidArguments => language.Say("argumentos", "arguments"),
+        InstallerExit.Cancelled => language.Say("cancelado", "cancelled"),
         _ => code.ToString(CultureInfo.InvariantCulture),
     };
 }

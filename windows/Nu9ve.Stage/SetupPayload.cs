@@ -18,7 +18,8 @@ namespace Nu9ve.Stage;
 /// stays open: nobody changes it between the check and the install. The same for the development certificate, which the
 /// person may accept as administrator.
 /// </summary>
-public sealed class SetupPayload(string executable, string name, string? packageSha256, string folder, string? certificate = null, string? certificateSha256 = null) : IDisposable
+public sealed class SetupPayload(string executable, string name, string? packageSha256, string folder, string? certificate = null, string? certificateSha256 = null,
+    StageLanguage language = StageLanguage.Es) : IDisposable
 {
     /// <summary>What <c>SetupPayload.targets</c> writes in the Setup's assembly.</summary>
     public const string PackageKey = "Nu9veSetupPackage", PackageHashKey = "Nu9veSetupPackageSha256", CertificateHashKey = "Nu9veSetupCertificateSha256";
@@ -39,13 +40,14 @@ public sealed class SetupPayload(string executable, string name, string? package
     /// <summary>The one <paramref name="setup"/> was built with, at the end of <paramref name="executable"/>; null when it carries none.</summary>
     /// <param name="extracted">Where .NET left the Setup's own files, with the certificate.</param>
     /// <param name="temporary">Where to take the package out: a folder of its own in there.</param>
-    public static SetupPayload? Of(Assembly? setup, string? executable, string extracted, string temporary, string certificateFile)
+    public static SetupPayload? Of(Assembly? setup, string? executable, string extracted, string temporary, string certificateFile,
+        StageLanguage language = StageLanguage.Es)
     {
         var facts = setup?.GetCustomAttributes<AssemblyMetadataAttribute>().ToArray() ?? [];
         string? Fact(string key) => facts.FirstOrDefault(fact => fact.Key == key)?.Value is { Length: > 0 } value ? value : null;
         if (executable is null || Fact(PackageKey) is not { } name) return null;
         return new(executable, name, Fact(PackageHashKey), Path.Combine(temporary, Shared, Guid.NewGuid().ToString("N")),
-            Path.Combine(extracted, "package", certificateFile), Fact(CertificateHashKey));
+            Path.Combine(extracted, "package", certificateFile), Fact(CertificateHashKey), language);
     }
 
     /// <summary>Deletes what Setups that were cut short left in <paramref name="temporary"/> more than a day ago.</summary>
@@ -117,12 +119,12 @@ public sealed class SetupPayload(string executable, string name, string? package
             catch (OperationCanceledException)
             {
                 Release();
-                return "El Setup se cerró.";
+                return language.Say("El Setup se cerró.", "The Setup was closed.");
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 Release();
-                return $"No pude sacar el paquete que trae {setup}: {error.Message}";
+                return language.Say($"No pude sacar el paquete que trae {setup}: {error.Message}", $"I could not take out the package that {setup} carries: {error.Message}");
             }
         }
     }
@@ -140,7 +142,8 @@ public sealed class SetupPayload(string executable, string name, string? package
         finally { turn.Exit(); }
     }
 
-    static string Broken(string setup) => $"El paquete que trae {setup} no es el que se publicó: está dañado o alguien lo cambió. Consigue el Setup otra vez.";
+    string Broken(string setup) => language.Say($"El paquete que trae {setup} no es el que se publicó: está dañado o alguien lo cambió. Consigue el Setup otra vez.",
+        $"The package that {setup} carries is not the one that was published: it is damaged or somebody changed it. Get the Setup again.");
 
     void Release()
     {

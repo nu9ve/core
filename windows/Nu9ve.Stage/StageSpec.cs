@@ -38,15 +38,22 @@ public sealed record StageStyle
     public required StageLook Look { get; init; }
     public required Func<StageScene> Scene { get; init; }
     public StageTrack? Track { get; init; }
-    public string Install { get; init; } = "Instalar";
-    public string Open { get; init; } = "Abrir";
-    public string Ready { get; init; } = "está listo";
+    /// <summary>The words of its buttons and its end; null: «Instalar», «Abrir» and «está listo», in the installer's language.</summary>
+    public string? Install { get; init; }
+    public string? Open { get; init; }
+    public string? Ready { get; init; }
 }
 
 /// <summary>What a Setup says and how it is shaped. The names, the words, the art and the music are the app's.</summary>
 public sealed record StageSpec
 {
     public required InstallerVoice Voice { get; init; }
+    /// <summary>
+    /// The language of the installer's own words, its numbers and its dates, also with <c>--quiet</c>; the app gives its own
+    /// words in the same one. <see cref="StageLanguages.Shown"/> is the one of the person's Windows. Null: Spanish.
+    /// What Windows itself says of an error comes in the language of Windows.
+    /// </summary>
+    public StageLanguage? Language { get; init; }
     /// <summary>The identity of the only package this Setup installs.</summary>
     public required string Identity { get; init; }
     /// <summary>
@@ -78,10 +85,11 @@ public sealed record StageSpec
     public required (string Label, string Text)[] Facts { get; init; }
     /// <summary>The longer facts behind «Detalles»: what changes in the system, the attributions.</summary>
     public required (string Label, string Text)[] Details { get; init; }
-    public string Question { get; init; } = "¿Cómo quieres que arranque?";
+    /// <summary>Over the styles; null: «¿Cómo quieres que arranque?», in the installer's language.</summary>
+    public string? Question { get; init; }
     public required string Doing { get; init; }
-    /// <summary>Where the style is changed later, in the app. It is only said with <see cref="Keep"/>.</summary>
-    public string Later { get; init; } = "Lo cambias cuando quieras en Ajustes.";
+    /// <summary>Where the style is changed later, in the app. It is only said with <see cref="Keep"/>. Null: that it is in Ajustes, in the installer's language.</summary>
+    public string? Later { get; init; }
     /// <summary>
     /// What stands in the way of installing this package, or null. It is asked every second on the welcome page and once
     /// more before installing, off the window's thread; the page waits and goes on by itself. With <c>--quiet</c> what
@@ -109,4 +117,10 @@ public sealed record StageSpec
     /// promise that the app opens with it; <see cref="Question"/> should not either.
     /// </summary>
     public Action<StageStyle>? Keep { get; init; }
+    /// <summary>Offers a shortcut on the desktop, <c>new()</c>. Null: the Setup does not mention it.</summary>
+    public StageShortcut? Shortcut { get; init; }
+
+    internal StageLanguage Speaks => Language ?? Voice.Language;
+    /// <summary>The same Setup, with its messages in its language.</summary>
+    internal StageSpec Spoken() => this with { Voice = Voice with { Language = Speaks } };
 }
