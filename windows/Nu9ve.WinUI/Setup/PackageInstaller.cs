@@ -7,7 +7,11 @@ using Windows.Management.Deployment;
 namespace Nu9ve.WinUI.Setup;
 
 /// <summary>What an install ended in; <see cref="HResult"/> is Windows' code when it failed (0 otherwise).</summary>
-public sealed record InstallResult(int Code, string Message, int HResult = 0);
+public sealed record InstallResult(int Code, string Message, int HResult = 0)
+{
+    /// <summary>Original deployment detail, so a window can translate its explanation after a language change.</summary>
+    public string? DeploymentDetail { get; init; }
+}
 
 /// <summary>
 /// The honest part of a suite Setup (windows-app-v1 §9): it installs with Windows' package API, the same as
@@ -30,13 +34,13 @@ public static class PackageInstaller
             var code = result.ExtendedErrorCode?.HResult ?? 0;
             return result.IsRegistered
                 ? new(InstallerExit.Installed, InstallerTexts.Installed(voice))
-                : new(InstallerExit.Failed, InstallerTexts.Explain(code, result.ErrorText, voice), code);
+                : new(InstallerExit.Failed, InstallerTexts.Explain(code, result.ErrorText, voice), code) { DeploymentDetail = result.ErrorText ?? "" };
         }
         catch (OperationCanceledException) { return Cancelled(voice); }
         catch (COMException) when (cancellation.IsCancellationRequested) { return Cancelled(voice); }
         catch (Exception error) when (error is COMException or IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return new(InstallerExit.Failed, InstallerTexts.Explain(error.HResult, error.Message, voice), error.HResult);
+            return new(InstallerExit.Failed, InstallerTexts.Explain(error.HResult, error.Message, voice), error.HResult) { DeploymentDetail = error.Message };
         }
     }
 

@@ -882,6 +882,8 @@ if let install = SelfInstall.offered(app: "App", variable: "APP_INSTALLER") { St
 | `StageArt`, `StageTrack` | Las capas `nombre.jpg` con `nombre-alfa.png`, y la música `calma.m4a`, `lleno.m4a` y `efectos.m4a` a 44.1 kHz: los mismos archivos que el Setup de Windows. El script que arma la app los copia a su bundle |
 | `StageInstaller.picture` | Una página como imagen, sin abrir ventana: para mirar la escena o probarla, también con `contrast: true` |
 
+**La acción principal depende de la versión.** Si la app falta, dice «Instalar». Sobre una anterior dice «Actualizar», sobre la misma «Instalar de nuevo» y ante una más nueva «Abrir la que tengo», con «Reemplazar» aparte. Al terminar dice «Abrir». El estilo puede pedir el nombre de la app con `open`, pero los verbos los elige el instalador en su idioma. El campo antiguo `install` se conserva por compatibilidad.
+
 **Mientras instala** hay un botón para cancelar, y cerrar o salir también cancelan: la app que había queda igual. **Minimizada u oculta,** la música calla y el dibujo se detiene; detrás de otra ventana, sólo el dibujo. La instalación sigue.
 
 Con Reducir movimiento cada paso es una imagen quieta. Con VoiceOver empieza callada y anuncia lo que estorba, cada paso, cada cuarto del avance y el final. Con Aumentar contraste la página es una hoja en blanco y negro sobre el dibujo, con bordes en los botones. M silencia, ⌘M minimiza y Esc cierra o cancela. `APP_INSTALLER=demo` la enseña desde cualquier lugar sin instalar nada, y una ruta absoluta instala ahí. `--no-install` abre la app desde el disco.

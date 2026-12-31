@@ -173,7 +173,7 @@ public class InstallerTextsTests
     public void KnownFailuresAreExplainedWithTheAppsName()
     {
         Assert.Contains("Example", InstallerTexts.Explain(unchecked((int)InstallerTexts.CertificateUntrusted), null, Voice));
-        Assert.Contains("trust-dev-cert.ps1", InstallerTexts.Explain(unchecked((int)InstallerTexts.CertificateUntrusted), null, Voice));
+        Assert.Contains(@"vendor\nu9ve-core\scripts\windows\trust-dev-cert.ps1", InstallerTexts.Explain(unchecked((int)InstallerTexts.CertificateUntrusted), null, Voice));
         Assert.Contains("está abierta", InstallerTexts.Explain(unchecked((int)InstallerTexts.PackageInUse), null, Voice));
         Assert.Contains("igual o más nueva", InstallerTexts.Explain(unchecked((int)InstallerTexts.HigherVersionInstalled), null, Voice));
     }

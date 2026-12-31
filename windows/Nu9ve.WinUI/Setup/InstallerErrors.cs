@@ -16,7 +16,7 @@ public sealed record InstallerVoice(
     string AppName,
     string CertificateFile = "nu9ve-dev.cer",
     string PackageScript = @"scripts\windows\package-msix.ps1",
-    string TrustScript = @"scripts\windows\trust-dev-cert.ps1",
+    string TrustScript = @"vendor\nu9ve-core\scripts\windows\trust-dev-cert.ps1",
     string DataFolder = "")
 {
     /// <summary>The language of its messages. A Setup with a <c>StageSpec</c> says it there.</summary>

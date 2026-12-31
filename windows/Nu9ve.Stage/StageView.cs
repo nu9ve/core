@@ -157,7 +157,7 @@ public sealed partial class StageView : IDisposable
         if (scene.Record is { } record)
         {
             // In silence nothing plays, so nothing turns; an install turns it because it advances.
-            Platter.Tick(Frame.Delta, sound.On || Frame.Step == StageStep.Installing ? record.Speed(Frame.Drive) : 0, record.Full);
+            Platter.Tick(Frame.Delta, record.Motor(Frame, sound.On), record.Full);
             Frame.Turn = Platter.Turn;
             sound.Pace = Platter.Rate;
         }

@@ -67,8 +67,31 @@ final class StageModel: ObservableObject {
     var canInstall: Bool { wait == nil && !leaving }
 
     func say(_ es: String, _ en: String) -> String { spec.language(es, en) }
+    var installLabel: String {
+        switch found {
+        case .nothing: say("Instalar", "Install")
+        case .older: say("Actualizar", "Update")
+        case .same: say("Instalar de nuevo", "Install again")
+        case .newer: say("Abrir la que tengo", "Open the one I have")
+        }
+    }
+
+    var openLabel: String {
+        let verb = say("Abrir", "Open")
+        guard let label = style.open, !label.isEmpty, label != "Open", label != "Abrir" else { return verb }
+        return "\(verb) \(install.app)"
+    }
+
+    var welcomeTitle: String {
+        switch found {
+        case .older: say("Actualizar \(install.app)", "Update \(install.app)")
+        case .newer: say("Ya tienes \(install.app)", "You already have \(install.app)")
+        default: say("Instalar \(install.app)", "Install \(install.app)")
+        }
+    }
+
     var windowTitle: String {
-        say("Instalar \(install.app)", "Install \(install.app)") + (install.demo ? say(" (demostración)", " (demonstration)") : "")
+        welcomeTitle + (install.demo ? say(" (demostración)", " (demonstration)") : "")
     }
 
     /// Keep the painter, music, hand and current step. A translation must describe the same window and choices.

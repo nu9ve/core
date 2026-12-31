@@ -5,9 +5,16 @@ namespace Nu9ve.Stage;
 /// <paramref name="Y"/>), from <paramref name="Inner"/> to <paramref name="Outer"/>. A scene gives it in
 /// <see cref="StageScene.Record"/> and paints from <see cref="StageFrame.Turn"/>.
 /// </summary>
-/// <param name="Speed">Turns per second of its motor for a <see cref="StageFrame.Drive"/>.</param>
+/// <param name="Speed">Turns per second of its motor for the selected input.</param>
 /// <param name="Full">Turns per second at which a hand hears the music at its own speed: 33⅓ rpm.</param>
-public sealed record StageRecord(double X, double Y, double Inner, double Outer, Func<double, double> Speed, double Full = 100 / 180.0);
+public sealed record StageRecord(double X, double Y, double Inner, double Outer, Func<double, double> Speed, double Full = 100 / 180.0)
+{
+    /// <summary>Use the eased installation fraction directly instead of the scene’s slower drive.</summary>
+    public bool FollowsProgress { get; init; }
+
+    internal double Motor(StageFrame frame, bool sound) => sound || frame.Step == StageStep.Installing
+        ? Speed(FollowsProgress ? frame.Progress : frame.Drive) : 0;
+}
 
 /// <summary>
 /// A record on its motor, and the hand on it: a touch stops it or starts it, holding it brakes it and dragging it moves

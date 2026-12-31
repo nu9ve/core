@@ -158,7 +158,7 @@ private struct StagePage: View {
     private var title: String {
         switch model.page {
         case .welcome: details ? say("Qué hace", "What it does") : model.solving?.title ?? model.wait?.title
-            ?? (model.arranging ? say("Arrastra \(name)", "Drag \(name)") : say("Instalar \(name)", "Install \(name)"))
+            ?? (model.arranging ? say("Arrastra \(name)", "Drag \(name)") : model.welcomeTitle)
         case .installing: say("Instalando \(name)", "Installing \(name)")
         case .done: model.readyTitle
         case .cancelled: say("Cancelado", "Cancelled")
@@ -282,21 +282,14 @@ private struct StageActions: View {
                 if model.spec.main != nil {
                     VStack(spacing: 6) { openNewer; replace }
                 } else { replace; openNewer }
-            } else { main(label) { model.begin() }.disabled(!model.canInstall).opacity(model.canInstall ? 1 : 0.45) }
+            } else { main(model.installLabel) { model.begin() }.disabled(!model.canInstall).opacity(model.canInstall ? 1 : 0.45) }
         case .installing: quiet(say("Cancelar", "Cancel")) { model.cancel() }.disabled(!model.canCancel).opacity(model.canCancel ? 1 : 0.45)
-        case .done: main(model.style.open ?? say("Abrir", "Open")) { model.open() }
+        case .done: main(model.openLabel) { model.open() }
         case .failed, .cancelled: main(back) { model.back() }
         }
     }
     private var replace: some View { quiet(say("Reemplazar", "Replace")) { model.begin() }.disabled(!model.canInstall) }
-    private var openNewer: some View { main(say("Abrir la que tengo", "Open the one I have")) { model.open() } }
-    private var label: String {
-        switch model.found {
-        case .nothing, .newer: model.style.install ?? say("Instalar", "Install")
-        case .older: say("Actualizar", "Update")
-        case .same: say("Instalar de nuevo", "Install again")
-        }
-    }
+    private var openNewer: some View { main(model.installLabel) { model.open() } }
     private func main(_ title: String, act: @escaping () -> Void) -> some View {
         Button(title, action: act).buttonStyle(MainAct(look: look, width: model.spec.main?.width) { model.effect("hover\(Int.random(in: 0...2))") }).keyboardShortcut(.defaultAction)
     }

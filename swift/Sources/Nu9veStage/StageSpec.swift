@@ -55,6 +55,7 @@ public typealias StagePainter = @MainActor (StageFrame) -> AnyView
 public struct StageStyle: Identifiable, Sendable {
     public var id: String, label: String, look: StageLook, track: StageTrack?
     /// The words of the main button, and what the last page says the app is; nil: «Instalar», «Abrir» and «está listo».
+    /// The installer chooses the verb. Older styles may still pass install. A longer open label requests the app name.
     public var install: String?, open: String?, ready: String?
     /// The icon the app takes with this style, `.icns` or `.png`: beside its choice, in the Dock and on the page to drag it.
     public var picture: URL?

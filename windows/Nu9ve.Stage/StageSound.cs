@@ -113,7 +113,7 @@ public sealed partial class StageSound : IDisposable
     {
         lock (sync)
         {
-            if (masterGoal <= 0 || !takes.TryGetValue(track, out var task) || !task.IsCompletedSuccessfully || task.Result is not { } take) return false;
+            if (graph is null || masterGoal <= 0 || !takes.TryGetValue(track, out var task) || !task.IsCompletedSuccessfully || task.Result is not { } take) return false;
             if (!take.Effects.TryGetValue(name, out var samples))
             {
                 var count = 0;
@@ -121,6 +121,7 @@ public sealed partial class StageSound : IDisposable
                 if (count == 0) return false;
                 samples = take.Effects[name + Math.Clamp(variant ?? random.Next(count), 0, count - 1)];
             }
+            if (samples.Length < 2) return false;
             if (voices.Count > 11) voices.RemoveAt(0);
             voices.Add(new(samples, (float)gain, name == "open"));
             return true;
@@ -204,6 +205,7 @@ public sealed partial class StageSound : IDisposable
     {
         int first = 0, last = samples.Length;
         while (first < samples.Length && Math.Abs(samples[first]) < 0.0012f) first++;
+        if (first == samples.Length) return [];
         while (last > first && Math.Abs(samples[last - 1]) < 0.0004f) last--;
         return samples[Math.Max(0, (first & ~1) - 64)..Math.Min(samples.Length, (last + 1) & ~1)].ToArray();
     }

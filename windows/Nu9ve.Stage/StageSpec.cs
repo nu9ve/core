@@ -39,8 +39,9 @@ public sealed record StageStyle
     public required StageLook Look { get; init; }
     public required Func<StageScene> Scene { get; init; }
     public StageTrack? Track { get; init; }
-    /// <summary>The words of its buttons and its end; null: «Instalar», «Abrir» and «está listo», in the installer's language.</summary>
+    /// <summary>Legacy install label. The installer now supplies its own verb for each action.</summary>
     public string? Install { get; init; }
+    /// <summary>A custom label requests the app name after the localized Open verb.</summary>
     public string? Open { get; init; }
     public string? Ready { get; init; }
 }
@@ -55,6 +56,29 @@ public sealed record StageSpec
     /// What Windows itself says of an error comes in the language of Windows.
     /// </summary>
     public StageLanguage? Language { get; init; }
+    /// <summary>
+    /// Optional ES/EN button (38 × 32). Provide the same setup in the other language. Only its copy is used,
+    /// never its package, callbacks, scene, sound or installation options.
+    /// </summary>
+    public (Point At, Func<StageLanguage, StageSpec> Translate)? LanguagePicker { get; init; }
+
+    internal StageSpec Translate(StageLanguage language)
+    {
+        if (LanguagePicker is not { } picker || language == Speaks) return this;
+        var text = picker.Translate(language);
+        if (text.Width != Width || text.Height != Height ||
+            !StageWelcome.Accepts(language, text.Speaks, Identity, text.Identity, Styles.Select(s => s.Id), text.Styles.Select(s => s.Id))) return this;
+        return this with
+        {
+            Language = language, Voice = Voice with { Language = language },
+            What = text.What, Facts = text.Facts, Details = text.Details, Question = text.Question, Doing = text.Doing, Later = text.Later,
+            Styles = Styles.Zip(text.Styles, (original, words) => original with
+            {
+                Label = words.Label, AppName = words.AppName, Open = words.Open, Ready = words.Ready,
+            }).ToArray(),
+        };
+    }
+
     /// <summary>The identity of the only package this Setup installs.</summary>
     public required string Identity { get; init; }
     /// <summary>
@@ -122,7 +146,7 @@ public sealed record StageSpec
     /// How the whole window leaves while <c>open</c> sounds, painted once per frame (<see cref="StageDeparture"/>); what it
     /// does not paint shows what is behind, and nothing is seen outside <see cref="Outline"/>. The app opens at the same
     /// time, below, and clicks are already its own. If it does not open, the window comes back. Closing without opening,
-    /// silence, a style without that effect and Windows' animations turned off skip it. Null: the window goes at once.
+    /// silence, a style without that effect high contrast and Windows' animations turned off skip it. Null: the window goes at once.
     /// </summary>
     public Action<CanvasDrawingSession, StageDeparture>? Departure { get; init; }
     /// <summary>Offers a shortcut on the desktop, <c>new()</c>. Null: the Setup does not mention it.</summary>

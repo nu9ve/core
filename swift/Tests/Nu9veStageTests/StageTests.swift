@@ -376,6 +376,20 @@ private final class Last: @unchecked Sendable { var value = 0.0 }
         #expect(StageModel(install: install, spec: english, moves: false, silent: true).say("Volver", "Back") == "Back")
     }
 
+    @MainActor @Test func aThemeCannotHideTheAction() throws {
+        let bench = try Bench(), install = bench.install(try bench.app("a", version: "1.0"), demo: true)
+        for language in StageLanguage.allCases {
+            var page = spec()
+            page.language = language
+            page.styles[0].install = "Go!"
+            page.styles[0].open = "Go!"
+            page.first = page.styles[0].id
+            let model = StageModel(install: install, spec: page, moves: false, silent: true)
+            #expect(model.installLabel == language("Instalar", "Install"))
+            #expect(model.openLabel == language("Abrir Muestra", "Open Muestra"))
+        }
+    }
+
     @MainActor @Test func switchingLanguagesPreservesTheSceneAndProgress() throws {
         let bench = try Bench(), install = bench.install(try bench.app("a", version: "1.0"), demo: true)
         func words(_ language: StageLanguage) -> StageSpec {
