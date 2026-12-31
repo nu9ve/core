@@ -104,6 +104,66 @@ extension KeyboardReturnTests {
             }
         }
 
+        /// The width a view takes when it is offered `offer`.
+        private func width(_ view: some View, offered offer: CGFloat) -> CGFloat {
+            let host = NSHostingController(rootView: view)
+            return host.sizeThatFits(in: NSSize(width: offer, height: 100)).width
+        }
+
+        @Test func theLineTakesOnlyWhatItSaysWhenItDoesNotFill() {
+            let pointed = ContextHelp()
+            pointed.enter("save", save)
+            #expect(width(Nu9veHelpLine(pointed), offered: 400) == 400)
+            let own = width(Nu9veHelpLine(pointed, fills: false), offered: 400)
+            #expect(own > 60 && own < 300)
+            #expect(width(Nu9veHelpLine(pointed, fills: false), offered: 50) <= 50)
+        }
+
+        @Test func theButtonKeepsItsRoomWithAKeycapOrWithout() {
+            let idle = ContextHelp(), pointed = ContextHelp()
+            pointed.enter("save", save)
+            #expect(width(Nu9veShortcutsButton(idle) {}, offered: 400) == 62)
+            #expect(width(Nu9veShortcutsButton(pointed) {}, offered: 400) == 62)
+            #expect(width(Nu9veShortcutsButton(idle, compact: true) {}, offered: 400) == 26)
+        }
+
+        /// The field takes the focus when the panel opens, unless it is part of a page.
+        @Test(arguments: [true, false])
+        func theSearchTakesTheFocusOnlyWhenAsked(_ focuses: Bool) async throws {
+            let host = NSHostingView(rootView: Nu9veShortcutsPanel(sheet, focusesSearch: focuses).frame(width: 600, height: 300))
+            let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 600, height: 300), styleMask: [.borderless],
+                                  backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { retire(window) }
+            window.contentView = host
+            window.makeFirstResponder(nil)
+            host.layoutSubtreeIfNeeded()
+            if focuses {
+                #expect(await eventually { window.firstResponder is NSTextView })
+            } else {
+                try await Task.sleep(for: .milliseconds(300))
+                #expect(!(window.firstResponder is NSTextView))
+            }
+        }
+
+        /// A full keyboard in a wide window: two columns, and names of two words whole on their keys.
+        @Test(arguments: [ThemeSkin.glass, .terminal])
+        func withRoom(_ skin: ThemeSkin) throws {
+            let colors = SkinControlColors(skin: skin, roles: ThemeRoles(skin: skin, dark: false, base: ThemeColor(0.2, 0.4, 0.9)))
+            let names = ["Seleccionar", "Borrador", "Expandir", "Comparar vista", "Oír al apuntar", "Grabar movimiento", "Guía tonal", "Rejilla",
+                         "Escala", "Enfocar", "Duplicar tiempo", "Silenciar", "Pista nueva", "Cortar"]
+            let wide = ShortcutSheet(names.enumerated().map { index, name in
+                entry("a.\(index)", name, ["Herramientas", "Ver", "Edición"][index / 6], String(Array("ASDFGHJKLQWERT")[index]))
+            })
+            let view = VStack(spacing: 10) {
+                Nu9veShortcutsPanel(wide).frame(height: 300)
+                Nu9veShortcutsPanel(wide, mode: .keyboard).frame(height: 420)
+            }
+            .padding(14).background(colors.canvas).environment(\.skinControls, colors)
+            .environment(\.colorScheme, skin.forcedDark == true ? .dark : .light)
+            try draw(view, "commands-wide-\(skin.rawValue)", size: NSSize(width: 910, height: 760))
+        }
+
         /// `NU9VE_CONTROL_SHOTS=<folder>` saves the panel and the line in every skin, light and dark.
         @Test(arguments: ThemeSkin.allCases, [false, true])
         func inEverySkin(_ skin: ThemeSkin, _ system: Bool) throws {

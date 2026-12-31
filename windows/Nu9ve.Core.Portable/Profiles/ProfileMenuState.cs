@@ -10,6 +10,14 @@ namespace Nu9ve.Profiles;
 /// <param name="Kind"><c>person</c>, <c>team</c> or <c>viewer</c>; another value is shown as a person.</param>
 public sealed record ProfileChoice(string Id, string DisplayName, string Kind)
 {
+    /// <summary>The accessible name includes information conveyed by the glyph alone.</summary>
+    public string Spoken(bool english) => Kind switch
+    {
+        "team" => english ? $"{DisplayName}, team" : $"{DisplayName}, equipo",
+        "viewer" => english ? $"{DisplayName}, viewer" : $"{DisplayName}, espectador",
+        _ => DisplayName,
+    };
+
     /// <summary>The Segoe Fluent Icons glyph of its kind.</summary>
     public string Glyph => Kind switch
     {

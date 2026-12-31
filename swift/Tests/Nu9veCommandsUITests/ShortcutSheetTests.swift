@@ -1,3 +1,4 @@
+import Foundation
 import Nu9veCommands
 @testable import Nu9veCommandsUI
 import Testing
@@ -94,5 +95,26 @@ struct ShortcutSheetTests {
     @Test func layersTheBaseFirst() {
         #expect(sampleSheet.layers == [[], .shift, .command, [.shift, .command]])
         #expect(ShortcutSheet([]).layers == [[]])
+    }
+
+    @Test func columnsKeepTheOrderAndAreEven() {
+        #expect(Nu9veShortcutsPanel.columnCount(0) == 1 && Nu9veShortcutsPanel.columnCount(660) == 1)
+        #expect(Nu9veShortcutsPanel.columnCount(874) == 2 && Nu9veShortcutsPanel.columnCount(5000) == 3)
+        #expect(Nu9veShortcutsPanel.columns([3, 4, 5], 1) == [0..<3])
+        #expect(Nu9veShortcutsPanel.columns([10, 2, 3, 4], 2) == [0..<1, 1..<4])
+        #expect(Nu9veShortcutsPanel.columns([1, 1, 20], 2) == [0..<2, 2..<3])
+        #expect(Nu9veShortcutsPanel.columns([4], 3) == [0..<1] && Nu9veShortcutsPanel.columns([], 2) == [0..<0])
+        for count in 1...3 {
+            let columns = Nu9veShortcutsPanel.columns([7, 13, 19, 14, 4, 11, 4, 11], count)
+            #expect(columns.count <= count && Array(columns.joined()) == Array(0..<8))
+        }
+    }
+
+    @Test func theKeysGrowWithTheRoom() {
+        #expect(Nu9veShortcutsPanel.keySize(CGSize(width: 300, height: 100), rows: 5) == CGSize(width: 42, height: 36))
+        #expect(Nu9veShortcutsPanel.keySize(CGSize(width: 3000, height: 3000), rows: 5) == CGSize(width: 66, height: 50))
+        let size = Nu9veShortcutsPanel.keySize(CGSize(width: 874, height: 300), rows: 6)
+        // The widest row still fits.
+        #expect(size.width > 60 && size.width * 13 + 12 * 4 + 20 + 4 <= 874 && size.height >= Nu9veShortcutsPanel.twoLines)
     }
 }

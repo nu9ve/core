@@ -9,6 +9,16 @@ public class ProfileMenuStateTests
     static readonly ProfileChoice Eva = new("e64", "Eva", "person"), Crew = new("crew", "Equipo", "team"), Papa = new("papa", "Papá", "viewer");
 
     [Fact]
+    public void TheKindIsAlsoSpoken()
+    {
+        Assert.Equal("Eva", Eva.Spoken(true));
+        Assert.Equal("Equipo, team", Crew.Spoken(true));
+        Assert.Equal("Equipo, equipo", Crew.Spoken(false));
+        Assert.Equal("Papá, espectador", Papa.Spoken(false));
+        Assert.Equal("Papá, viewer", Papa.Spoken(true));
+    }
+
+    [Fact]
     public void TheOpenOneAndTheOthers()
     {
         var state = new ProfileMenuState([Eva, Crew], "crew", [Papa, Eva]);

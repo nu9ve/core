@@ -9,6 +9,22 @@ import SwiftUI
 /// `Nu9veTextFieldStyle` read it. An app's own skin (outside the catalog) builds one with the memberwise initializer,
 /// the catalog skin closest to its look and its own radius.
 public struct SkinControlColors: Equatable, Sendable {
+    /// What a level meter is drawn with: the empty track and the level in each zone. From a catalog skin, each zone is
+    /// at least 3:1 on the track and on the surface; the accent stays as it is when it already does.
+    public struct Level: Equatable, Sendable {
+        public var track: Color
+        public var normal: Color
+        public var warm: Color
+        public var hot: Color
+
+        public init(track: Color, normal: Color, warm: Color, hot: Color) {
+            self.track = track
+            self.normal = normal
+            self.warm = warm
+            self.hot = hot
+        }
+    }
+
     /// Which era's button is drawn: one of the catalog's five.
     public var skin: ThemeSkin
     public var canvas: Color
@@ -37,12 +53,14 @@ public struct SkinControlColors: Equatable, Sendable {
     public var controlRadius: Double
     /// Windows 9x's bevel: the roles' `canvas`, `raised` and `line`.
     public var bevel: Win9xBevel.Palette
+    /// The colors of `Nu9veLevelMeter`.
+    public var level: Level
 
     public init(skin: ThemeSkin, canvas: Color, surface: Color, raised: Color, line: Color, ink: Color, accent: Color,
                 onAccent: Color, accentText: Color, danger: Color, controlRadius: Double,
                 bevel: Win9xBevel.Palette = .original, muted: Color? = nil, warning: Color? = nil, info: Color? = nil,
                 dangerSoft: Color? = nil, warningSoft: Color? = nil, infoSoft: Color? = nil,
-                success: Color? = nil, successSoft: Color? = nil, accentSoft: Color? = nil) {
+                success: Color? = nil, successSoft: Color? = nil, accentSoft: Color? = nil, level: Level? = nil) {
         self.skin = skin
         self.canvas = canvas
         self.surface = surface
@@ -66,19 +84,42 @@ public struct SkinControlColors: Equatable, Sendable {
         self.accentSoft = accentSoft ?? accent.opacity(0.2)
         self.controlRadius = controlRadius
         self.bevel = bevel
+        self.level = level ?? Level(track: line.opacity(Self.trackOpacity(skin)), normal: accent, warm: warning ?? danger, hot: danger)
+    }
+
+    /// How much of `line` an empty meter shows. Terminal's cells have to read as off, and Gótico's line is so light that
+    /// red would turn pink to stand out on it. One bit has no gray: blocks drawn in it would look lit.
+    private static func trackOpacity(_ skin: ThemeSkin) -> Double {
+        switch skin {
+        case .glass: 1
+        case .gothic: 0.45
+        case .terminal: 0.3
+        case .classicMac, .win9x: 0
+        }
+    }
+
+    private static func level(_ skin: ThemeSkin, _ roles: ThemeRoles) -> (track: ThemeColor, normal: ThemeColor, warm: ThemeColor, hot: ThemeColor) {
+        let opacity = roles.dark ? skin.lineOpacity.dark : skin.lineOpacity.light
+        // Terminal's cells sit on the canvas, the others on the surface.
+        let back = skin == .terminal ? roles.canvas : roles.surface
+        let track = back.mixed(with: roles.line, amount: opacity * trackOpacity(skin))
+        func zone(_ hue: ThemeColor) -> ThemeColor { hue.readable(on: [track, back], minimum: 3) }
+        return (track, zone(roles.accent), zone(ThemeRoles.warningHue), zone(ThemeRoles.dangerHue))
     }
 
     /// From a catalog skin and its roles.
     public init(skin: ThemeSkin, roles: ThemeRoles) {
         func color(_ c: ThemeColor) -> Color { Color(.sRGB, red: c.red, green: c.green, blue: c.blue, opacity: 1) }
         let opacity = roles.dark ? skin.lineOpacity.dark : skin.lineOpacity.light
+        let level = Self.level(skin, roles)
         self.init(skin: skin, canvas: color(roles.canvas), surface: color(roles.surface), raised: color(roles.raised),
                   line: color(roles.line).opacity(opacity), ink: color(roles.ink), accent: color(roles.accent),
                   onAccent: color(roles.onAccent), accentText: color(roles.accentText), danger: color(roles.danger),
                   controlRadius: skin.controlRadius, bevel: Win9xBevel.Palette(roles), muted: color(roles.muted),
                   warning: color(roles.warning), info: color(roles.info), dangerSoft: color(roles.dangerSoft),
                   warningSoft: color(roles.warningSoft), infoSoft: color(roles.infoSoft), success: color(roles.success),
-                  successSoft: color(roles.successSoft), accentSoft: color(roles.accentSoft))
+                  successSoft: color(roles.successSoft), accentSoft: color(roles.accentSoft),
+                  level: Level(track: color(level.track), normal: color(level.normal), warm: color(level.warm), hot: color(level.hot)))
     }
 
     /// Glass with a neutral blue, for previews and for an app that has not set its own.

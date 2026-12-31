@@ -267,6 +267,28 @@
       ],
       "param" : "rate",
       "start" : 4
+    },
+    {
+      "from" : 0,
+      "moves" : [
+        {
+          "fine" : false,
+          "number" : 2,
+          "travel" : 0.05
+        },
+        {
+          "fine" : true,
+          "number" : 3,
+          "travel" : 0.1
+        },
+        {
+          "fine" : true,
+          "number" : 3,
+          "travel" : 0.06
+        }
+      ],
+      "param" : "pitch",
+      "start" : 0
     }
   ],
   "instants" : [
@@ -3207,6 +3229,383 @@
         "step" : 0.1,
         "unit" : ""
       }
+    },
+    {
+      "cases" : [
+        {
+          "input" : -24,
+          "number" : 0,
+          "op" : "position"
+        },
+        {
+          "input" : -24,
+          "number" : -24,
+          "op" : "snapped"
+        },
+        {
+          "flag" : false,
+          "input" : -24,
+          "op" : "isDefault"
+        },
+        {
+          "count" : 1,
+          "input" : -24,
+          "kind" : "fine",
+          "number" : -23,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : -24,
+          "kind" : "fine",
+          "number" : -24,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : -24,
+          "kind" : "normal",
+          "number" : -23,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : -24,
+          "kind" : "normal",
+          "number" : -24,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : -24,
+          "kind" : "large",
+          "number" : -20,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : -24,
+          "kind" : "large",
+          "number" : -24,
+          "op" : "stepped"
+        },
+        {
+          "decimalSeparator" : ",",
+          "input" : -24,
+          "op" : "text",
+          "text" : "−24 st"
+        },
+        {
+          "decimalSeparator" : ".",
+          "input" : -24,
+          "op" : "text",
+          "text" : "−24 st"
+        },
+        {
+          "input" : 0,
+          "number" : 0.5,
+          "op" : "position"
+        },
+        {
+          "input" : 0,
+          "number" : 0,
+          "op" : "snapped"
+        },
+        {
+          "flag" : true,
+          "input" : 0,
+          "op" : "isDefault"
+        },
+        {
+          "count" : 1,
+          "input" : 0,
+          "kind" : "fine",
+          "number" : 1,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 0,
+          "kind" : "fine",
+          "number" : -1,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 0,
+          "kind" : "normal",
+          "number" : 1,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 0,
+          "kind" : "normal",
+          "number" : -1,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 0,
+          "kind" : "large",
+          "number" : 4,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 0,
+          "kind" : "large",
+          "number" : -4,
+          "op" : "stepped"
+        },
+        {
+          "decimalSeparator" : ",",
+          "input" : 0,
+          "op" : "text",
+          "text" : "0 st"
+        },
+        {
+          "decimalSeparator" : ".",
+          "input" : 0,
+          "op" : "text",
+          "text" : "0 st"
+        },
+        {
+          "input" : 3,
+          "number" : 0.5625,
+          "op" : "position"
+        },
+        {
+          "input" : 3,
+          "number" : 3,
+          "op" : "snapped"
+        },
+        {
+          "flag" : false,
+          "input" : 3,
+          "op" : "isDefault"
+        },
+        {
+          "count" : 1,
+          "input" : 3,
+          "kind" : "fine",
+          "number" : 4,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 3,
+          "kind" : "fine",
+          "number" : 2,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 3,
+          "kind" : "normal",
+          "number" : 4,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 3,
+          "kind" : "normal",
+          "number" : 2,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 3,
+          "kind" : "large",
+          "number" : 7,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 3,
+          "kind" : "large",
+          "number" : -1,
+          "op" : "stepped"
+        },
+        {
+          "decimalSeparator" : ",",
+          "input" : 3,
+          "op" : "text",
+          "text" : "3 st"
+        },
+        {
+          "decimalSeparator" : ".",
+          "input" : 3,
+          "op" : "text",
+          "text" : "3 st"
+        },
+        {
+          "input" : 2.4,
+          "number" : 0.5499999999999999,
+          "op" : "position"
+        },
+        {
+          "input" : 2.4,
+          "number" : 2,
+          "op" : "snapped"
+        },
+        {
+          "flag" : false,
+          "input" : 2.4,
+          "op" : "isDefault"
+        },
+        {
+          "count" : 1,
+          "input" : 2.4,
+          "kind" : "fine",
+          "number" : 3,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 2.4,
+          "kind" : "fine",
+          "number" : 1,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 2.4,
+          "kind" : "normal",
+          "number" : 3,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 2.4,
+          "kind" : "normal",
+          "number" : 1,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 2.4,
+          "kind" : "large",
+          "number" : 6,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 2.4,
+          "kind" : "large",
+          "number" : -2,
+          "op" : "stepped"
+        },
+        {
+          "decimalSeparator" : ",",
+          "input" : 2.4,
+          "op" : "text",
+          "text" : "2 st"
+        },
+        {
+          "decimalSeparator" : ".",
+          "input" : 2.4,
+          "op" : "text",
+          "text" : "2 st"
+        },
+        {
+          "input" : 24,
+          "number" : 1,
+          "op" : "position"
+        },
+        {
+          "input" : 24,
+          "number" : 24,
+          "op" : "snapped"
+        },
+        {
+          "flag" : false,
+          "input" : 24,
+          "op" : "isDefault"
+        },
+        {
+          "count" : 1,
+          "input" : 24,
+          "kind" : "fine",
+          "number" : 24,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 24,
+          "kind" : "fine",
+          "number" : 23,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 24,
+          "kind" : "normal",
+          "number" : 24,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 24,
+          "kind" : "normal",
+          "number" : 23,
+          "op" : "stepped"
+        },
+        {
+          "count" : 1,
+          "input" : 24,
+          "kind" : "large",
+          "number" : 24,
+          "op" : "stepped"
+        },
+        {
+          "count" : -1,
+          "input" : 24,
+          "kind" : "large",
+          "number" : 20,
+          "op" : "stepped"
+        },
+        {
+          "decimalSeparator" : ",",
+          "input" : 24,
+          "op" : "text",
+          "text" : "24 st"
+        },
+        {
+          "decimalSeparator" : ".",
+          "input" : 24,
+          "op" : "text",
+          "text" : "24 st"
+        },
+        {
+          "input" : 0,
+          "number" : -24,
+          "op" : "value"
+        },
+        {
+          "input" : 0.51,
+          "number" : 0.4800000000000004,
+          "op" : "value"
+        },
+        {
+          "input" : 1,
+          "number" : 24,
+          "op" : "value"
+        }
+      ],
+      "spec" : {
+        "defaultValue" : 0,
+        "fractionDigits" : 0,
+        "id" : "pitch",
+        "largeSteps" : 4,
+        "max" : 24,
+        "min" : -24,
+        "origin" : 0,
+        "scale" : "linear",
+        "step" : 1,
+        "unit" : "st",
+        "wholeSteps" : true
+      }
     }
   ],
   "timecodes" : [
@@ -3461,6 +3860,26 @@
       "number" : 2,
       "param" : "rate",
       "text" : "2"
+    },
+    {
+      "number" : 3,
+      "param" : "pitch",
+      "text" : "+3"
+    },
+    {
+      "number" : 3,
+      "param" : "pitch",
+      "text" : "2,6 st"
+    },
+    {
+      "number" : -2,
+      "param" : "pitch",
+      "text" : "-2.5"
+    },
+    {
+      "number" : 24,
+      "param" : "pitch",
+      "text" : "40"
     },
     {
       "number" : 65,

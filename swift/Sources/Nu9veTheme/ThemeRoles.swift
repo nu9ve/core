@@ -70,28 +70,34 @@ public struct ThemeRoles: Sendable, Equatable {
         }
         accentSoft = soft
         // Hues of the system's red, orange, green and blue; the mix with ink keeps each one in the skin.
-        func state(_ hex: String, also extra: [ThemeColor] = []) -> ThemeColor {
-            ThemeColor(hex: hex)!.mixed(with: ink, amount: 0.12).readable(on: backgrounds + extra, minimum: 4.5)
+        func state(_ hue: ThemeColor, also extra: [ThemeColor] = []) -> ThemeColor {
+            hue.mixed(with: ink, amount: 0.12).readable(on: backgrounds + extra, minimum: 4.5)
         }
         // The banner is tinted first, then the warning text is made to read on it too.
-        let orange = ThemeColor(hex: "#E8870E")!
+        let orange = Self.warningHue
         var banner = surface.mixed(with: orange, amount: 0.14)
         for amount in [0.12, 0.10, 0.08, 0.06, 0.04, 0.02, 0.0] where ink.contrast(with: banner) < 7 {
             banner = surface.mixed(with: orange, amount: amount)
         }
         warningSoft = banner
-        danger = state("#E5372C")
-        warning = state("#E8870E", also: [banner])
-        success = state("#2E9E57")
-        info = state("#2F78D6")
+        danger = state(Self.dangerHue)
+        warning = state(orange, also: [banner])
+        success = state(Self.successHue)
+        info = state(Self.infoHue)
         // Error, information and success banners: the same tint, lowered until ink and the state read on it.
-        dangerSoft = Self.banner(on: surfaces.surface, hue: "#E5372C", ink: ink, text: danger)
-        infoSoft = Self.banner(on: surfaces.surface, hue: "#2F78D6", ink: ink, text: info)
-        successSoft = Self.banner(on: surfaces.surface, hue: "#2E9E57", ink: ink, text: success)
+        dangerSoft = Self.banner(on: surfaces.surface, hue: Self.dangerHue, ink: ink, text: danger)
+        infoSoft = Self.banner(on: surfaces.surface, hue: Self.infoHue, ink: ink, text: info)
+        successSoft = Self.banner(on: surfaces.surface, hue: Self.successHue, ink: ink, text: success)
     }
 
-    private static func banner(on surface: ThemeColor, hue hex: String, ink: ThemeColor, text: ThemeColor) -> ThemeColor {
-        let hue = ThemeColor(hex: hex)!
+    /// The hues of the states before each skin makes them read as text. A filled area, such as a meter's, starts from
+    /// these: as text a warning on white has to be brown.
+    public static let dangerHue = ThemeColor(hex: "#E5372C")!
+    public static let warningHue = ThemeColor(hex: "#E8870E")!
+    static let successHue = ThemeColor(hex: "#2E9E57")!
+    static let infoHue = ThemeColor(hex: "#2F78D6")!
+
+    private static func banner(on surface: ThemeColor, hue: ThemeColor, ink: ThemeColor, text: ThemeColor) -> ThemeColor {
         var tint = surface.mixed(with: hue, amount: 0.14)
         for amount in [0.12, 0.10, 0.08, 0.06, 0.04, 0.02, 0.0]
         where ink.contrast(with: tint) < 7 || text.contrast(with: tint) < 4.5 {

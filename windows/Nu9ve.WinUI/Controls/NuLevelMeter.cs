@@ -140,10 +140,11 @@ public sealed partial class NuLevelMeter : Panel
         // In high contrast `line` is the color of the text: as a track it would read as lit, so it goes around.
         if (theme.HighContrast) look = look with { Radius = 0, Inset = 1, Edge = LevelMeterEdge.Line, Track = false };
         back.Fill = cuts.Fill = theme.Brush(look.OnCanvas ? "canvas" : "surface");
-        track.Fill = look.Track ? theme.Brush("line") : null;
-        normal.Fill = theme.Brush("accent");
-        warm.Fill = theme.Brush("warning");
-        hot.Fill = theme.Brush("danger");
+        var colors = LevelMeterColors.For(theme.Roles);
+        track.Fill = look.Track ? ThemeService.NewBrush(colors.Track) : null;
+        normal.Fill = theme.HighContrast ? theme.Brush("accent") : ThemeService.NewBrush(colors.Normal);
+        warm.Fill = theme.HighContrast ? theme.Brush("warning") : ThemeService.NewBrush(colors.Warm);
+        hot.Fill = theme.HighContrast ? theme.Brush("danger") : ThemeService.NewBrush(colors.Hot);
         zero.Fill = theme.Brush("ink");
         var sunken = look.Edge == LevelMeterEdge.Sunken;
         edge.BorderBrush = look.Edge == LevelMeterEdge.None ? null : theme.Brush(look.Edge == LevelMeterEdge.Ink ? "ink" : "line");

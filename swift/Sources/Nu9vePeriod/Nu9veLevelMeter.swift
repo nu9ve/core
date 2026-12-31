@@ -49,8 +49,8 @@ struct LevelHold: Equatable {
     mutating func clear() { self = LevelHold() }
 }
 
-/// A level meter in dBFS drawn by its skin (nu9ve-controls-v1 §2 and §4): the level in `accent`, `warning` over
-/// `scale.warm` and `danger` over `scale.hot`, on a `line` track, with an optional held peak. A skin that cuts the bar
+/// A level meter in dBFS drawn by its skin (nu9ve-controls-v1 §2 and §4): the level in the accent, orange over
+/// `scale.warm` and red over `scale.hot` (`SkinControlColors.level`, 3:1 on the track), with an optional held peak. A skin that cuts the bar
 /// in blocks also cuts the last one at the level, so none rounds it; no dither and no animation, since the person
 /// judges it.
 ///
@@ -60,7 +60,7 @@ struct LevelHold: Equatable {
 /// - Cristal: a rounded bar.
 /// - Macintosh: 4 pt blocks in a 1 pt `ink` box.
 /// - Windows 9x: blocks in a sunken edge, like the era's progress bar.
-/// - Terminal: cells on `canvas`.
+/// - Terminal: cells on `canvas`, faint while they are off.
 /// - Gótico: a bar framed by a `line`.
 public struct Nu9veLevelMeter: View {
     /// What the peak mark shows.
@@ -161,13 +161,13 @@ public struct Nu9veLevelMeter: View {
         } else {
             blocks.addRect(rect(0, length))
         }
-        context.fill(blocks, with: .color(look.track))
+        context.fill(blocks, with: .color(c.level.track))
 
         if let level {
             var lit = context
             lit.clip(to: blocks)
             let end = place(level), warm = place(scale.warm), hot = max(warm, place(scale.hot))
-            for (from, to, color) in [(0, min(end, warm), c.accent), (warm, min(end, hot), c.warning), (hot, end, c.danger)] where to > from {
+            for (from, to, color) in [(0, min(end, warm), c.level.normal), (warm, min(end, hot), c.level.warm), (hot, end, c.level.hot)] where to > from {
                 lit.fill(Path(rect(from, to)), with: .color(color))
             }
         }
@@ -179,8 +179,8 @@ public struct Nu9veLevelMeter: View {
             let at = max(1.5, place(mark))
             let color = switch scale.zone(mark) {
             case .normal: c.ink
-            case .warm: c.warning
-            case .hot: c.danger
+            case .warm: c.level.warm
+            case .hot: c.level.hot
             }
             context.fill(Path(rect(at - 1.5, at)), with: .color(color))
         }
@@ -198,7 +198,7 @@ public struct Nu9veLevelMeter: View {
     }
 }
 
-/// What each skin changes of a meter: its blocks, its edge and its track.
+/// What each skin changes of a meter: its blocks, its edge and what is behind them.
 private struct MeterLook {
     enum Edge { case none, line(Color), sunken }
     var block: CGFloat?
@@ -207,27 +207,22 @@ private struct MeterLook {
     var radius: CGFloat = 0
     var edge = Edge.none
     var back: Color
-    var track: Color
 
     init(_ c: SkinControlColors, thickness: CGFloat) {
         // `line` arrives with its opacity, so it goes over the surface and never over what is behind the meter.
         back = c.surface
-        track = c.line
         switch c.skin {
         case .glass:
             radius = thickness / 2
         case .classicMac:
-            // One bit: gray blocks would read as lit.
             block = 4
             inset = 1
             edge = .line(c.ink)
-            track = .clear
         case .win9x:
             block = 6
             gap = 2
             inset = 1
             edge = .sunken
-            track = .clear
         case .terminal:
             block = 4
             gap = 2

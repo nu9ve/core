@@ -8,7 +8,16 @@ import SwiftUI
 import Testing
 
 private let pan = ParamSpec(id: "pan", label: "Paneo", min: -50, max: 50, step: 1, defaultValue: 0, origin: 0)
+private let amount = ParamSpec(id: "amount", label: "Cantidad", min: 0, max: 1, step: 0.01, defaultValue: 0)
 private let cut = ParamSpec(id: "cut", label: "Corte", min: 20, max: 20000, step: 0.01, defaultValue: 1000, scale: .log, unit: "Hz")
+
+/// A dial of an app's own: a ring in the tint, a dot at the value, and a mark while it changes.
+private struct DotStyle: Nu9veKnobStyle {
+    func makeBody(_ knob: Nu9veKnobConfiguration) -> some View {
+        Circle().stroke(knob.tint, lineWidth: 3).padding(2)
+            .overlay { Circle().fill(knob.isChanging ? Color.red : knob.tint).frame(width: 6).offset(y: -8).rotationEffect(.degrees(270 * (knob.position - 0.5))) }
+    }
+}
 
 @MainActor
 @Suite("Knob", .serialized)
@@ -50,6 +59,32 @@ struct KnobTests {
         }
     }
 
+    private func picture(_ view: some View) throws -> Data {
+        let host = NSHostingView(rootView: view)
+        host.frame = NSRect(origin: .zero, size: host.fittingSize)
+        host.layoutSubtreeIfNeeded()
+        let image = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: image)
+        return try #require(image.representation(using: .png, properties: [:]))
+    }
+
+    @Test func theAppGivesTheColorAndTheDrawing() throws {
+        let plain = try picture(Nu9veKnob(value: .constant(20), spec: pan))
+        #expect(try picture(Nu9veKnob(value: .constant(20), spec: pan)) == plain)
+        #expect(try picture(Nu9veKnob(value: .constant(20), spec: pan, tint: .orange)) != plain)
+        let own = try picture(Nu9veKnob(value: .constant(20), spec: pan).nu9veKnobStyle(DotStyle()))
+        #expect(own != plain)
+        #expect(try picture(Nu9veKnob(value: .constant(-20), spec: pan).nu9veKnobStyle(DotStyle())) != own)
+        #expect(try picture(Nu9veKnob(value: .constant(20), spec: pan, tint: .orange).nu9veKnobStyle(DotStyle())) != own)
+    }
+
+    @Test func aSmallColumnIsNarrower() {
+        func size(_ column: some View) -> CGSize { NSHostingController(rootView: column).sizeThatFits(in: NSSize(width: 400, height: 400)) }
+        let regular = size(Nu9veKnobColumn(value: .constant(0), spec: pan)), small = size(Nu9veKnobColumn(value: .constant(0), spec: pan).controlSize(.small))
+        #expect(regular.width == 72 && small.width == 48 && small.height < regular.height)
+        #expect(size(Nu9veKnobColumn(value: .constant(0), spec: pan, width: 44).controlSize(.small)).width == 44)
+    }
+
     /// `NU9VE_CONTROL_SHOTS=<folder>` saves the knobs in every skin, light and dark.
     @Test func inEverySkin() throws {
         let folder = ProcessInfo.processInfo.environment["NU9VE_CONTROL_SHOTS"]
@@ -64,15 +99,21 @@ struct KnobTests {
                         Nu9veKnobColumn(value: .constant(4200), spec: cut).disabled(true)
                         Nu9veKnob(value: .constant(30), spec: pan, diameter: 24)
                         KnobDial(position: 0.7, origin: 0, focused: true, colors: colors).frame(width: 34, height: 34)
+                        HStack(alignment: .top, spacing: 0) {
+                            Nu9veKnobColumn(value: .constant(3), spec: pan, text: ParamText(unit: "st", signed: true), diameter: 30, tint: .orange)
+                            Nu9veKnobColumn(value: .constant(0.4), spec: amount, text: ParamText(times: 100, unit: "%"), diameter: 30)
+                            Nu9veKnobColumn(value: .constant(12), spec: pan, diameter: 30).nu9veKnobStyle(DotStyle())
+                        }
+                        .controlSize(.small)
                     }
-                    .padding(12).frame(width: 440, alignment: .leading)
+                    .padding(12).frame(width: 600, alignment: .leading)
                     .background(colors.surface).environment(\.skinControls, colors)
                 }
             }
             let host = NSHostingView(rootView: sheet)
             host.frame = NSRect(origin: .zero, size: host.fittingSize)
             host.layoutSubtreeIfNeeded()
-            #expect(host.fittingSize.width == 440 && host.fittingSize.height > 400)
+            #expect(host.fittingSize.width == 600 && host.fittingSize.height > 400)
             guard let folder else { continue }
             let image = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
             host.cacheDisplay(in: host.bounds, to: image)

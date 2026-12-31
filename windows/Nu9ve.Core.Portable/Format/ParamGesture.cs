@@ -79,7 +79,7 @@ public sealed class ParamGesture
     public void Set(double value)
     {
         Finish();
-        Put(Spec.Clamped(value));
+        Put(Spec.Taken(value));
         Finish();
     }
 

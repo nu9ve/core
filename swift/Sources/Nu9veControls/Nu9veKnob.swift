@@ -10,6 +10,8 @@ import SwiftUI
 /// VoiceOver are the slider's (`Nu9veSlider`): ↑ ↓ ← → with the focus, ⇧ large, ⌥ fine, Home and a double click to
 /// reset, End for the maximum, and the wheel once the pointer has rested on it.
 ///
+/// `.nu9veKnobStyle(_:)` draws the dial another way, for an app with a look of its own; the handling stays.
+///
 /// It is only the dial: the figure has to be in sight too, and `Nu9veKnobColumn` puts it under with the name.
 ///
 /// ```swift
@@ -18,18 +20,28 @@ import SwiftUI
 public struct Nu9veKnob: View {
     @Binding var value: Double
     let spec: ParamSpec
+    let text: ParamText?
     let diameter: CGFloat
+    let tint: Color?
     let editing: ((Bool) -> Void)?
     @State private var gesture = ParamGesture()
     @State private var travelled = 0.0
+    @State private var pointed = false
     @FocusState private var focused: Bool
     @Environment(\.skinControls) private var colors
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.knobStyle) private var style
 
-    public init(value: Binding<Double>, spec: ParamSpec, diameter: CGFloat = 34, editing: ((Bool) -> Void)? = nil) {
+    /// - Parameters:
+    ///   - text: how VoiceOver and the reset menu read the value, when the app writes it its own way.
+    ///   - tint: the lit part, in place of the accent: the color of a track or a panel.
+    public init(value: Binding<Double>, spec: ParamSpec, text: ParamText? = nil, diameter: CGFloat = 34, tint: Color? = nil,
+                editing: ((Bool) -> Void)? = nil) {
         _value = value
         self.spec = spec
+        self.text = text
         self.diameter = diameter
+        self.tint = tint
         self.editing = editing
     }
 
@@ -41,7 +53,12 @@ public struct Nu9veKnob: View {
 
     public var body: some View {
         let _ = gesture.update(spec, value: value, write: { value = $0 }, editing: editing)
-        KnobDial(position: spec.position(of: value), origin: spec.position(of: spec.origin), focused: focused, colors: colors)
+        let dial = Nu9veKnobConfiguration(position: spec.position(of: value), origin: spec.position(of: spec.origin),
+                                          tint: tint ?? colors.accent, isFocused: focused, isPointed: pointed && enabled,
+                                          isChanging: gesture.isOpen)
+        Group {
+            if let style { style(dial) } else { KnobDial(dial, colors: colors) }
+        }
             .frame(width: diameter, height: diameter)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 1).onChanged { drag in
@@ -54,44 +71,87 @@ public struct Nu9veKnob: View {
                 travelled = covered
             }.onEnded { _ in gesture.finish() })
             .onTapGesture(count: 2) { gesture.reset() }
+            .onHover { pointed = $0 }
             .compositingGroup()
             .opacity(enabled ? 1 : 0.4)
-            .modifier(HandlesParam(gesture: gesture, spec: spec, value: value, focused: $focused))
+            .modifier(HandlesParam(gesture: gesture, spec: spec, value: value, text: text, focused: $focused))
+    }
+}
+
+/// What a knob is showing, for a `Nu9veKnobStyle`. Positions go from 0 to 1 over the travel.
+public struct Nu9veKnobConfiguration: Sendable {
+    public var position: Double
+    /// Where the lit part starts.
+    public var origin: Double
+    /// The knob's `tint`, or the accent.
+    public var tint: Color
+    /// It has the keyboard, and the style has to show it.
+    public var isFocused: Bool
+    public var isPointed: Bool
+    /// A gesture is changing it: a drag, a run of keys or of the wheel.
+    public var isChanging: Bool
+}
+
+/// The drawing of a knob, in the square of its `diameter`. The drag, the keys, the wheel, VoiceOver and the fade of a
+/// disabled one are `Nu9veKnob`'s.
+public protocol Nu9veKnobStyle {
+    associatedtype Body: View
+    @MainActor @ViewBuilder func makeBody(_ knob: Nu9veKnobConfiguration) -> Body
+}
+
+extension EnvironmentValues {
+    @Entry fileprivate var knobStyle: (@MainActor (Nu9veKnobConfiguration) -> AnyView)?
+}
+
+extension View {
+    /// Draws the knobs inside with `style` in place of the skin's.
+    @MainActor public func nu9veKnobStyle(_ style: some Nu9veKnobStyle) -> some View {
+        environment(\.knobStyle, { AnyView(style.makeBody($0)) })
     }
 }
 
 /// A knob with its name and its figure under it, to stand in a row. The name is `spec.label`, a key the app translates;
-/// a double click on it resets. The figure can be typed (`Nu9veNumberField`).
+/// a double click on it resets. The figure can be typed (`Nu9veNumberField`). `.controlSize(.small)` makes the column
+/// and its figure narrower, for a row of many.
 public struct Nu9veKnobColumn: View {
     @Binding var value: Double
     let spec: ParamSpec
+    let text: ParamText?
     let diameter: CGFloat
-    let width: CGFloat
+    let width: CGFloat?
+    let tint: Color?
     let editing: ((Bool) -> Void)?
     @Environment(\.skinControls) private var colors
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.controlSize) private var size
 
-    /// - Parameter width: the column, the same in every knob of a row.
-    public init(value: Binding<Double>, spec: ParamSpec, diameter: CGFloat = 34, width: CGFloat = 72,
-                editing: ((Bool) -> Void)? = nil) {
+    /// - Parameters:
+    ///   - text: the app's own way to write and read the value.
+    ///   - width: the column, the same in every knob of a row. Nil: 72 pt, or 48 at the small and mini control sizes.
+    ///   - tint: as in `Nu9veKnob`.
+    public init(value: Binding<Double>, spec: ParamSpec, text: ParamText? = nil, diameter: CGFloat = 34, width: CGFloat? = nil,
+                tint: Color? = nil, editing: ((Bool) -> Void)? = nil) {
         _value = value
         self.spec = spec
+        self.text = text
         self.diameter = diameter
         self.width = width
+        self.tint = tint
         self.editing = editing
     }
 
     public var body: some View {
-        VStack(spacing: 3) {
-            Nu9veKnob(value: $value, spec: spec, diameter: diameter, editing: editing)
+        let small = size == .small || size == .mini
+        VStack(spacing: small ? 2 : 3) {
+            Nu9veKnob(value: $value, spec: spec, text: text, diameter: diameter, tint: tint, editing: editing)
             Text(LocalizedStringKey(spec.label)).font(.caption).foregroundStyle(colors.muted)
                 .lineLimit(2).multilineTextAlignment(.center)
                 .opacity(enabled ? 1 : 0.4)
                 .onTapGesture(count: 2) { reset() }
                 .accessibilityHidden(true)
-            Nu9veNumberField(value: $value, spec: spec, alignment: .center, editing: editing)
+            Nu9veNumberField(value: $value, spec: spec, text: text, alignment: .center, editing: editing)
         }
-        .frame(width: width)
+        .frame(width: width ?? (small ? 48 : 72))
     }
 
     private func reset() {
@@ -107,7 +167,20 @@ struct KnobDial: View {
     var position: Double
     var origin: Double
     var focused = false
+    var tint: Color?
     var colors: SkinControlColors
+
+    init(position: Double, origin: Double, focused: Bool = false, tint: Color? = nil, colors: SkinControlColors) {
+        self.position = position
+        self.origin = origin
+        self.focused = focused
+        self.tint = tint
+        self.colors = colors
+    }
+
+    init(_ knob: Nu9veKnobConfiguration, colors: SkinControlColors) {
+        self.init(position: knob.position, origin: knob.origin, focused: knob.isFocused, tint: knob.tint, colors: colors)
+    }
 
     /// The arc starts at the lower left and leaves its gap below.
     nonisolated static let sweep = 270.0
@@ -136,7 +209,7 @@ struct KnobDial: View {
             let style = StrokeStyle(lineWidth: ring, dash: c.skin == .terminal ? [2, 1.5] : [])
             ZStack {
                 Arc(from: 0, to: 1).stroke(c.line, style: style).padding(ring / 2)
-                Arc(from: low, to: high).stroke(c.accent, lineWidth: ring).padding(ring / 2)
+                Arc(from: low, to: high).stroke(tint ?? c.accent, lineWidth: ring).padding(ring / 2)
                     .mask { Arc(from: 0, to: 1).stroke(style: style).padding(ring / 2) }
                     .opacity(high > low ? 1 : 0)
                 if origin > 0 {

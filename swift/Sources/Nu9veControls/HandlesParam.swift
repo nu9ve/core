@@ -6,18 +6,47 @@ import AppKit
 
 // nu9ve-controls-v1 §3.2 and §10: what the slider and the knob share once drawn. Each one adds only its drag.
 
+extension EnvironmentValues {
+    @Entry var paramReturnFocus: (@MainActor () -> Void)?
+}
+
+extension View {
+    /// Where Escape moves focus from a parameter, for example back to the document canvas.
+    public func onParamEscape(_ restore: @escaping @MainActor () -> Void) -> some View {
+        environment(\.paramReturnFocus, restore)
+    }
+
+    /// The common handling around a control of one value that the app draws, such as a fader: the focus and its keys, the
+    /// wheel, the reset menu, the haptic notch and VoiceOver. The drag is the control's own, with `gesture.grab`, `drag`
+    /// and `finish`, and `focused` is there to draw the focus.
+    ///
+    /// ```swift
+    /// let _ = gesture.update(spec, value: level, write: { level = $0 }, editing: editing)
+    /// Rail(level).gesture(…).handlesParam(gesture, spec: spec, value: level, focused: $focused)
+    /// ```
+    public func handlesParam(_ gesture: ParamGesture, spec: ParamSpec, value: Double, text: ParamText? = nil,
+                             focused: FocusState<Bool>.Binding) -> some View {
+        modifier(HandlesParam(gesture: gesture, spec: spec, value: value, text: text, focused: focused))
+    }
+}
+
 /// The focus and its keys, the wheel, the reset menu, the haptic notch and VoiceOver of a control of one value.
 struct HandlesParam: ViewModifier {
     let gesture: ParamGesture
     let spec: ParamSpec
     let value: Double
+    var text: ParamText?
     @FocusState.Binding var focused: Bool
     @Environment(\.isEnabled) private var enabled
     @Environment(\.locale) private var locale
+    @Environment(\.paramReturnFocus) private var restore
+    @State private var entering = false
+    @State private var draft = ""
+    @FocusState private var typing: Bool
 
     func body(content: Content) -> some View {
-        let words = spec.text(value, decimalSeparator: locale.decimalSeparator ?? ",")
-        let start = spec.text(spec.defaultValue, decimalSeparator: locale.decimalSeparator ?? ",")
+        let words = spec.text(value, as: text, decimalSeparator: locale.decimalSeparator ?? ",")
+        let start = spec.text(spec.defaultValue, as: text, decimalSeparator: locale.decimalSeparator ?? ",")
         content
             .focusable(enabled)
             .focused($focused)
@@ -30,7 +59,20 @@ struct HandlesParam: ViewModifier {
             .modifier(WheelOnRest(gesture: gesture, enabled: enabled))
             .modifier(GivesKeyboardBack(focused: $focused))
             .sensoryFeedback(.alignment, trigger: gesture.notches)
-            .contextMenu { Button("Restablecer a \(start)") { gesture.reset() }.disabled(spec.isDefault(value)) }
+            .contextMenu {
+                Button("Escribir valor…") { enter(words) }
+                Button("Restablecer a \(start)") { gesture.reset() }.disabled(spec.isDefault(value))
+            }
+            .popover(isPresented: $entering) {
+                TextField(LocalizedStringKey(spec.label), text: $draft)
+                    .frame(width: 120).padding().focused($typing)
+                    .onAppear { typing = true }
+                    .onSubmit {
+                        if enabled, draft != words, let next = spec.parsed(draft, as: text) { gesture.set(next) }
+                        entering = false
+                    }
+                    .onKeyPress(.escape) { entering = false; return .handled }
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(LocalizedStringKey(spec.label)))
             .accessibilityValue(Text(verbatim: words))
@@ -41,15 +83,38 @@ struct HandlesParam: ViewModifier {
             .accessibilityAction(named: Text("Restablecer a \(start)")) { gesture.reset() }
     }
 
+    private func enter(_ words: String) {
+        gesture.finish()
+        draft = words
+        entering = true
+    }
+
     private func press(_ press: KeyPress) -> KeyPress.Result {
-        if press.phase == .up { gesture.finish(); return .ignored }
-        return enabled && gesture.press(press.key, press.modifiers) ? .handled : .ignored
+        guard enabled, !entering else { return .ignored }
+        if press.phase == .up {
+            if ParamKey(press.key) != nil && !gesture.isDragging { gesture.finish() }
+            return .ignored
+        }
+        if press.modifiers.isDisjoint(with: [.command, .control, .option, .shift]) {
+            if press.key == .escape {
+                gesture.finish()
+                focused = false
+                restore?()
+                return .handled
+            }
+            if press.key == .return {
+                enter(spec.text(value, as: text, decimalSeparator: locale.decimalSeparator ?? ","))
+                return .handled
+            }
+        }
+        return gesture.press(press.key, press.modifiers) ? .handled : .ignored
     }
 }
 
 extension ParamGesture {
     /// A key with the focus on the control: whether it is one of the value's. With ⌘ or ⌃ it is a shortcut's.
     func press(_ key: KeyEquivalent, _ modifiers: EventModifiers) -> Bool {
+        if modifiers.contains(.command) { finish(); return false }
         guard modifiers.isDisjoint(with: [.command, .control]), let move = ParamKey(key) else { return false }
         switch move {
         case .step(let kind, let count):
@@ -61,7 +126,7 @@ extension ParamGesture {
     }
 
     /// Whether ⌥ is down: a drag goes a tenth as far.
-    static var isFine: Bool {
+    public static var isFine: Bool {
         #if os(macOS)
         NSEvent.modifierFlags.contains(.option)
         #else

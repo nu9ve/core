@@ -30,7 +30,10 @@ public sealed partial class NuAppearancePage : UserControl
     /// <summary>What can hold the focus, by a name that survives a redraw.</summary>
     readonly Dictionary<string, FrameworkElement> places = [];
     ColorDraft draft;
-    bool moving, waiting;
+    bool moving, waiting, rebuild;
+    ThemePreferences? drawn;
+    Action? refreshColor;
+    int cardsIndex = -1;
 
     public NuAppearancePage(AppearanceOptions options)
     {
@@ -65,15 +68,27 @@ public sealed partial class NuAppearancePage : UserControl
         if (next != Preferences) ThemeService.Current.Update(next);
     }
 
-    void OnTheme(bool _)
+    void OnTheme(bool structural)
     {
+        rebuild |= structural;
         // After the control that changed it is done with its event, and never under a hand that moves a slider.
         if (waiting) return;
         waiting = true;
         DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, () =>
         {
-            if (!moving && IsLoaded) Draw();
-            else waiting = false;
+            waiting = false;
+            if (moving || !IsLoaded) return;
+            // Keep active controls and app-owned sections alive for a color-only edit.
+            if (!rebuild && drawn is { } last && last.Base != Preferences.Base && (last with { Base = Preferences.Base }) == Preferences)
+            {
+                drawn = Preferences;
+                draft = draft.Following(Preferences.Seed);
+                refreshColor?.Invoke();
+                if (places.TryGetValue("reset", out var item) && item is NuButton reset) reset.IsEnabled = Preferences != options.Defaults;
+                if (cardsIndex >= 0) column.Children[cardsIndex] = Section(AppearanceSection.Skin);
+                return;
+            }
+            Draw();
         });
     }
 
@@ -83,11 +98,19 @@ public sealed partial class NuAppearancePage : UserControl
     {
         waiting = false;
         var back = Focused();
+        drawn = Preferences;
+        rebuild = false;
+        refreshColor = null;
+        cardsIndex = -1;
         draft = draft.Following(Preferences.Seed);
         places.Clear();
         column.Children.Clear();
         foreach (var section in options.Sections(Preferences, SoundsSection is not null, AppSection is not null))
-            if (Only?.Contains(section) ?? true) column.Children.Add(Section(section));
+        {
+            if (!(Only?.Contains(section) ?? true)) continue;
+            if (section == AppearanceSection.Skin) cardsIndex = column.Children.Count;
+            column.Children.Add(Section(section));
+        }
         if (back is { } place) Focus(place);
     }
 
@@ -163,6 +186,7 @@ public sealed partial class NuAppearancePage : UserControl
     {
         var theme = ThemeService.Current;
         var presets = NuWrap.Of(6);
+        var refresh = new List<Action>();
         foreach (var preset in options.Presets)
         {
             var swatch = new Border
@@ -172,6 +196,7 @@ public sealed partial class NuAppearancePage : UserControl
             };
             var chosen = Preferences.Seed.ToHex() == preset.Preset.Color.ToHex();
             var chip = new NuToggle { Content = UI.Row(6, swatch, new TextBlock { Text = preset.Title }), IsChecked = chosen };
+            refresh.Add(() => chip.IsChecked = Preferences.Seed.ToHex() == preset.Preset.Color.ToHex());
             chip.Click += (_, _) =>
             {
                 chip.IsChecked = true;
@@ -213,6 +238,7 @@ public sealed partial class NuAppearancePage : UserControl
         NuSliderRow Channel(string id, string label, double scale, double minimum, string unit, Func<ColorDraft, double> get, Func<ColorDraft, double, ColorDraft> set)
         {
             var row = new NuSliderRow(new ParamSpec(id, label, minimum * scale, scale, 1, get(start) * scale, Unit: unit)) { Value = get(draft) * scale };
+            refresh.Add(() => row.Value = get(draft) * scale);
             row.Moved += (_, value) => { draft = set(draft, value / scale); Live(); };
             row.Editing += (_, open) =>
             {
@@ -220,10 +246,15 @@ public sealed partial class NuAppearancePage : UserControl
                 if (open) return;
                 Change(Preferences with { Base = draft.Color.ToHex() });
                 // What changed meanwhile (the system's mode) was left for now.
-                OnTheme(false);
+                if (rebuild || drawn != Preferences) OnTheme(false);
             };
             return Place(id, row);
         }
+        refreshColor = () =>
+        {
+            Live();
+            foreach (var update in refresh) update();
+        };
         var label = UI.Text("Hex", TextRole.Muted, 13);
         label.Width = 104;
         AutomationProperties.SetAccessibilityView(label, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);

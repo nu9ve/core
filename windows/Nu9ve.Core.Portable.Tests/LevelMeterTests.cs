@@ -8,6 +8,22 @@ namespace Nu9ve.Core.Tests;
 public class LevelMeterTests
 {
     [Fact]
+    public void Meter_fills_read_against_the_track_with_a_custom_seed()
+    {
+        foreach (var skin in Enum.GetValues<ThemeSkin>())
+        foreach (var dark in new[] { false, true })
+        foreach (var seed in new[] { "#FFFFFF", "#060403", "#FFABCD", "#206FEF", "#00FF70" })
+        {
+            var roles = ThemeRoles.From(skin, dark, ThemeColor.Hex(seed));
+            var colors = LevelMeterColors.For(roles);
+            foreach (var zone in new[] { colors.Normal, colors.Warm, colors.Hot })
+                Assert.True(zone.Contrast(colors.Track) >= 2.98, $"{skin} {seed} {dark}");
+            if (skin == ThemeSkin.Terminal)
+                Assert.True(colors.Track.Contrast(roles.Canvas) < roles.Line.Contrast(roles.Canvas));
+        }
+    }
+
+    [Fact]
     public void TheScalePlacesALevel()
     {
         var scale = new LevelScale();

@@ -6,7 +6,8 @@ import Foundation
 /// A drag of one value in progress. The control says how much of its travel the pointer moved since the last time
 /// (1 is the whole track) and whether ⌥ (Alt) is down; the drag gives the value.
 ///
-/// A fine movement goes a tenth as far and reaches between the steps; a normal one lands on them. Going past an end
+/// A fine movement goes a tenth as far and reaches between the steps, unless the value has `wholeSteps`; a normal one
+/// lands on them. Going past an end
 /// is remembered, so the thumb waits there until the pointer comes back.
 public struct ParamDrag: Sendable, Equatable {
     /// What a fine movement covers of a normal one.
@@ -34,6 +35,6 @@ public struct ParamDrag: Sendable, Equatable {
     /// Moves and gives the new value.
     public mutating func move(by travel: Double, fine: Bool = false) -> Double {
         if travel.isFinite { position += travel * (fine ? Self.fineRatio : 1) }
-        return fine ? spec.value(at: position) : value
+        return fine && !spec.staysOnSteps ? spec.value(at: position) : value
     }
 }

@@ -1,6 +1,52 @@
 import Foundation
 import Nu9veFormat
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
+
+/// A command (including a menu key equivalent) must see a complete undo entry even if the wheel is still settling.
+@MainActor @Observable
+final class ParamEdit {
+    private(set) var isOpen = false
+    @ObservationIgnored private var end: (() -> Void)?
+
+    #if os(macOS)
+    private static let active = NSHashTable<ParamEdit>.weakObjects()
+    private static let monitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { event in
+        if event.modifierFlags.contains(.command) {
+            MainActor.assumeIsolated { finishBeforeCommand() }
+        }
+        return event
+    }
+
+    static func finishBeforeCommand() {
+        for edit in active.allObjects { edit.finish() }
+    }
+    #endif
+
+    func begin(_ editing: ((Bool) -> Void)?, release: @escaping () -> Void) {
+        guard !isOpen else { return }
+        isOpen = true
+        end = { release(); editing?(false) }
+        #if os(macOS)
+        _ = Self.monitor
+        Self.active.add(self)
+        #endif
+        editing?(true)
+    }
+
+    func finish() {
+        guard isOpen else { return }
+        #if os(macOS)
+        Self.active.remove(self)
+        #endif
+        isOpen = false
+        let close = end
+        end = nil
+        close?()
+    }
+}
 
 // nu9ve-controls-v1 §3.2: one handling for every control of a number. A gesture (a drag, a run of keys or of the
 // wheel, a value typed) opens once and closes once, so the app makes one undo entry of it.
@@ -17,7 +63,8 @@ public final class ParamGesture {
     @ObservationIgnored private var editing: ((Bool) -> Void)?
     @ObservationIgnored private var drag: ParamDrag?
     /// A gesture that already changed something is under way.
-    public private(set) var isOpen = false
+    public var isOpen: Bool { edit.isOpen }
+    private let edit = ParamEdit()
     /// Grows each time the value reaches or passes its default, or reaches an end: a control plays one haptic notch.
     public private(set) var notches = 0
 
@@ -75,24 +122,19 @@ public final class ParamGesture {
     public func set(_ next: Double) {
         guard let spec else { return }
         finish()
-        put(spec.clamped(next))
+        put(spec.taken(next))
         finish()
     }
 
     /// The person let go.
     public func finish() {
         drag = nil
-        guard isOpen else { return }
-        isOpen = false
-        editing?(false)
+        edit.finish()
     }
 
     private func put(_ next: Double) {
         guard let spec, next != value else { return }
-        if !isOpen {
-            isOpen = true
-            editing?(true)
-        }
+        edit.begin(editing) { [weak self] in self?.drag = nil }
         let last = value
         value = next
         let passed = (last - spec.defaultValue) * (next - spec.defaultValue) < 0

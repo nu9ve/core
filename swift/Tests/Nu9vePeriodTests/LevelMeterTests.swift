@@ -100,9 +100,35 @@ struct LevelMeterTests {
             let plain = NSBitmapImageRep(cgImage: try #require(ImageRenderer(content: role.frame(width: 4, height: 4)).cgImage))
             return bar.colorAt(x: x, y: 6) == plain.colorAt(x: 2, y: 2)
         }
-        #expect(try near(60, colors.accent))
-        #expect(try near(190, colors.warning))
-        #expect(try near(198, colors.danger))
+        #expect(try near(60, colors.level.normal))
+        #expect(try near(190, colors.level.warm))
+        #expect(try near(198, colors.level.hot))
+    }
+
+    private func components(_ color: Color) -> ThemeColor {
+        let c = color.resolve(in: EnvironmentValues())
+        return ThemeColor(Double(c.red), Double(c.green), Double(c.blue))
+    }
+
+    /// A pale accent on a light skin, the case that did not read, and the off cells of Terminal.
+    @Test func theLevelReadsOnItsTrackInEverySkin() {
+        for skin in ThemeSkin.allCases {
+            for dark in [false, true] {
+                for accent in [base, ThemeColor(0.72, 0.95, 0.75), ThemeColor(0.1, 0.12, 0.3)] {
+                    let level = SkinControlColors(skin: skin, roles: ThemeRoles(skin: skin, dark: dark, base: accent)).level
+                    let track = components(level.track)
+                    for zone in [level.normal, level.warm, level.hot] {
+                        #expect(components(zone).contrast(with: track) > 2.98, "\(skin) \(dark) \(accent.hex)")
+                    }
+                }
+            }
+        }
+        let terminal = ThemeRoles(skin: .terminal, dark: true, base: base)
+        let off = components(SkinControlColors(skin: .terminal, roles: terminal).level.track)
+        #expect(off.contrast(with: terminal.canvas) < 1.6)
+        // An accent that already reads is the person's, untouched.
+        let kept = components(SkinControlColors(skin: .classicMac, roles: ThemeRoles(skin: .classicMac, dark: false, base: base)).level.normal)
+        #expect(abs(kept.red - base.red) + abs(kept.green - base.green) + abs(kept.blue - base.blue) < 0.001)
     }
 
     @MainActor
@@ -137,8 +163,10 @@ struct LevelMeterTests {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["NU9VE_CONTROL_SHOTS"] != nil))
     func shots() throws {
         let folder = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["NU9VE_CONTROL_SHOTS"]))
+        let pale = ThemeColor(0.72, 0.95, 0.75)
         let sheet = HStack(spacing: 0) {
-            ForEach([false, true], id: \.self) { dark in
+            ForEach(0..<4) { column in
+                let dark = column % 2 == 1, base = column < 2 ? base : pale
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(ThemeSkin.allCases, id: \.self) { skin in
                         let colors = SkinControlColors(skin: skin, roles: ThemeRoles(skin: skin, dark: dark, base: base))

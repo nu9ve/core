@@ -65,7 +65,7 @@ public sealed partial class NuProfileMenu : UserControl
         var current = state.Current;
         var name = showsName ? new TextBlock { Text = current?.DisplayName ?? NuText.NoProfile, MaxWidth = 180, TextTrimming = TextTrimming.CharacterEllipsis } : null;
         button.Content = UI.Row(6, Chip(current), name);
-        var words = current is null ? NuText.ChooseProfile : NuText.ProfileNamed(current.DisplayName);
+        var words = current is null ? NuText.ChooseProfile : NuText.ProfileNamed(current.Spoken(NuText.English));
         AutomationProperties.SetName(button, words);
         ToolTipService.SetToolTip(button, words);
     }
@@ -113,6 +113,7 @@ public sealed partial class NuProfileMenu : UserControl
             {
                 var open = profile.Id == state.CurrentId;
                 var item = new ToggleMenuFlyoutItem { Text = profile.DisplayName, IsChecked = open, IsEnabled = state.CanSwitch, Icon = UI.Icon(profile.Glyph) };
+                AutomationProperties.SetName(item, profile.Spoken(NuText.English));
                 item.Click += (_, _) => { if (!open) switchTo(profile.Id); };
                 items.Add(item);
             }
@@ -120,7 +121,12 @@ public sealed partial class NuProfileMenu : UserControl
         if (adopts)
         {
             var others = new MenuFlyoutSubItem { Text = NuText.OtherProfiles, IsEnabled = state.CanSwitch };
-            foreach (var other in state.Others) others.Items.Add(Item(other.DisplayName, () => adopt!(other.Id), glyph: other.Glyph));
+            foreach (var other in state.Others)
+            {
+                var item = Item(other.DisplayName, () => adopt!(other.Id), glyph: other.Glyph);
+                AutomationProperties.SetName(item, other.Spoken(NuText.English));
+                others.Items.Add(item);
+            }
             items.Add(others);
         }
         if (lists || adopts) items.Add(new MenuFlyoutSeparator());

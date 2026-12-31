@@ -22,6 +22,7 @@ import SwiftUI
 public struct Nu9veSlider: View {
     @Binding var value: Double
     let spec: ParamSpec
+    let text: ParamText?
     let editing: ((Bool) -> Void)?
     @State private var gesture = ParamGesture()
     @State private var travelled: CGFloat = 0
@@ -29,9 +30,11 @@ public struct Nu9veSlider: View {
     @Environment(\.skinControls) private var colors
     @Environment(\.isEnabled) private var enabled
 
-    public init(value: Binding<Double>, spec: ParamSpec, editing: ((Bool) -> Void)? = nil) {
+    /// - Parameter text: how VoiceOver and the reset menu read the value, when the app writes it its own way.
+    public init(value: Binding<Double>, spec: ParamSpec, text: ParamText? = nil, editing: ((Bool) -> Void)? = nil) {
         _value = value
         self.spec = spec
+        self.text = text
         self.editing = editing
     }
 
@@ -66,7 +69,7 @@ public struct Nu9veSlider: View {
         .frame(height: Self.thumb.height + 4)
         .compositingGroup()
         .opacity(enabled ? 1 : 0.4)
-        .modifier(HandlesParam(gesture: gesture, spec: spec, value: value, focused: $focused))
+        .modifier(HandlesParam(gesture: gesture, spec: spec, value: value, text: text, focused: $focused))
     }
 
     private func track(_ size: CGSize, x: CGFloat, zero: CGFloat) -> some View {

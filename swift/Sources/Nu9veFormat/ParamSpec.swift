@@ -44,6 +44,9 @@ public struct ParamSpec: Sendable, Equatable, Codable {
     public var fractionDigits: Int
     public var largeSteps: Double
     public var format: ValueFormat
+    /// The value exists only on the steps: semitones, voices. A fine step is then a whole one, and a value typed or
+    /// dragged lands on a step. With a log scale, which has no even steps, it changes nothing.
+    public var wholeSteps: Bool
 
     public init(
         id: String,
@@ -57,7 +60,8 @@ public struct ParamSpec: Sendable, Equatable, Codable {
         unit: String = "",
         fractionDigits: Int = 0,
         largeSteps: Double = 4,
-        format: ValueFormat = .number
+        format: ValueFormat = .number,
+        wholeSteps: Bool = false
     ) {
         self.id = id
         self.label = label
@@ -71,9 +75,10 @@ public struct ParamSpec: Sendable, Equatable, Codable {
         self.fractionDigits = fractionDigits
         self.largeSteps = largeSteps
         self.format = format
+        self.wholeSteps = wholeSteps
     }
 
-    /// Without `format`, as before it existed, a number.
+    /// Without `format` or `wholeSteps`, as before they existed, a number that can stop between steps.
     public init(from decoder: any Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         try self.init(
@@ -83,7 +88,8 @@ public struct ParamSpec: Sendable, Equatable, Codable {
             origin: fields.decode(Double.self, forKey: .origin), scale: fields.decode(ValueScale.self, forKey: .scale),
             unit: fields.decode(String.self, forKey: .unit), fractionDigits: fields.decode(Int.self, forKey: .fractionDigits),
             largeSteps: fields.decode(Double.self, forKey: .largeSteps),
-            format: fields.decodeIfPresent(ValueFormat.self, forKey: .format) ?? .number)
+            format: fields.decodeIfPresent(ValueFormat.self, forKey: .format) ?? .number,
+            wholeSteps: fields.decodeIfPresent(Bool.self, forKey: .wholeSteps) ?? false)
     }
 
     /// Whether the declaration can be used: finite bounds in order, a positive step, the default and the
@@ -133,12 +139,15 @@ public struct ParamSpec: Sendable, Equatable, Codable {
         }
     }
 
+    /// Whether every value has to be on a step.
+    var staysOnSteps: Bool { wholeSteps && scale == .linear }
+
     /// The value after `count` steps of one kind (negative goes down), clamped. A fine step is not snapped,
-    /// so it can reach between the marks; a normal or large one lands on the grid.
+    /// so it can reach between the marks; a normal or large one lands on the grid. With `wholeSteps` a fine step is one.
     public func stepped(_ value: Double, _ kind: ParamStep = .normal, count: Int = 1) -> Double {
         let size: Double
         switch kind {
-        case .fine: size = step / 10
+        case .fine: size = staysOnSteps ? step : step / 10
         case .normal: size = step
         case .large: size = step * largeSteps
         }
@@ -146,7 +155,7 @@ public struct ParamSpec: Sendable, Equatable, Codable {
         switch scale {
         case .linear:
             let next = clamped(value) + delta
-            return kind == .fine ? clamped(next) : snapped(next)
+            return kind == .fine && !staysOnSteps ? clamped(next) : snapped(next)
         case .log:
             return self.value(at: position(of: value) + delta)
         }
@@ -165,9 +174,12 @@ public struct ParamSpec: Sendable, Equatable, Codable {
         return NumberText.format(clamped(value), fractionDigits: fractionDigits, unit: unit, decimalSeparator: decimalSeparator)
     }
 
-    /// The value a person typed (`NumberText.parse` with the unit, or `Timecode.parse`), kept inside the bounds and not
-    /// moved to a step; nil when it is not one.
+    /// The value a person typed (`NumberText.parse` with the unit, or `Timecode.parse`), kept inside the bounds and,
+    /// without `wholeSteps`, not moved to a step; nil when it is not one.
     public func parsed(_ text: String) -> Double? {
-        (format == .timecode ? Timecode.parse(text) : NumberText.parse(text, unit: unit)).map(clamped)
+        (format == .timecode ? Timecode.parse(text) : NumberText.parse(text, unit: unit)).map(taken)
     }
+
+    /// A value given from outside: inside the bounds, and on a step when it has to be.
+    public func taken(_ value: Double) -> Double { staysOnSteps ? snapped(value) : clamped(value) }
 }

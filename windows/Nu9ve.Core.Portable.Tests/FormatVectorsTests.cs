@@ -37,14 +37,15 @@ public class FormatVectorsTests
         s["id"]!.GetValue<string>(), s["id"]!.GetValue<string>(), Number(s["min"]), Number(s["max"]), Number(s["step"]),
         Number(s["defaultValue"]), Number(s["origin"]), s["scale"]!.GetValue<string>() == "log" ? ValueScale.Log : ValueScale.Linear,
         s["unit"]!.GetValue<string>(), s["fractionDigits"]!.GetValue<int>(), Number(s["largeSteps"]),
-        s["format"]?.GetValue<string>() == "timecode" ? ValueFormat.Timecode : ValueFormat.Number)).ToDictionary(spec => spec.Id);
+        s["format"]?.GetValue<string>() == "timecode" ? ValueFormat.Timecode : ValueFormat.Number,
+        s["wholeSteps"]?.GetValue<bool>() ?? false)).ToDictionary(spec => spec.Id);
 
     [Fact]
     public void TypedTextMatchesTheSwiftVectors()
     {
         var specs = Specs();
         var typed = Vectors()["typed"]!.AsArray();
-        Assert.Equal(53, typed.Count);
+        Assert.Equal(57, typed.Count);
         foreach (var item in typed)
         {
             var text = item!["text"]!.GetValue<string>();
@@ -59,7 +60,7 @@ public class FormatVectorsTests
     {
         var specs = Specs();
         var drags = Vectors()["drags"]!.AsArray();
-        Assert.Equal(5, drags.Count);
+        Assert.Equal(6, drags.Count);
         foreach (var item in drags)
         {
             var spec = specs[item!["param"]!.GetValue<string>()];
@@ -74,7 +75,7 @@ public class FormatVectorsTests
     public void ParamsMatchTheSwiftVectors()
     {
         var parameters = Vectors()["params"]!.AsArray();
-        Assert.Equal(6, parameters.Count);
+        Assert.Equal(7, parameters.Count);
         foreach (var item in parameters)
         {
             var s = item!["spec"]!;
@@ -82,7 +83,8 @@ public class FormatVectorsTests
                 s["id"]!.GetValue<string>(), s["id"]!.GetValue<string>(), Number(s["min"]), Number(s["max"]), Number(s["step"]),
                 Number(s["defaultValue"]), Number(s["origin"]), s["scale"]!.GetValue<string>() == "log" ? ValueScale.Log : ValueScale.Linear,
                 s["unit"]!.GetValue<string>(), s["fractionDigits"]!.GetValue<int>(), Number(s["largeSteps"]),
-        s["format"]?.GetValue<string>() == "timecode" ? ValueFormat.Timecode : ValueFormat.Number);
+        s["format"]?.GetValue<string>() == "timecode" ? ValueFormat.Timecode : ValueFormat.Number,
+        s["wholeSteps"]?.GetValue<bool>() ?? false);
             Assert.True(spec.IsValid, spec.Id);
             foreach (var c in item["cases"]!.AsArray())
             {

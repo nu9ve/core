@@ -27,7 +27,7 @@ Referencias leídas en el código el 2026-11-22 (el detalle, con archivos, en co
 
 - **Debe:** un control lee roles y medidas del entorno y no pregunta qué skin está activo ([tema §1](nu9ve-theme-v1.md#1-tres-capas)). Su dibujo por skin vive en un solo lugar del módulo de controles, no en cada pantalla.
 - **Debe:** roles fijos:
-  - pista en `line` y relleno del valor en `accent`;
+  - pista en `line` y relleno del valor en `accent`. En un medidor, el nivel y sus zonas tienen además 3:1 contra la pista y el fondo: el acento, el naranja y el rojo se ajustan sólo si no llegan. Lo apagado se ve apagado: donde la pista son celdas, van tenues;
   - perilla y asa en `raised`, con borde `line`;
   - cifra en `mono`: `ink` si el valor cambió, `muted` si es el de omisión;
   - foco en `accentText`/`accentSoft` ([interacción §2](nu9ve-interaction-v1.md#2-todo-por-teclado));
@@ -52,6 +52,7 @@ Referencias leídas en el código el 2026-11-22 (el detalle, con archivos, en co
   | `step` | Paso normal, en las unidades del valor; con escala `log`, una fracción del recorrido (0,01 es un centésimo). El grande son 4 pasos (o los que declare `largeSteps`) y el fino, una décima |
   | `default` | Valor al restablecer |
   | `origin` | De dónde sale el relleno (el centro de un EQ); por omisión, `min` |
+  | `wholeSteps` | El valor sólo existe en los pasos (semitonos, voces): el paso fino es uno entero, y lo escrito o arrastrado cae en un paso. Con escala `log` no cambia nada. Por omisión, no |
   | `scale` | `linear` o `log` |
   | `unit`, `format` | Unidad y formato de la cifra: `number` (por omisión) o `timecode`, un valor en segundos que se lee como código de tiempo ([§4](#4-fechas-horas-y-tiempo)) y no usa la unidad |
 
@@ -74,9 +75,11 @@ Vale para perilla, deslizador, plano XY y campo numérico:
 
 - **Debe:** las teclas actúan sólo con el foco en el control. Una lista nunca roba las flechas a un control ajustable, y un campo de texto activo se queda con las suyas ([interacción §2](nu9ve-interaction-v1.md#2-todo-por-teclado)).
 - **Debe:** la rueda es del control sólo si el puntero ya reposaba sobre él (0,35 s) al empezar el giro. Un giro que empezó desplazando la página sigue siendo de la página, aunque pasen controles bajo el puntero.
-- **Debe:** mientras se arrastra, la vista previa es en vivo y no se guarda nada. Al soltar queda una sola entrada de deshacer, con nombre («Deshacer Temperatura»). Un control que se quita o se apaga a mitad de un gesto lo termina.
+- **Debe:** mientras se arrastra, la vista previa es en vivo y no se guarda nada. Al soltar queda una sola entrada de deshacer, con nombre («Deshacer Temperatura»). Un control que se quita o se apaga a mitad de un gesto lo termina. En un plano XY los dos ejes se escriben juntos. Antes de Deshacer se cierra el gesto en curso.
+- **Conviene** que Retorno permita escribir la cifra y que Esc devuelva el foco al documento al salir del control.
 - **Debe:** en Mac, un deslizador usado con el puntero devuelve el teclado a quien lo tenía, con la selección de su texto. Si se llegó a él con Tab, lo conserva hasta que se deja.
 - **Debe:** la cifra siempre se ve, en `mono`, con su unidad y el separador decimal del idioma: `−6,0 dB`, `440 Hz`, `5600 K`, `1,25×`, `50%`. Lleva el signo menos U+2212, sin separador de miles, redondeada a la mitad lejos del cero, y la unidad va tras un espacio de no separación salvo `×`, `%` y `°`. Un cero redondeado no lleva signo, y un valor que no es número se lee `—`.
+- **Puede:** la app da su propio texto cuando un número con su unidad no lo dice (`+3 st`, `L 30`, una fracción como `25%`). Lo leen igual la cifra, el menú de restablecer y VoiceOver o Narrador, y lo escrito a mano se entiende en esas mismas unidades.
 - **Debe:** un valor exacto del motor (precio, conteo, medida) se muestra como llegó. No se redondea en una tabla ni en una leyenda, y un nulo es `∅`, nunca cero ni vacío.
 - **Conviene:** muescas hápticas en `origin`, en `default` y en cada paso grande.
 

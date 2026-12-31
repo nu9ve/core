@@ -63,6 +63,23 @@ public sealed class LevelHold
     public void Clear() => (Peak, since) = (double.NegativeInfinity, null);
 }
 
+/// <summary>Meter fills must contrast with the actual empty track, including with a pale custom accent.</summary>
+public readonly record struct LevelMeterColors(ThemeColor Track, ThemeColor Normal, ThemeColor Warm, ThemeColor Hot)
+{
+    public static LevelMeterColors For(ThemeRoles roles)
+    {
+        var opacity = roles.Skin.LineOpacity();
+        var strength = roles.Skin switch
+        {
+            ThemeSkin.Glass => 1.0, ThemeSkin.Gothic => 0.45, ThemeSkin.Terminal => 0.3, _ => 0,
+        };
+        var back = roles.Skin == ThemeSkin.Terminal ? roles.Canvas : roles.Surface;
+        var track = back.Mixed(roles.Line, (roles.Dark ? opacity.Dark : opacity.Light) * strength);
+        ThemeColor Zone(ThemeColor hue) => hue.Readable([track, back], 3);
+        return new(track, Zone(roles.Accent), Zone(ThemeColor.Hex("#E8870E")), Zone(ThemeColor.Hex("#E5372C")));
+    }
+}
+
 public enum LevelMeterEdge { None, Line, Ink, Sunken }
 
 /// <summary>A stretch along a meter, in DIPs from its silent end.</summary>

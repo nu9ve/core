@@ -50,6 +50,38 @@ private let frequency = ParamSpec(id: "frequency", label: "Frecuencia", min: 20,
     #expect(up / 1000 == frequency.stepped(100) / 100 || abs(up / 1000 - frequency.stepped(100) / 100) < 1e-9, "same ratio everywhere")
 }
 
+@Test func aValueOfWholeStepsNeverStopsBetween() throws {
+    let voices = ParamSpec(id: "voices", label: "Voces", min: 1, max: 8, step: 1, defaultValue: 1, wholeSteps: true)
+    #expect(voices.stepped(2, .fine) == 3 && voices.stepped(2, .fine, count: -1) == 1 && voices.stepped(2, .large) == 6)
+    #expect(voices.parsed("2,6") == 3 && voices.parsed("20") == 8)
+    var drag = ParamDrag(voices, from: 2)
+    #expect(drag.move(by: 0.5, fine: true) == 2)
+    #expect(drag.move(by: 1, fine: true) == 3)
+    // Written before it existed, a spec reads as always.
+    let old = try JSONEncoder().encode(gain)
+    var fields = try #require(JSONSerialization.jsonObject(with: old) as? [String: Any])
+    fields["wholeSteps"] = nil
+    #expect(try JSONDecoder().decode(ParamSpec.self, from: JSONSerialization.data(withJSONObject: fields)) == gain)
+}
+
+@Test func theAppWritesAValueItsOwnWay() {
+    let amount = ParamSpec(id: "amount", label: "Cantidad", min: 0, max: 1, step: 0.01, defaultValue: 0)
+    let percent = ParamText(times: 100, unit: "%")
+    #expect(amount.text(0.256, as: percent) == "26%" && amount.text(2, as: percent) == "100%")
+    #expect(amount.parsed("40", as: percent) == 0.4 && amount.parsed("40 %", as: percent) == 0.4 && amount.parsed("400", as: percent) == 1)
+    #expect(amount.parsed("casi", as: percent) == nil)
+    #expect(amount.text(.nan, as: percent) == "—" && amount.text(0.25, as: nil) == amount.text(0.25))
+
+    let pitch = ParamSpec(id: "pitch", label: "Tono", min: -24, max: 24, step: 1, defaultValue: 0, wholeSteps: true)
+    let signed = ParamText(unit: "st", signed: true)
+    #expect(pitch.text(3, as: signed) == "+3\u{00A0}st" && pitch.text(-3, as: signed) == "\u{2212}3\u{00A0}st" && pitch.text(0, as: signed) == "0\u{00A0}st")
+    #expect(pitch.parsed("+3 st", as: signed) == 3 && pitch.parsed("2,6", as: signed) == 3)
+
+    let pan = ParamSpec(id: "pan", label: "Paneo", min: -1, max: 1, step: 0.01, defaultValue: 0)
+    let sides = ParamText { value, _ in value == 0 ? "C" : (value < 0 ? "L " : "R ") + String(Int(abs(value * 100).rounded())) }
+    #expect(pan.text(-0.3, as: sides) == "L 30" && pan.parsed("0,5", as: sides) == 0.5)
+}
+
 @Test func theReadoutWritesDigitsSeparatorAndUnit() {
     #expect(gain.text(-6) == "\u{2212}6,0\u{00A0}dB")
     #expect(gain.text(-6, decimalSeparator: ".") == "\u{2212}6.0\u{00A0}dB")

@@ -146,3 +146,41 @@ import Nu9veTheme
     }
 }
 #endif
+
+@MainActor @Test func aCommandClosesTheGestureWithoutTakingTheShortcut() {
+    let desk = Desk(gain, 0)
+    desk.gesture.step(.normal, count: 1)
+    #expect(!desk.gesture.press("z", .command))
+    #expect(!desk.gesture.isOpen)
+    desk.gesture.finish()
+    #expect(desk.log == ["open", "0.5", "close"])
+}
+
+@MainActor @Test func aPadChangesTwoAxesTogetherAndLeavesTheStillAxisAlone() {
+    let pad = ParamPairGesture()
+    var calls: [Bool] = []
+    var writes: [(Double, Double)] = []
+    var integer = gain
+    integer.wholeSteps = true
+    pad.update(x: gain, y: integer, values: (0.13, 0), write: { writes.append(($0, $1)) }, editing: { calls.append($0) })
+    pad.grab()
+    pad.drag(dx: 0, dy: 0)
+    #expect(calls.isEmpty)
+    pad.drag(dx: 0, dy: 0.1)
+    #expect(writes.last?.0 == 0.13 && writes.last?.1 == 5)
+    pad.drag(dx: 0.5, dy: 0.05, fine: true)
+    #expect(writes.count == 2 && writes.last?.1 == 5)
+    #if os(macOS)
+    ParamEdit.finishBeforeCommand()
+    #expect(!pad.isOpen && !pad.isDragging)
+    pad.drag(dx: 0.1, dy: 0.1)
+    #expect(writes.count == 2)
+    #endif
+    pad.finish()
+    #expect(calls == [true, false])
+    pad.set(x: 32, y: -1.1)
+    #expect(writes.last?.0 == 24 && writes.last?.1 == -1)
+    pad.reset()
+    pad.reset()
+    #expect(calls == [true, false, true, false, true, false])
+}

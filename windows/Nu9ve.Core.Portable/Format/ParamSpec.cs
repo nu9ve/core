@@ -31,7 +31,9 @@ public static class ParamStepInfo
 /// <summary>
 /// A value a person can adjust, as an app or its engine declares it. <see cref="Step"/> is in the value's units with a
 /// linear scale; with a log scale it is a fraction of the travel. A large step is <see cref="LargeSteps"/> steps, a
-/// fine one a tenth of one.
+/// fine one a tenth of one. With <see cref="WholeSteps"/> the value exists only on the steps (semitones, voices): a fine
+/// step is a whole one, and a value typed or dragged lands on a step. A log scale has no even steps, so there it changes
+/// nothing.
 /// </summary>
 public sealed record ParamSpec(
     string Id,
@@ -45,7 +47,8 @@ public sealed record ParamSpec(
     string Unit = "",
     int FractionDigits = 0,
     double LargeSteps = 4,
-    ValueFormat Format = ValueFormat.Number)
+    ValueFormat Format = ValueFormat.Number,
+    bool WholeSteps = false)
 {
     /// <summary>Where the filled part of the track starts: <see cref="Min"/> when not given.</summary>
     public double Origin => OriginValue ?? Min;
@@ -84,14 +87,23 @@ public sealed record ParamSpec(
         return Clamped(Min + steps * Step);
     }
 
-    /// <summary>The value after <paramref name="count"/> steps (negative goes down). A fine step is not snapped.</summary>
+    /// <summary>Whether every value has to be on a step.</summary>
+    internal bool StaysOnSteps => WholeSteps && Scale == ValueScale.Linear;
+
+    /// <summary>A value given from outside: inside the bounds, and on a step when it has to be.</summary>
+    public double Taken(double value) => StaysOnSteps ? Snapped(value) : Clamped(value);
+
+    /// <summary>
+    /// The value after <paramref name="count"/> steps (negative goes down). A fine step is not snapped; with
+    /// <see cref="WholeSteps"/> it is a whole one.
+    /// </summary>
     public double Stepped(double value, ParamStep kind = ParamStep.Normal, int count = 1)
     {
-        var size = kind switch { ParamStep.Fine => Step / 10, ParamStep.Large => Step * LargeSteps, _ => Step };
+        var size = kind switch { ParamStep.Fine => StaysOnSteps ? Step : Step / 10, ParamStep.Large => Step * LargeSteps, _ => Step };
         var delta = size * count;
         if (Scale == ValueScale.Log) return ValueAt(PositionOf(value) + delta);
         var next = Clamped(value) + delta;
-        return kind == ParamStep.Fine ? Clamped(next) : Snapped(next);
+        return kind == ParamStep.Fine && !StaysOnSteps ? Clamped(next) : Snapped(next);
     }
 
     /// <summary>The readout shows the default in <c>muted</c> and a changed value in <c>ink</c>.</summary>
@@ -102,7 +114,7 @@ public sealed record ParamSpec(
         Format == ValueFormat.Timecode ? Timecode.Format(double.IsNaN(value) ? value : Clamped(value))
         : double.IsNaN(value) ? NumberText.NotANumber : NumberText.Format(Clamped(value), FractionDigits, Unit, decimalSeparator);
 
-    /// <summary>What a person typed (<see cref="NumberText.Parse"/> or <see cref="Timecode.Parse"/>), inside the bounds and not moved to a step; null when it is not one.</summary>
+    /// <summary>What a person typed (<see cref="NumberText.Parse"/> or <see cref="Timecode.Parse"/>), inside the bounds and, without <see cref="WholeSteps"/>, not moved to a step; null when it is not one.</summary>
     public double? Parsed(string text) =>
-        (Format == ValueFormat.Timecode ? Timecode.Parse(text) : NumberText.Parse(text, Unit)) is { } value ? Clamped(value) : null;
+        (Format == ValueFormat.Timecode ? Timecode.Parse(text) : NumberText.Parse(text, Unit)) is { } value ? Taken(value) : null;
 }

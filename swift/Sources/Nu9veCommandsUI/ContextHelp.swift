@@ -215,16 +215,24 @@ private struct ReportsHelp: ViewModifier {
 public struct Nu9veHelpLine: View {
     let store: ContextHelp
     let idle: Text?
+    let fills: Bool
+    let truncation: Text.TruncationMode
     let keys: ((ContextHelpEntry) -> ContextHelpKeys?)?
     @Environment(\.skinControls) private var colors
 
     /// - Parameters:
     ///   - idle: what it says with nothing pointed: a hint, or the window's status.
+    ///   - fills: takes the room that is left, so what follows it stays at the edge. False takes only what it says, for a
+    ///     line beside a status of its own.
+    ///   - truncation: where a text that does not fit is cut.
     ///   - keys: the keys in the held layer. It runs in the line's body, so it follows what it observes; nil takes the
     ///     entry's.
-    public init(_ store: ContextHelp, idle: Text? = nil, keys: ((ContextHelpEntry) -> ContextHelpKeys?)? = nil) {
+    public init(_ store: ContextHelp, idle: Text? = nil, fills: Bool = true, truncation: Text.TruncationMode = .tail,
+                keys: ((ContextHelpEntry) -> ContextHelpKeys?)? = nil) {
         self.store = store
         self.idle = idle
+        self.fills = fills
+        self.truncation = truncation
         self.keys = keys
     }
 
@@ -244,8 +252,8 @@ public struct Nu9veHelpLine: View {
                 idle?.foregroundStyle(c.muted)
             }
         }
-        .font(.caption).lineLimit(1).truncationMode(.tail)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .font(.caption).lineLimit(1).truncationMode(truncation)
+        .frame(maxWidth: fills ? .infinity : nil, alignment: .leading)
         .contentShape(Rectangle())
         .onHover { store.hold($0) }
         .accessibilityElement(children: .combine)
@@ -288,14 +296,34 @@ public struct Nu9veShortcutsButton: View {
             .font(.caption).foregroundStyle(colors.muted).lineLimit(1)
             .padding(.horizontal, 5)
             // The same room with a keycap or without: the line beside it does not move.
-            .frame(minWidth: compact ? 28 : 70, minHeight: 22)
-            .contentShape(Rectangle())
+            .frame(minWidth: compact ? 26 : 62, minHeight: 22)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FooterButtonStyle())
         .fixedSize()
         .onHover { store.hold($0) }
         .help(panelKeys.map { Text("Atajos de teclado · \($0)") } ?? Text("Atajos de teclado"))
         .accessibilityLabel(Text("Atajos de teclado"))
+    }
+}
+
+/// A button without a border: its background shows under the pointer, and more while pressed.
+private struct FooterButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration) }
+
+    private struct Face: View {
+        let configuration: ButtonStyleConfiguration
+        @State private var hovering = false
+        @Environment(\.skinControls) private var colors
+        @Environment(\.isEnabled) private var enabled
+
+        var body: some View {
+            let strength = !enabled ? 0 : configuration.isPressed ? 0.16 : hovering ? 0.08 : 0
+            configuration.label
+                .contentShape(Rectangle())
+                .background(colors.ink.opacity(strength), in: colors.control)
+                .opacity(enabled ? 1 : 0.4)
+                .onHover { hovering = $0 }
+        }
     }
 }
 
