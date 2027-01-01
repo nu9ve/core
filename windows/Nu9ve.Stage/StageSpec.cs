@@ -143,6 +143,11 @@ public sealed record StageSpec
     /// </summary>
     public Action<StageStyle>? Keep { get; init; }
     /// <summary>
+    /// The name of the look the app opens with after <see cref="Keep"/>, when it is not one of <see cref="Styles"/>: who updates an
+    /// app with another look and leaves the choice as it was keeps it. Null, or null for a style: the style's own label.
+    /// </summary>
+    public Func<StageStyle, string?>? Opens { get; init; }
+    /// <summary>
     /// How the whole window leaves while <c>open</c> sounds, painted once per frame (<see cref="StageDeparture"/>); what it
     /// does not paint shows what is behind, and nothing is seen outside <see cref="Outline"/>. The app opens at the same
     /// time, below, and clicks are already its own. If it does not open, the window comes back. Closing without opening,

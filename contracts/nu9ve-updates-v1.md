@@ -38,4 +38,4 @@ Una dirección `https` fija por app y sistema, pública, que responde 200 con el
 
 ## 5. Ejemplos
 
-[`data/updates-examples-v1.json`](../data/updates-examples-v1.json): comparaciones de versiones, listas con la versión elegida para un equipo y cuándo se avisa. En Swift, el módulo `Nu9veUpdates`.
+[`data/updates-examples-v1.json`](../data/updates-examples-v1.json): comparaciones de versiones, listas con la versión elegida para un equipo y cuándo se avisa. En Swift, el módulo `Nu9veUpdates`; en C#, `Nu9ve.Updates` (en `Nu9ve.Core.Portable`).

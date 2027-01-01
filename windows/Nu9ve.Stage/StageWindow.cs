@@ -987,10 +987,11 @@ public sealed partial class StageWindow : Window
         var message = result.DeploymentDetail is { } detail ? InstallerTexts.Explain(result.HResult, detail, spec.Voice)
             : action.Message(spec.Voice, result.Code, result.Message, arguments.Package is null);
         var body = new List<UIElement> { Heading(title), Text(message) };
+        var opens = spec.Opens?.Invoke(style) ?? style.Label;
         if (left is not null) body.Add(Text($"{left.Title}. {left.Text}"));
         if (why is not null) body.Add(Text(why, strong: true));
         if (ok && left is null && spec.Keep is not null) body.Add(Text(
-            (arguments.Demo ? L($"Abriría con el estilo {style.Label}.", $"It would open in the {style.Label} style.") : L($"Abre con el estilo {style.Label}.", $"It opens in the {style.Label} style."))
+            (arguments.Demo ? L($"Abriría con el estilo {opens}.", $"It would open in the {opens} style.") : L($"Abre con el estilo {opens}.", $"It opens in the {opens} style."))
             + " " + (spec.Later ?? L("Lo cambias cuando quieras en Ajustes.", "Change it any time in Settings."))));
         foreach (var line in body.Skip(1)) ((FrameworkElement)line).Margin = new Thickness(0, 8, 0, 0);
         Say(left is null ? $"{title}. {message}" : $"{title}. {why ?? $"{message} {left.Title}. {left.Text}"}");
