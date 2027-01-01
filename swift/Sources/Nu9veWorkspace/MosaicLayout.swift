@@ -170,6 +170,28 @@ extension MosaicLayout {
         if focused == id { focused = root?.shownPanelIds(hiding: hiding).first }
     }
 
+    /// Puts a different panel in this exact slot, without removing or rebuilding a split.
+    /// When its id is already present the two slots trade panels, keeping both saved
+    /// records (including their options). Focus and visibility stay with the slots.
+    /// The app chooses the incoming id, for instance by finding a renderer already open.
+    /// A pinned panel cannot be displaced or used as the replacement.
+    @discardableResult
+    public mutating func replace(_ id: String, with incoming: Panel) -> Bool {
+        let other = incoming.id
+        guard id != other, WorkspacePanel.isValidName(other), !pinned.contains(id), !pinned.contains(other),
+              isValid, let root, let index = panels.firstIndex(where: { $0.id == id }) else { return false }
+        if !root.contains(other) { panels[index] = incoming }
+        self.root = root.swapping(id, other)
+        func slot(_ panelID: String) -> String {
+            if panelID == id { return other }
+            if panelID == other { return id }
+            return panelID
+        }
+        hidden = hidden.map(slot)
+        focused = focused.map(slot)
+        return true
+    }
+
     /// Moves a panel beside another (or swaps them, with `.center`). False when nothing changed.
     @discardableResult
     public mutating func move(_ id: String, to target: String, edge: MosaicEdge) -> Bool {
