@@ -13,6 +13,30 @@ internal readonly record struct StageWelcome(PackageUpgrade Upgrade, StageLangua
     public string Button => Upgrade == PackageUpgrade.Older
         ? Language.Say("Abrir la que tengo", "Open the one I have") : Verb;
 
+    // Keep the copy in sync with the actual operation, including after a live language switch.
+    internal string ProgressTitle(string name, bool demo) => demo
+        ? Language.Say($"Demostración de {name}", $"{name} demo")
+        : Upgrade == PackageUpgrade.Newer
+            ? Language.Say($"Actualizando {name}", $"Updating {name}")
+            : Language.Say($"Instalando {name}", $"Installing {name}");
+
+    internal string VersionText(PackageIdentity? package, string? installed, InstalledPackage[] former)
+    {
+        if (package is null) return Language.Say("La demostración no instala nada.", "The demo installs nothing.");
+        var version = package.Version;
+        var description = Upgrade switch
+        {
+            PackageUpgrade.Newer => Language.Say($"De {installed} a {version}.", $"From {installed} to {version}."),
+            PackageUpgrade.Same => Language.Say($"{version} ya está instalada.", $"{version} is already installed."),
+            PackageUpgrade.Older => Language.Say($"Tienes la {installed}. Este paquete incluye la {version}.",
+                $"You have {installed}. This package contains {version}."),
+            _ => $"{version} · {package.SizeIn(Language)}",
+        };
+        if (former.Length == 0 || Opens) return description;
+        var copies = string.Join(Language.Say(" y ", " and "), former.Select(p => $"{p.Label} {p.Version}"));
+        return description + Language.Say($" El instalador quitará {copies}.", $" Setup will remove {copies}.");
+    }
+
     internal static bool Accepts(StageLanguage requested, StageLanguage offered, string identity, string translatedIdentity,
         IEnumerable<string> styles, IEnumerable<string> translatedStyles) =>
         requested == offered && identity == translatedIdentity && styles.SequenceEqual(translatedStyles);

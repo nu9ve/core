@@ -23,6 +23,25 @@ public class StageParityTests
         if (opens) Assert.Equal("Abrir", action.Verb);
     }
 
+    [Theory]
+    [InlineData(StageLanguage.Es, "Instalando App", "Actualizando App", "Demostración de App", "quitará")]
+    [InlineData(StageLanguage.En, "Installing App", "Updating App", "App demo", "remove")]
+    public void The_progress_and_version_explain_the_real_action(StageLanguage language, string install, string update, string demo, string remove)
+    {
+        var package = new PackageIdentity("app", "2.0.0.0", "publisher", "x64", 1024);
+        var former = new InstalledPackage("old", "old", "0.5", "Old", "full", "folder");
+        var page = new StageWelcome(PackageUpgrade.Newer, language, 1);
+        Assert.Equal(install, (page with { Upgrade = PackageUpgrade.New }).ProgressTitle("App", false));
+        Assert.Equal(update, page.ProgressTitle("App", false));
+        Assert.Equal(demo, page.ProgressTitle("App", true));
+        var text = page.VersionText(package, "1.0.0.0", [former]);
+        Assert.Contains("1.0.0.0", text);
+        Assert.Contains("2.0.0.0", text);
+        Assert.Contains(remove, text);
+        Assert.Contains("Old 0.5", text);
+        Assert.DoesNotContain(remove, (page with { Upgrade = PackageUpgrade.Older }).VersionText(package, "3.0.0.0", [former]));
+    }
+
     [Fact]
     public void A_themed_label_cannot_replace_the_action_or_change_its_language()
     {

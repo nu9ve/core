@@ -668,15 +668,7 @@ public sealed partial class StageWindow : Window
         offered = StageShortcut.Offers(spec.Shortcut, upgrade, replaced.Length);
         // What stands in the way of installing does not matter when there is nothing to install.
         if (wait is not null && !action.Opens) { Waiting(wait); return; }
-        var version = package is null ? L("Demostración: no instala nada", "Demonstration: it installs nothing") : upgrade switch
-        {
-            PackageUpgrade.Newer => L($"{package.Version}, la nueva; tienes la {installed}", $"{package.Version}, the new one; you have {installed}"),
-            PackageUpgrade.Same when replaced is [var one, ..] => L($"{package.Version}, la que ya tienes; quita tu {one.Label} {one.Version}", $"{package.Version}, the one you have; it removes your {one.Label} {one.Version}"),
-            PackageUpgrade.Same => L($"{package.Version}, la que ya tienes: Windows no la repite", $"{package.Version}, the one you have: Windows does not repeat it"),
-            PackageUpgrade.Older => L($"{package.Version}, más vieja que tu {installed}: Windows no la instala", $"{package.Version}, older than your {installed}: Windows does not install it"),
-            _ when replaced is [var one, ..] => L($"{package.Version}, la nueva; quita tu {one.Label} {one.Version}", $"{package.Version}, the new one; it removes your {one.Label} {one.Version}"),
-            _ => $"{package.Version}, {package.SizeIn(spec.Speaks)}",
-        };
+        var version = action.VersionText(package, installed, replaced);
         var title = Heading(action.Opens ? L($"Ya tienes {style.AppName}", $"You already have {style.AppName}") : $"{action.Verb} {style.AppName}");
         if (!spec.Centered) title.Margin = new Thickness(0, 0, 120, 0);
         var what = Text(spec.What);
@@ -880,7 +872,7 @@ public sealed partial class StageWindow : Window
             var meter = new ProgressBar { Maximum = 100, Value = now, Height = 6, Margin = new Thickness(0, 8, 0, 10) };
             if (!Contrast) (meter.Foreground, meter.Background) = (Ink(style.Look.Accent), Ink(style.Look.Ink, 0.16));
             AutomationProperties.SetName(meter, L("Avance", "Progress"));
-            var title = $"{L("Instalando", "Installing")} {style.AppName}";
+            var title = action.ProgressTitle(style.AppName, arguments.Package is null);
             Page([Heading(title), number, meter, Text(spec.Doing), text], null, button);
             Say($"{title}.");
             return (number, meter, text, button);
@@ -1048,17 +1040,17 @@ public sealed partial class StageWindow : Window
         else
         {
             if (departs) Return();
-            var why = L($"No pude abrir {spec.Voice.AppName} desde aquí. Está en Inicio.", $"I could not open {spec.Voice.AppName} from here. It is in Start.");
-            Unopened(why, again);
-            Say(why);
+            Unopened(again);
         }
     }
 
     /// <summary>The app did not open: said on a page of its own, since the button that offered it did nothing the person can see.</summary>
     /// <param name="back">The page that offered to open it.</param>
-    void Unopened(string why, Action back)
+    void Unopened(Action back)
     {
-        again = () => Unopened(why, back);
+        again = () => Unopened(back);
+        var why = L($"Busca {spec.Voice.AppName} en Inicio para abrirlo.", $"Open {spec.Voice.AppName} from Start.");
+        Say(why);
         home = false;
         Page([Heading(L("No se abrió", "It did not open")), Text(why)], null, Act(L("Volver", "Back"), () => { Effect("select"); back(); }), Act(L("Cerrar", "Close"), Close, main: true));
     }
