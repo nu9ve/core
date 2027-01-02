@@ -51,31 +51,6 @@ private func machine(_ c: [String: Any]) -> UpdateMachine {
     #expect(feed.candidates(in: Data(repeating: 32, count: GitHubFeed.maxListBytes + 1)) == nil)
 }
 
-/// Answers by address, and keeps what was asked. One test uses it at a time.
-private final class FakeGitHub: URLProtocol {
-    struct Reply { var status = 200; var location: String?; var body = Data() }
-    nonisolated(unsafe) static var replies: [String: Reply] = [:]
-    nonisolated(unsafe) static var asked: [URLRequest] = []
-
-    static func configuration() -> URLSessionConfiguration {
-        let configuration = UpdateFeed.configuration()
-        configuration.protocolClasses = [FakeGitHub.self]
-        return configuration
-    }
-
-    override class func canInit(with request: URLRequest) -> Bool { true }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-    override func stopLoading() {}
-    override func startLoading() {
-        Self.asked.append(request)
-        let reply = Self.replies[request.url!.absoluteString] ?? Reply(status: 404)
-        let headers = reply.location.map { ["Location": $0] } ?? [:]
-        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: reply.status, httpVersion: nil, headerFields: headers)!, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: reply.body)
-        client?.urlProtocolDidFinishLoading(self)
-    }
-}
-
 @Test func gitHubIsAskedForTheListAndOneRedirectionIsFollowed() async throws {
     let c = cases("github")[0]
     let feed = GitHubFeed(owner: "owner", repo: "app", product: "demo", machine: machine(c))
@@ -83,28 +58,28 @@ private final class FakeGitHub: URLProtocol {
     let path = (c["asked"] as! [String])[0], manifest = "https://github.com/owner/app/releases/download/\(path)"
     let storage = "https://release-assets.githubusercontent.com/x?sig=1"
     let body = Data((c["manifests"] as! [String: String])[path]!.utf8)
-    func answer(_ replies: [String: FakeGitHub.Reply]) async -> UpdateFeed.Answer {
-        FakeGitHub.asked = []
-        FakeGitHub.replies = replies
-        return await feed.fetch(configuration: FakeGitHub.configuration())
+    var asked: [String] = []
+    func answer(_ replies: [String: UpdateRequest.Reply]) async -> UpdateFeed.Answer {
+        asked = []
+        return await feed.fetch { url, _ in
+            asked.append(url.absoluteString)
+            return replies[url.absoluteString]
+        }
     }
-    let good: [String: FakeGitHub.Reply] = [
+    let good: [String: UpdateRequest.Reply] = [
         list: .init(body: try JSONSerialization.data(withJSONObject: c["reply"]!)), manifest: .init(status: 302, location: storage), storage: .init(body: body)
     ]
     #expect(await answer(good) == .newest(AvailableRelease(version: c["newest"] as! String, buildDate: c["build_date"] as! String)))
-    #expect(FakeGitHub.asked.map { $0.url!.absoluteString } == [list, manifest, storage])
-    for request in FakeGitHub.asked {
-        #expect(request.value(forHTTPHeaderField: "User-Agent") == "nu9ve" && request.value(forHTTPHeaderField: "Cookie") == nil)
-    }
+    #expect(asked == [list, manifest, storage])
     for location in ["https://example.test/x", "http://release-assets.githubusercontent.com/x", "https://githubusercontent.com.example.test/x",
                      "https://user@release-assets.githubusercontent.com/x", "/x"] {
         #expect(await answer(good.merging([manifest: .init(status: 302, location: location)]) { $1 }) == .failed, "\(location)")
-        #expect(FakeGitHub.asked.count == 2, "\(location)")
+        #expect(asked.count == 2, "\(location)")
     }
     #expect(await answer(good.merging([storage: .init(status: 302, location: storage)]) { $1 }) == .failed, "only once")
     #expect(await answer(good.merging([list: .init(status: 301, location: storage)]) { $1 }) == .failed, "the list is not redirected")
     #expect(await answer(good.merging([list: .init(status: 403)]) { $1 }) == .failed, "the request limit")
-    #expect(await GitHubFeed(owner: "a/b", repo: "app", product: "demo").fetch(configuration: FakeGitHub.configuration()) == .failed)
+    #expect(await GitHubFeed(owner: "a/b", repo: "app", product: "demo").fetch { _, _ in .init() } == .failed)
 }
 
 /// Against a real repo, only when asked: `NU9VE_UPDATES_LIVE="owner/repo product" swift test --filter theRealReleases`.

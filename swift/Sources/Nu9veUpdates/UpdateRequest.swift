@@ -3,9 +3,9 @@ import Foundation
 /// The request every check makes (§3): the same for everyone, without following a redirection.
 enum UpdateRequest {
     struct Reply: Sendable {
-        let status: Int
-        let location: String?
-        let body: Data
+        var status = 200
+        var location: String?
+        var body = Data()
     }
 
     static func make(_ url: URL) -> URLRequest {

@@ -38,13 +38,18 @@ public struct GitHubFeed: Sendable {
     public func fetch(configuration: URLSessionConfiguration = UpdateFeed.configuration()) async -> UpdateFeed.Answer {
         let session = URLSession(configuration: configuration)
         defer { session.invalidateAndCancel() }
-        guard let listURL, let list = await UpdateRequest.get(listURL, limit: Self.maxListBytes, in: session), list.status == 200 else { return .failed }
+        return await fetch { url, limit in await UpdateRequest.get(url, limit: limit, in: session) }
+    }
+
+    /// The same over `get`, which makes one request of at most that many bytes and does not follow redirections.
+    func fetch(get: (URL, Int) async -> UpdateRequest.Reply?) async -> UpdateFeed.Answer {
+        guard let listURL, let list = await get(listURL, Self.maxListBytes), list.status == 200 else { return .failed }
         return await newest(in: list.body) { path in
-            guard let url = manifestURL(path), let first = await UpdateRequest.get(url, limit: Self.maxManifestBytes, in: session) else { return nil }
+            guard let url = manifestURL(path), let first = await get(url, Self.maxManifestBytes) else { return nil }
             if first.status == 200 { return first.body }
             // The only redirection that is followed, and once: what comes is checked against the list's digest.
             guard (300..<400).contains(first.status), let next = first.location.flatMap(Self.storage),
-                  let second = await UpdateRequest.get(next, limit: Self.maxManifestBytes, in: session), second.status == 200 else { return nil }
+                  let second = await get(next, Self.maxManifestBytes), second.status == 200 else { return nil }
             return second.body
         }
     }
