@@ -20,16 +20,7 @@ public struct UpdateFeed: Sendable {
         self.machine = machine
     }
 
-    public func request() -> URLRequest {
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 10)
-        request.httpShouldHandleCookies = false
-        // The system would fill these in with the app's version, the system's and the person's languages.
-        request.setValue("nu9ve", forHTTPHeaderField: "User-Agent")
-        request.setValue("*", forHTTPHeaderField: "Accept-Language")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
-        return request
-    }
+    public func request() -> URLRequest { UpdateRequest.make(url) }
 
     public static func configuration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
@@ -45,28 +36,13 @@ public struct UpdateFeed: Sendable {
     }
 
     public func fetch(configuration: URLSessionConfiguration = UpdateFeed.configuration()) async -> Answer {
-        guard url.scheme == "https" else { return .failed }
         let session = URLSession(configuration: configuration)
         defer { session.invalidateAndCancel() }
-        do {
-            let (bytes, response) = try await session.bytes(for: request(), delegate: NoRedirects())
-            guard (response as? HTTPURLResponse)?.statusCode == 200,
-                  response.expectedContentLength <= Int64(UpdateList.maxBytes) else { return .failed }
-            var data = Data()
-            for try await byte in bytes {
-                guard data.count < UpdateList.maxBytes else { return .failed }
-                data.append(byte)
-            }
-            return read(data)
-        } catch { return .failed }
+        guard let reply = await UpdateRequest.get(url, limit: UpdateList.maxBytes, in: session), reply.status == 200 else { return .failed }
+        return read(reply.body)
     }
 
     public func read(_ data: Data) -> Answer {
         UpdateList.newest(in: data, product: product, machine: machine).map { .newest($0) } ?? .failed
-    }
-
-    private final class NoRedirects: NSObject, URLSessionTaskDelegate {
-        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-                        newRequest request: URLRequest) async -> URLRequest? { nil }
     }
 }

@@ -1,6 +1,6 @@
 {
  "contract": "contracts/nu9ve-updates-v1.md",
- "note": "versions: order of a against b (§2), null when one of the two is not compared; lists: the release chosen for a machine (§1, §2); notices: whether the window says it (§4). Times are Unix seconds. Written by hand.",
+ "note": "versions: order of a against b (§2), null when one of the two is not compared; lists: the release chosen for a machine (§1, §2); notices: whether the window says it (§4); github: what GitHub answers and the release chosen (§1.1): manifests are the texts by «tag/name», the one missing cannot be downloaded, and asked are those requested, in order. Times are Unix seconds. github is written by scripts/updates-examples.py; the rest, by hand.",
  "versions": [
   {
    "a": "1.2.0",
@@ -600,6 +600,1649 @@
     "found": "1.2.0"
    },
    "notice": null
+  }
+ ],
+ "github": [
+  {
+   "name": "one release per system, on a Mac",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v0.7.0.16",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-0.7.0.16-windows.json",
+       "state": "uploaded",
+       "digest": "sha256:b35ce422ed0226efd9555a6bf1da640e885623753161f84f666420f9e4a5ec8e"
+      },
+      {
+       "name": "DemoSetup-0.7.0.16-windows-x64.exe",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "DemoSetup-0.7.0.16-windows-x64.exe.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v0.5.5",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-0.5.5-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:da1f9d57a07f16cce9d600a2856421d194181b079de6fb2ee5aca5943eb4e502"
+      },
+      {
+       "name": "demo-0.5.5.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-0.5.5.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v0.7.0.14",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-0.7.0.14-windows.json",
+       "state": "uploaded",
+       "digest": "sha256:e856a3ee73a639a837db4faea8ceae3e94da9278aed3be47523ea72e730d9e7e"
+      },
+      {
+       "name": "DemoSetup-0.7.0.14-windows-x64.exe",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "DemoSetup-0.7.0.14-windows-x64.exe.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v0.7.0.16/demo-0.7.0.16-windows.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"0.7.0\",\n  \"build\": \"0.7.0.16\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"windows\",\n  \"arch\": \"x64\",\n  \"minimum_system\": \"10.0.22000.0\",\n  \"file\": \"DemoSetup-0.7.0.16-windows-x64.exe\"\n}\n",
+    "v0.5.5/demo-0.5.5-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"0.5.5\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-09\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-0.5.5.dmg\"\n}\n",
+    "v0.7.0.14/demo-0.7.0.14-windows.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"0.7.0\",\n  \"build\": \"0.7.0.14\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"windows\",\n  \"arch\": \"x64\",\n  \"minimum_system\": \"10.0.22000.0\",\n  \"file\": \"DemoSetup-0.7.0.14-windows-x64.exe\"\n}\n"
+   },
+   "asked": [
+    "v0.5.5/demo-0.5.5-macos.json"
+   ],
+   "readable": true,
+   "newest": "0.5.5",
+   "build_date": "2027-01-09"
+  },
+  {
+   "name": "one release per system, on Windows",
+   "machine": {
+    "platform": "windows",
+    "arch": "x64",
+    "system": "10.0.26100"
+   },
+   "reply": [
+    {
+     "tag_name": "v0.7.0.16",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-0.7.0.16-windows.json",
+       "state": "uploaded",
+       "digest": "sha256:b35ce422ed0226efd9555a6bf1da640e885623753161f84f666420f9e4a5ec8e"
+      },
+      {
+       "name": "DemoSetup-0.7.0.16-windows-x64.exe",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "DemoSetup-0.7.0.16-windows-x64.exe.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v0.5.5",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-0.5.5-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:da1f9d57a07f16cce9d600a2856421d194181b079de6fb2ee5aca5943eb4e502"
+      },
+      {
+       "name": "demo-0.5.5.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-0.5.5.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v0.7.0.14",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-0.7.0.14-windows.json",
+       "state": "uploaded",
+       "digest": "sha256:e856a3ee73a639a837db4faea8ceae3e94da9278aed3be47523ea72e730d9e7e"
+      },
+      {
+       "name": "DemoSetup-0.7.0.14-windows-x64.exe",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "DemoSetup-0.7.0.14-windows-x64.exe.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v0.7.0.16/demo-0.7.0.16-windows.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"0.7.0\",\n  \"build\": \"0.7.0.16\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"windows\",\n  \"arch\": \"x64\",\n  \"minimum_system\": \"10.0.22000.0\",\n  \"file\": \"DemoSetup-0.7.0.16-windows-x64.exe\"\n}\n",
+    "v0.5.5/demo-0.5.5-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"0.5.5\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-09\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-0.5.5.dmg\"\n}\n",
+    "v0.7.0.14/demo-0.7.0.14-windows.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"0.7.0\",\n  \"build\": \"0.7.0.14\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"windows\",\n  \"arch\": \"x64\",\n  \"minimum_system\": \"10.0.22000.0\",\n  \"file\": \"DemoSetup-0.7.0.14-windows-x64.exe\"\n}\n"
+   },
+   "asked": [
+    "v0.7.0.16/demo-0.7.0.16-windows.json"
+   ],
+   "readable": true,
+   "newest": "0.7.0.16",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "the fourth number of Windows counts, in any order",
+   "machine": {
+    "platform": "windows",
+    "arch": "x64",
+    "system": "10.0.26100"
+   },
+   "reply": [
+    {
+     "tag_name": "v0.7.0.9",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-0.7.0.9-windows.json",
+       "state": "uploaded",
+       "digest": "sha256:c06afc4b92c16b8c7699ad45400d69aa39903a8781ad38961b03407f5f868dff"
+      },
+      {
+       "name": "DemoSetup-0.7.0.9-windows-x64.exe",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "DemoSetup-0.7.0.9-windows-x64.exe.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v0.7.0.13",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-0.7.0.13-windows.json",
+       "state": "uploaded",
+       "digest": "sha256:8c2e86ca0f4bc4e3742d1225cc52ca352d2560b19b726fe01b437cfc4b000515"
+      },
+      {
+       "name": "DemoSetup-0.7.0.13-windows-x64.exe",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "DemoSetup-0.7.0.13-windows-x64.exe.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v0.7.0.10",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-0.7.0.10-windows.json",
+       "state": "uploaded",
+       "digest": "sha256:1e328e0865f76574db8464837ad9404b19d7fd3f022282987a7420891dfff477"
+      },
+      {
+       "name": "DemoSetup-0.7.0.10-windows-x64.exe",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "DemoSetup-0.7.0.10-windows-x64.exe.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v0.7.0.9/demo-0.7.0.9-windows.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"0.7.0\",\n  \"build\": \"0.7.0.9\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"windows\",\n  \"arch\": \"x64\",\n  \"minimum_system\": \"10.0.22000.0\",\n  \"file\": \"DemoSetup-0.7.0.9-windows-x64.exe\"\n}\n",
+    "v0.7.0.13/demo-0.7.0.13-windows.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"0.7.0\",\n  \"build\": \"0.7.0.13\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"windows\",\n  \"arch\": \"x64\",\n  \"minimum_system\": \"10.0.22000.0\",\n  \"file\": \"DemoSetup-0.7.0.13-windows-x64.exe\"\n}\n",
+    "v0.7.0.10/demo-0.7.0.10-windows.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"0.7.0\",\n  \"build\": \"0.7.0.10\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"windows\",\n  \"arch\": \"x64\",\n  \"minimum_system\": \"10.0.22000.0\",\n  \"file\": \"DemoSetup-0.7.0.10-windows-x64.exe\"\n}\n"
+   },
+   "asked": [
+    "v0.7.0.13/demo-0.7.0.13-windows.json"
+   ],
+   "readable": true,
+   "newest": "0.7.0.13",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "the two systems in one release, on a Mac",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0-windows.json",
+       "state": "uploaded",
+       "digest": "sha256:d36bb519d5489dfe1bae904a320ee7dc6833d4347595b67a43cee7221a56a782"
+      },
+      {
+       "name": "DemoSetup-1.2.0-windows-x64.exe",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "DemoSetup-1.2.0-windows-x64.exe.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-windows.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"1.2.0.7\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"windows\",\n  \"arch\": \"x64\",\n  \"minimum_system\": \"10.0.22000.0\",\n  \"file\": \"DemoSetup-1.2.0-windows-x64.exe\"\n}\n"
+   },
+   "asked": [
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "the two systems in one release, on Windows",
+   "machine": {
+    "platform": "windows",
+    "arch": "x64",
+    "system": "10.0.26100"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0-windows.json",
+       "state": "uploaded",
+       "digest": "sha256:d36bb519d5489dfe1bae904a320ee7dc6833d4347595b67a43cee7221a56a782"
+      },
+      {
+       "name": "DemoSetup-1.2.0-windows-x64.exe",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "DemoSetup-1.2.0-windows-x64.exe.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-windows.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"1.2.0.7\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"windows\",\n  \"arch\": \"x64\",\n  \"minimum_system\": \"10.0.22000.0\",\n  \"file\": \"DemoSetup-1.2.0-windows-x64.exe\"\n}\n"
+   },
+   "asked": [
+    "v1.2.0/demo-1.2.0-windows.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "any tag",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "mac-1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.1.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.1.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:cbcda1e1c079892cd156b6c4e4b0f945831a242fd8b065ac24685ce3a1e0de56"
+      },
+      {
+       "name": "demo-1.1.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.1.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "mac-1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n",
+    "v1.1.0/demo-1.1.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.1.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.1.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "mac-1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "drafts and prereleases do not count",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.5.0",
+     "draft": true,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.5.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:e514bef6577da2b9abc8d2dfc74a71358e0d8398a9af881c8a63ce68cbf57393"
+      },
+      {
+       "name": "demo-1.5.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.5.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.4.0",
+     "draft": false,
+     "prerelease": true,
+     "assets": [
+      {
+       "name": "demo-1.4.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:e4bebf328a9957af9f7b581e51ccf987546c1443654e33a2adf286b957d9106c"
+      },
+      {
+       "name": "demo-1.4.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.4.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.5.0/demo-1.5.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.5.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.5.0.dmg\"\n}\n",
+    "v1.4.0/demo-1.4.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.4.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.4.0.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "a preliminary version in the name does not count",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.3.0-beta",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.3.0-beta-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:610c75e0d4497ffda7e66e6974373c379e35c2a93c7aa2f157ee751c12ceab60"
+      },
+      {
+       "name": "demo-1.3.0-beta.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.3.0-beta.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.3.0-beta/demo-1.3.0-beta-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.3.0-beta\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.3.0-beta.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "only the other system",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.2.0.1",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0.1-windows.json",
+       "state": "uploaded",
+       "digest": "sha256:6cca86c8314c65258d9f2b9e2d4b3e76ce4e9949159c40cd408fd8367d8ee4d2"
+      },
+      {
+       "name": "DemoSetup-1.2.0.1-windows-x64.exe",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "DemoSetup-1.2.0.1-windows-x64.exe.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.2.0.1/demo-1.2.0.1-windows.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"1.2.0.1\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"windows\",\n  \"arch\": \"x64\",\n  \"minimum_system\": \"10.0.22000.0\",\n  \"file\": \"DemoSetup-1.2.0.1-windows-x64.exe\"\n}\n"
+   },
+   "asked": [],
+   "readable": true,
+   "newest": null,
+   "build_date": null
+  },
+  {
+   "name": "a system this machine does not have",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v2.0.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-2.0.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:1927eb92965579ee4e4d46203d0e169d577e7c71289b790558a2cd23c4a1db46"
+      },
+      {
+       "name": "demo-2.0.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-2.0.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:c90aa21b25d31e68c97a46080c65f3468debffb3ea237aef4a74c616805bde71"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v2.0.0/demo-2.0.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"2.0.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"16.0\",\n  \"file\": \"demo-2.0.0.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"15.2\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v2.0.0/demo-2.0.0-macos.json",
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "another arch, then universal",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v2.0.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-2.0.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:dec27fa96e862ff18b73aea2ea35687da6cfada10e64ca43aa7195c409d6ec9f"
+      },
+      {
+       "name": "demo-2.0.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-2.0.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:6582f90c79c605a7d24a0edd4096379e9d8172d8088f1e330b60a04510865679"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v2.0.0/demo-2.0.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"2.0.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"x64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-2.0.0.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"universal\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v2.0.0/demo-2.0.0-macos.json",
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "null arch and minimum_system",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:e414f4e4d79d98f33c2b1440026ae4e81a247f274190428bd6a26358d9359036"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": null,\n  \"minimum_system\": null,\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "a manifest that is not the one the list says",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.3.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.3.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      {
+       "name": "demo-1.3.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.3.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.3.0/demo-1.3.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.3.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.3.0.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v1.3.0/demo-1.3.0-macos.json",
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "a manifest without digest is not asked for",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.3.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.3.0-macos.json",
+       "state": "uploaded",
+       "digest": null
+      },
+      {
+       "name": "demo-1.3.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.3.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.3.0/demo-1.3.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.3.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.3.0.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "a manifest of another product",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.4.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.4.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:3ddb39832bc95ee31209a4c0fb8bbe07e1d9c12ddb26167ba7f5c0a855cdd635"
+      },
+      {
+       "name": "demo-1.4.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.4.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.3.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-pro-1.3.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:5f04bdf2a7d703a0059e551bb9183026956851bb0c6b2c7de3ae5c0d6f26418a"
+      },
+      {
+       "name": "demo-1.3.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.3.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.4.0/demo-1.4.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"otra\",\n  \"version\": \"1.4.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.4.0.dmg\"\n}\n",
+    "v1.3.0/demo-pro-1.3.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.3.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.3.0.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v1.4.0/demo-1.4.0-macos.json",
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "a manifest of another version",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.3.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.3.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:aaaa3eb43ec97a4533207e828ca037b857c67c9827e711094d6018a4cb7ad389"
+      },
+      {
+       "name": "demo-1.3.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.3.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.3.0/demo-1.3.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.9\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.3.0.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v1.3.0/demo-1.3.0-macos.json",
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "a manifest without a good date",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.3.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.3.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:3d483443ee83694c9530ba2dc06de3f4296a69e6cb542a0510f5c7ea2314a5c0"
+      },
+      {
+       "name": "demo-1.3.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.3.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.3.0/demo-1.3.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.3.0\",\n  \"build\": \"42\",\n  \"build_date\": \"hoy\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.3.0.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v1.3.0/demo-1.3.0-macos.json",
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "a file that is not in the release",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.4.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.4.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:ae532f2e3d45f5142a4bdce70f658d8ba2e0e59d27bf3161d00b66730712cf72"
+      },
+      {
+       "name": "demo-1.4.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.4.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.3.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.3.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:5f04bdf2a7d703a0059e551bb9183026956851bb0c6b2c7de3ae5c0d6f26418a"
+      },
+      {
+       "name": "demo-1.3.0.dmg",
+       "state": "starter",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.3.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.4.0/demo-1.4.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.4.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"other.dmg\"\n}\n",
+    "v1.3.0/demo-1.3.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.3.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.3.0.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v1.4.0/demo-1.4.0-macos.json",
+    "v1.3.0/demo-1.3.0-macos.json",
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "a manifest still uploading",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.3.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.3.0-macos.json",
+       "state": "starter",
+       "digest": "sha256:5f04bdf2a7d703a0059e551bb9183026956851bb0c6b2c7de3ae5c0d6f26418a"
+      },
+      {
+       "name": "demo-1.3.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.3.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.3.0/demo-1.3.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.3.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.3.0.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
+  },
+  {
+   "name": "at most five manifests",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v2.0.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-2.0.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:1927eb92965579ee4e4d46203d0e169d577e7c71289b790558a2cd23c4a1db46"
+      },
+      {
+       "name": "demo-2.0.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-2.0.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v2.1.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-2.1.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:4729fb84a757eb2baf4fa8e45a92813902411c80cebf01afd6d2c24b9e9111a3"
+      },
+      {
+       "name": "demo-2.1.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-2.1.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v2.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-2.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:39652434315ea45fe270c217b933c0626246375d05c8247097c78954066887bb"
+      },
+      {
+       "name": "demo-2.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-2.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v2.3.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-2.3.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:e3a76d4a0f86950796dd48205b3b7200b351db771388abee667a7297a67b043c"
+      },
+      {
+       "name": "demo-2.3.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-2.3.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v2.4.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-2.4.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:a66e36b4185c7a371656f090fdc007571f4a20f4fb65dfc92da7f3eceba5f582"
+      },
+      {
+       "name": "demo-2.4.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-2.4.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v2.0.0/demo-2.0.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"2.0.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"16.0\",\n  \"file\": \"demo-2.0.0.dmg\"\n}\n",
+    "v2.1.0/demo-2.1.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"2.1.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"16.0\",\n  \"file\": \"demo-2.1.0.dmg\"\n}\n",
+    "v2.2.0/demo-2.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"2.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"16.0\",\n  \"file\": \"demo-2.2.0.dmg\"\n}\n",
+    "v2.3.0/demo-2.3.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"2.3.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"16.0\",\n  \"file\": \"demo-2.3.0.dmg\"\n}\n",
+    "v2.4.0/demo-2.4.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"2.4.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"16.0\",\n  \"file\": \"demo-2.4.0.dmg\"\n}\n",
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v2.4.0/demo-2.4.0-macos.json",
+    "v2.3.0/demo-2.3.0-macos.json",
+    "v2.2.0/demo-2.2.0-macos.json",
+    "v2.1.0/demo-2.1.0-macos.json",
+    "v2.0.0/demo-2.0.0-macos.json"
+   ],
+   "readable": true,
+   "newest": null,
+   "build_date": null
+  },
+  {
+   "name": "a manifest that cannot be downloaded",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    {
+     "tag_name": "v1.3.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.3.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:5f04bdf2a7d703a0059e551bb9183026956851bb0c6b2c7de3ae5c0d6f26418a"
+      },
+      {
+       "name": "demo-1.3.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.3.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v1.3.0/demo-1.3.0-macos.json"
+   ],
+   "readable": false,
+   "newest": null,
+   "build_date": null
+  },
+  {
+   "name": "no releases",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [],
+   "manifests": {},
+   "asked": [],
+   "readable": true,
+   "newest": null,
+   "build_date": null
+  },
+  {
+   "name": "the request limit",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": {
+    "message": "API rate limit exceeded",
+    "documentation_url": "https://docs.github.com"
+   },
+   "manifests": {},
+   "asked": [],
+   "readable": false,
+   "newest": null,
+   "build_date": null
+  },
+  {
+   "name": "rows that cannot be read are skipped",
+   "machine": {
+    "platform": "macos",
+    "arch": "arm64",
+    "system": "15.2"
+   },
+   "reply": [
+    3,
+    {},
+    {
+     "tag_name": "v9.0.0",
+     "draft": false,
+     "prerelease": false
+    },
+    {
+     "tag_name": "v1.3.0/../x",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.3.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:5f04bdf2a7d703a0059e551bb9183026956851bb0c6b2c7de3ae5c0d6f26418a"
+      },
+      {
+       "name": "demo-1.3.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.3.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v9.0.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      3,
+      {},
+      {
+       "name": 7
+      },
+      {
+       "name": "demo-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v1.2.0",
+     "draft": false,
+     "prerelease": false,
+     "assets": [
+      {
+       "name": "demo-1.2.0-macos.json",
+       "state": "uploaded",
+       "digest": "sha256:90da8e26d00126b80754d55c659a5026222095ee14cfef3cb80ed9febedcdfb9"
+      },
+      {
+       "name": "demo-1.2.0.dmg",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "name": "demo-1.2.0.dmg.sha256",
+       "state": "uploaded",
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "manifests": {
+    "v1.2.0/demo-1.2.0-macos.json": "{\n  \"manifest\": 1,\n  \"product\": \"demo\",\n  \"version\": \"1.2.0\",\n  \"build\": \"42\",\n  \"build_date\": \"2027-01-10\",\n  \"platform\": \"macos\",\n  \"arch\": \"arm64\",\n  \"minimum_system\": \"14.0\",\n  \"file\": \"demo-1.2.0.dmg\"\n}\n"
+   },
+   "asked": [
+    "v1.2.0/demo-1.2.0-macos.json"
+   ],
+   "readable": true,
+   "newest": "1.2.0",
+   "build_date": "2027-01-10"
   }
  ]
 }

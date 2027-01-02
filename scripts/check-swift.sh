@@ -20,6 +20,9 @@ python3 -I "${root}/brand/scripts/make-web.py" --check
 echo "Checking the word list inside Nu9veWords"
 python3 -I "${root}/scripts/words-examples.py" --check || { echo "Run scripts/words-examples.py" >&2; exit 1; }
 
+echo "Checking what GitHub answers in the updates examples"
+python3 -I "${root}/scripts/updates-examples.py" --check || { echo "Run scripts/updates-examples.py" >&2; exit 1; }
+
 echo "Checking the images of the draw list examples"
 python3 -I "${root}/scripts/draw-list-examples.py" --check || { echo "Run scripts/draw-list-examples.py" >&2; exit 1; }
 

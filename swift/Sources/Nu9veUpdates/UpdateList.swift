@@ -67,7 +67,7 @@ public enum UpdateList {
         return .some(usable.max { $0.0 < $1.0 }?.1)
     }
 
-    private static func row(_ row: [String: Any], for machine: UpdateMachine) -> (ReleaseVersion, AvailableRelease)? {
+    static func row(_ row: [String: Any], for machine: UpdateMachine) -> (ReleaseVersion, AvailableRelease)? {
         guard let text = row["version"] as? String, let version = ReleaseVersion(text),
               row["platform"] as? String == machine.platform,
               let date = row["build_date"] as? String, isDay(date) else { return nil }

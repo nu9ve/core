@@ -66,11 +66,12 @@ public static class UpdateList
         catch (Exception error) when (error is JsonException or InvalidOperationException) { return null; }
     }
 
-    static (ReleaseVersion Version, AvailableRelease Release)? Row(JsonElement row, UpdateMachine machine)
+    /// <param name="known">The version, when it is not the one the row says.</param>
+    internal static (ReleaseVersion Version, AvailableRelease Release)? Row(JsonElement row, UpdateMachine machine, string? known = null)
     {
         try
         {
-            if (Text(row, "version") is not { } text || ReleaseVersion.Parse(text) is not { } version
+            if ((known ?? Text(row, "version")) is not { } text || ReleaseVersion.Parse(text) is not { } version
                 || Text(row, "platform") != machine.Platform || Text(row, "build_date") is not { } date || !IsDay(date)) return null;
             if (Of(row, "arch") is not null && Text(row, "arch") is var arch && arch != machine.Arch && arch != "universal") return null;
             if (Of(row, "minimum_system") is not null && (ReleaseVersion.Parse(Text(row, "minimum_system")) is not { } minimum
@@ -81,10 +82,10 @@ public static class UpdateList
     }
 
     /// <summary>A key that is there and is not <c>null</c>.</summary>
-    static JsonElement? Of(JsonElement of, string key) =>
+    internal static JsonElement? Of(JsonElement of, string key) =>
         of.ValueKind == JsonValueKind.Object && of.TryGetProperty(key, out var value) && value.ValueKind != JsonValueKind.Null ? value : null;
 
-    static string? Text(JsonElement of, string key) => Of(of, key) is { ValueKind: JsonValueKind.String } value ? value.GetString() : null;
+    internal static string? Text(JsonElement of, string key) => Of(of, key) is { ValueKind: JsonValueKind.String } value ? value.GetString() : null;
 
     internal static bool IsDay(string text) =>
         text.Length == 10 && text.Select((c, i) => i is 4 or 7 ? c == '-' : char.IsAsciiDigit(c)).All(good => good);

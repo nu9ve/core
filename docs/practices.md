@@ -199,6 +199,7 @@ python3 -I vendor/nu9ve-core/scripts/nu9ve_release.py publish --repo owner/app -
 
 - Se nombran las plataformas que debe traer, ni una más ni una menos: así no sale una a medias por olvido.
 - Se niega si el repo es privado, si faltan notas, si un archivo no es el de su manifiesto, si la build es de otro commit, si Gatekeeper no acepta el de la Mac o si el de Windows no lleva firma pública.
+- **Una release por sistema** también vale, cada una con su versión y su tag. La app avisa de la mayor que traiga un manifiesto de su sistema ([versiones nuevas §1.1](../contracts/nu9ve-updates-v1.md#11-las-releases-de-github)), y lee la versión del nombre del manifiesto: en Windows, si dos descargas sólo cambian en la cuarta cifra, el nombre la lleva.
 - Una release ya pública sólo recibe otra plataforma con `upload --published`, porque sus archivos quedan públicos al momento. Un archivo que ya está no se cambia sin `--replace`.
 
 Publicar es un paso aparte y siempre a pedido de quien publica la app. Una app de pago no pasa por aquí.

@@ -21,14 +21,100 @@ private func cases(_ key: String) -> [[String: Any]] { examples[key] as! [[Strin
 
 @Test func theListGivesTheReleaseTheExamplesSay() throws {
     for c in cases("lists") {
-        let m = c["machine"] as! [String: String]
-        let machine = UpdateMachine(platform: m["platform"]!, arch: m["arch"]!, system: m["system"]!)
-        let newest = UpdateList.newest(in: try JSONSerialization.data(withJSONObject: c["reply"]!), product: "demo", machine: machine)
+        let newest = UpdateList.newest(in: try JSONSerialization.data(withJSONObject: c["reply"]!), product: "demo", machine: machine(c))
         #expect((newest != nil) == (c["readable"] as! Bool), "\(c["name"]!)")
         #expect((newest ?? nil)?.version == c["newest"] as? String, "\(c["name"]!)")
     }
     #expect(UpdateList.newest(in: Data(repeating: 32, count: UpdateList.maxBytes + 1), product: "demo", machine: .current) == nil)
     #expect(UpdateList.newest(in: Data("no".utf8), product: "demo", machine: .current) == nil)
+}
+
+private func machine(_ c: [String: Any]) -> UpdateMachine {
+    let m = c["machine"] as! [String: String]
+    return UpdateMachine(platform: m["platform"]!, arch: m["arch"]!, system: m["system"]!)
+}
+
+@Test func gitHubGivesTheReleaseTheExamplesSay() async throws {
+    for c in cases("github") {
+        let feed = GitHubFeed(owner: "owner", repo: "app", product: "demo", machine: machine(c))
+        let manifests = c["manifests"] as! [String: String]
+        var asked: [String] = []
+        let answer = await feed.newest(in: try JSONSerialization.data(withJSONObject: c["reply"]!)) { path in
+            asked.append(path)
+            return manifests[path].map { Data($0.utf8) }
+        }
+        let release = (c["newest"] as? String).map { AvailableRelease(version: $0, buildDate: c["build_date"] as! String) }
+        #expect(answer == (c["readable"] as! Bool ? .newest(release) : .failed), "\(c["name"]!)")
+        #expect(asked == c["asked"] as! [String], "\(c["name"]!)")
+    }
+    let feed = GitHubFeed(owner: "owner", repo: "app", product: "demo")
+    #expect(feed.candidates(in: Data(repeating: 32, count: GitHubFeed.maxListBytes + 1)) == nil)
+}
+
+/// Answers by address, and keeps what was asked. One test uses it at a time.
+private final class FakeGitHub: URLProtocol {
+    struct Reply { var status = 200; var location: String?; var body = Data() }
+    nonisolated(unsafe) static var replies: [String: Reply] = [:]
+    nonisolated(unsafe) static var asked: [URLRequest] = []
+
+    static func configuration() -> URLSessionConfiguration {
+        let configuration = UpdateFeed.configuration()
+        configuration.protocolClasses = [FakeGitHub.self]
+        return configuration
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        Self.asked.append(request)
+        let reply = Self.replies[request.url!.absoluteString] ?? Reply(status: 404)
+        let headers = reply.location.map { ["Location": $0] } ?? [:]
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: reply.status, httpVersion: nil, headerFields: headers)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: reply.body)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+@Test func gitHubIsAskedForTheListAndOneRedirectionIsFollowed() async throws {
+    let c = cases("github")[0]
+    let feed = GitHubFeed(owner: "owner", repo: "app", product: "demo", machine: machine(c))
+    let list = "https://api.github.com/repos/owner/app/releases?per_page=100"
+    let path = (c["asked"] as! [String])[0], manifest = "https://github.com/owner/app/releases/download/\(path)"
+    let storage = "https://release-assets.githubusercontent.com/x?sig=1"
+    let body = Data((c["manifests"] as! [String: String])[path]!.utf8)
+    func answer(_ replies: [String: FakeGitHub.Reply]) async -> UpdateFeed.Answer {
+        FakeGitHub.asked = []
+        FakeGitHub.replies = replies
+        return await feed.fetch(configuration: FakeGitHub.configuration())
+    }
+    let good: [String: FakeGitHub.Reply] = [
+        list: .init(body: try JSONSerialization.data(withJSONObject: c["reply"]!)), manifest: .init(status: 302, location: storage), storage: .init(body: body)
+    ]
+    #expect(await answer(good) == .newest(AvailableRelease(version: c["newest"] as! String, buildDate: c["build_date"] as! String)))
+    #expect(FakeGitHub.asked.map { $0.url!.absoluteString } == [list, manifest, storage])
+    for request in FakeGitHub.asked {
+        #expect(request.value(forHTTPHeaderField: "User-Agent") == "nu9ve" && request.value(forHTTPHeaderField: "Cookie") == nil)
+    }
+    for location in ["https://example.test/x", "http://release-assets.githubusercontent.com/x", "https://githubusercontent.com.example.test/x",
+                     "https://user@release-assets.githubusercontent.com/x", "/x"] {
+        #expect(await answer(good.merging([manifest: .init(status: 302, location: location)]) { $1 }) == .failed, "\(location)")
+        #expect(FakeGitHub.asked.count == 2, "\(location)")
+    }
+    #expect(await answer(good.merging([storage: .init(status: 302, location: storage)]) { $1 }) == .failed, "only once")
+    #expect(await answer(good.merging([list: .init(status: 301, location: storage)]) { $1 }) == .failed, "the list is not redirected")
+    #expect(await answer(good.merging([list: .init(status: 403)]) { $1 }) == .failed, "the request limit")
+    #expect(await GitHubFeed(owner: "a/b", repo: "app", product: "demo").fetch(configuration: FakeGitHub.configuration()) == .failed)
+}
+
+/// Against a real repo, only when asked: `NU9VE_UPDATES_LIVE="owner/repo product" swift test --filter theRealReleases`.
+@Test(.enabled(if: ProcessInfo.processInfo.environment["NU9VE_UPDATES_LIVE"] != nil)) func theRealReleases() async {
+    let asked = ProcessInfo.processInfo.environment["NU9VE_UPDATES_LIVE"]!.split(whereSeparator: { $0 == " " || $0 == "/" }).map(String.init)
+    for machine in [UpdateMachine.current, UpdateMachine(platform: "windows", arch: "x64", system: "10.0.26100")] {
+        let answer = await GitHubFeed(owner: asked[0], repo: asked[1], product: asked[2], machine: machine).fetch()
+        print("\(asked[0])/\(asked[1]) \(machine.platform): \(answer)")
+        #expect(answer != .failed)
+    }
 }
 
 @Test func theNoticeAppearsWhenTheExamplesSay() {
