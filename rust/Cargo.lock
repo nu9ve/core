@@ -886,6 +886,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "nu9ve-updates"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "nu9ve-fs",
+ "nu9ve-models",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "nu9ve-volumes"
 version = "0.1.0"
 dependencies = [

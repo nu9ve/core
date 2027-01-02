@@ -338,7 +338,8 @@ fn read_chunked(
     }
 }
 
-/// One request. `headers` are added to `Host`, `Connection: close`, `Content-Length` and `User-Agent`.
+/// One request. `headers` are added to `Host`, `Connection: close`, `Content-Length`, and to `User-Agent` and
+/// `Accept-Encoding: identity` unless they bring their own. A redirection is an answer like any other.
 pub fn request(
     method: &str,
     url: &str,
@@ -361,10 +362,15 @@ pub fn request(
         format!("{host}:{}", url.port)
     };
     let mut head = format!(
-        "{method} {} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\nUser-Agent: nu9ve-models/{}\r\nAccept-Encoding: identity\r\n",
-        url.path,
-        env!("CARGO_PKG_VERSION")
+        "{method} {} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n",
+        url.path
     );
+    let own_agent = concat!("nu9ve-models/", env!("CARGO_PKG_VERSION"));
+    for (name, value) in [("User-Agent", own_agent), ("Accept-Encoding", "identity")] {
+        if !headers.iter().any(|(n, _)| n.eq_ignore_ascii_case(name)) {
+            head.push_str(&format!("{name}: {value}\r\n"));
+        }
+    }
     for (name, value) in headers {
         if value.bytes().any(|b| b == b'\r' || b == b'\n') {
             return Err(fail(

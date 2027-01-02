@@ -1,0 +1,40 @@
+[package]
+name = "nu9ve-updates"
+description = "Whether there is a newer version of the app and when to say so (nu9ve-updates-v1), from the releases of its public repo on GitHub"
+edition = "2024"
+rust-version = "1.89"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[features]
+default = ["http"]
+# `GitHubFeed::fetch`, over the HTTPS client of nu9ve-models. Without it the app brings its own and calls `newest`.
+http = ["dep:nu9ve-models"]
+
+[dependencies]
+# The list, the manifests and the state are JSON. MIT or Apache-2.0.
+serde_json = "=1.0.157"
+# The manifest is the one the list names. RustCrypto, MIT or Apache-2.0.
+sha2 = "=0.10.9"
+# The state, whole or not at all.
+nu9ve-fs = { path = "../nu9ve-fs", version = "=0.1.0" }
+nu9ve-models = { path = "../nu9ve-models", version = "=0.1.0", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# The version of macOS (sysctl). MIT or Apache-2.0.
+libc = "=0.2.191"
+
+[target.'cfg(windows)'.dependencies]
+# The version of Windows (RtlGetVersion, which no manifest changes). MIT or Apache-2.0.
+windows-sys = { version = "=0.61.2", features = ["Wdk_System_SystemServices", "Win32_System_SystemInformation"] }
+
+[dev-dependencies]
+# Isolated state files.
+tempfile = "=3.27.0"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

@@ -66,4 +66,4 @@ Para una app abierta. La app pone el dueño, el repo y su `product`. Sirve igual
 
 ## 5. Ejemplos
 
-[`data/updates-examples-v1.json`](../data/updates-examples-v1.json): comparaciones de versiones, listas con la versión elegida para un equipo, cuándo se avisa y, en `github`, lo que responde GitHub con la versión elegida y los manifiestos que se piden. Esa parte la escribe [`scripts/updates-examples.py`](../scripts/updates-examples.py), que es también la referencia de §1.1. En Swift, el módulo `Nu9veUpdates`; en C#, `Nu9ve.Updates` (en `Nu9ve.Core.Portable`).
+[`data/updates-examples-v1.json`](../data/updates-examples-v1.json): comparaciones de versiones, listas con la versión elegida para un equipo, cuándo se avisa y, en `github`, lo que responde GitHub con la versión elegida y los manifiestos que se piden. Esa parte la escribe [`scripts/updates-examples.py`](../scripts/updates-examples.py), que es también la referencia de §1.1. En Swift, el módulo `Nu9veUpdates`; en C#, `Nu9ve.Updates` (en `Nu9ve.Core.Portable`); en Rust, el crate [`nu9ve-updates`](../rust/nu9ve-updates), que sólo lee GitHub.

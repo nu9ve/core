@@ -45,6 +45,7 @@ Workspace de crates `nu9ve-*` ([Cargo.toml](Cargo.toml)), con el compilador fija
 | [`nu9ve-notify`](nu9ve-notify/) | Avisos del sistema con límites: la cola de copias (`Queue`) con su puerta (`Gate`: canal apagado, tipo no deseado, app al frente), el límite por ventana (30 por hora) que retiene y lo dice, el reemplazo de una copia que espera con el mismo identificador, reintentos (30 s a 30 min, seis intentos), caducidad (12 h) e historial; el `Plan` acotado que muestra un `Adapter`, `clean` para el texto observado, `activation` para el clic y `send_next`, que envía con permiso y plazo (15 s). Sólo `serde`; con la feature `macos`, el adaptador de `UNUserNotificationCenter` (`objc2`). Nació el 2026-12-07 de la cola de curado, con nüün y devyat como usuarios en Swift ([abajo](#avisos-del-sistema)) | [nu9ve-notifications-v1](../contracts/nu9ve-notifications-v1.md) §2, §3, §4, §5 y §8, con sus vectores en [data/](../data/notify-vectors-v1.json), los mismos que corre `Nu9veNotify` en Swift |
 | [`nu9ve-surface`](nu9ve-surface/) | El lado de la app del controlador de la suite, en Rust: `Session` (el protocolo sin sockets: `hello`, sólo los estados que cambiaron, `catalog`, `focus`, efectos con lo que dibuja cada agente, `leave` y lo que significa cada mensaje del agente), `Client` (comprueba y conecta `runtime/surface`, un socket o en Windows el archivo que nombra el pipe, lee en su hilo, espera 2 s a un agente que se fue y pasa a modo directo hasta que vuelve, por eventos en macOS y Windows), argumentos objeto, páginas dentro de una app con condiciones `when` y `unless` (`pages`), `set_hidden` para soltar la página sin ventana (§7.1) y `suite_link`, que dice si la página de la suite le manda acciones a la app (§8). Nació el 2026-12-08 para curado; hace lo mismo que `SurfaceClient` de `Nu9veSurface` ([README](nu9ve-surface/README.md)) | [nu9ve-surface-v1](../contracts/nu9ve-surface-v1.md), §7.1 y la propuesta §11 |
 | [`nu9ve-models`](nu9ve-models/) | Llamadas a modelos sin saldo ni cobro: `money`, el decimal de 128 bits con su escala (escribir y leer la cadena, `rescale`, `add`, `sub`, `mul` y `div` exactos con 256 bits por dentro, redondeo a la mitad lejos del cero o con techo, y el costo que manda el proveedor como número por su forma decimal más corta); `usage`, el asiento (`problem` con los códigos y el orden de la referencia), la carpeta `usage/<carpeta>/<AAAA-MM>.jsonl` (`Ledger`: agregar con candado, `fsync` y `0600`, cerrar una línea cortada, leer por mes) y las sumas (`current`, `totals`); `openrouter`, el cliente de `/chat/completions` y `/models` (`data_collection: deny`, `require_parameters` con herramientas o JSON Schema, `usage.cost` y tokens de caché y razonamiento, errores normalizados, `model_allowed`); `http`, un cliente HTTP/1.1 de una petición por conexión sobre rustls con las raíces del sistema. Nació el 2026-12-08 | [nu9ve-usage-v1](../contracts/nu9ve-usage-v1.md), con sus ejemplos en [data/](../data/usage-examples-v1.json) |
+| [`nu9ve-updates`](nu9ve-updates/) | Avisar de una versión nueva de la app ([abajo](#versiones-nuevas)): `GitHubFeed` lee las releases de un repo público y elige la de este equipo (`Machine::current`), y `Checker` decide cuándo preguntar y cuándo decirlo, y guarda el mismo archivo que Swift y C#. Con `default-features = false` no trae cliente HTTPS: la app pasa el suyo a `fetch_with` | [nu9ve-updates-v1](../contracts/nu9ve-updates-v1.md) §1.1 a §4; pasa todos los ejemplos de GitHub, versiones y avisos |
 
 Cada crate lleva su `Cargo.toml` completo, sin heredar del workspace: una app copia sólo la carpeta del crate (`rust/nu9ve-json` en su `vendor/nu9ve-core.paths`) y la usa por ruta, `nu9ve-json = { path = "../vendor/nu9ve-core/rust/nu9ve-json" }`. Para fijar `nu9ve-fs`, incluye también `rust/nu9ve-json` por su generador de bytes aleatorios. Un crate que lee vectores pide también `data` en esa lista; las pruebas los buscan en `../../data`, que es la misma ruta aquí y en la copia.
 
@@ -145,6 +146,29 @@ while nu9ve_notify::send_next(&queue, &adapter, DEADLINE, SystemTime::now).is_so
 - **El adaptador de macOS** (feature `macos`): `install(opened)` instala el delegado del clic y da `Unavailable` si el proceso no corre desde un bundle `.app` con identificador (el framework lanzaría una excepción). Una copia que llega con la app al frente se muestra igual (banner, lista y sonido): se encoló cuando no lo estaba.
 - **Lo que queda en la app:** su catálogo de tipos y sus textos, los ajustes (canal, alcance y excepciones, sonido, ocultar el detalle) y dónde se guardan, cuándo algo terminó, el prefijo de sus identificadores y qué abre el clic, y el hilo que envía.
 - **Pruebas.** `tests/vectors.rs` corre `data/notify-vectors-v1.json` (la cola paso a paso, `clean`, el plan y el permiso); las unitarias, `send_next` con un adaptador falso: permiso negado y sin pedir, plan inválido y un adaptador colgado. Con `--features macos`, que sin bundle el adaptador es `Unavailable`.
+
+## Versiones nuevas
+
+Una app abierta con su parte nativa en Rust se entera por las releases de su repo en GitHub ([versiones nuevas §1.1](../contracts/nu9ve-updates-v1.md#11-las-releases-de-github)). Fija `rust/nu9ve-updates`, `rust/nu9ve-fs`, `rust/nu9ve-json` y `rust/nu9ve-models` (su cliente HTTPS), y `data/updates-examples-v1.json` para correr sus pruebas. Una vista web no puede hacerlo sola: la descarga del manifiesto no admite otros orígenes y su petición diría el navegador y el idioma.
+
+```rust
+let updates = Mutex::new(Checker::new(version, Some(folder.join("updates.json")), !is_qa));
+let feed = GitHubFeed::new("owner", "app", "app", Machine::current());
+
+// Al abrir y al volver a la app, en un hilo: pregunta sólo si ya pasó un día.
+if updates.lock().unwrap().start_if_due(now()) {
+    let answer = feed.fetch();                         // bloquea: sin el candado tomado
+    updates.lock().unwrap().finish(&answer, now());
+}
+```
+
+- **El aviso,** en la ventana, mientras `notice(now())` dé una versión: «Descargar…» abre la página fija de descargas de la app, «Después» es `later(now())` y «Omitir esta versión», `skip()`.
+- **En el menú,** «Buscar actualizaciones…»: `fetch` y `finish` sin pasar por `start_if_due`. Después, `Answer::Failed` es que no se pudo; si no, `available()` dice si hay una.
+- **El ajuste:** `state().automatic` y `set_automatic`.
+- **`version` lleva las mismas cifras que el nombre del manifiesto publicado:** en Windows, las cuatro. Si la release es la `1.2.0.7` y la app dice ser la `1.2.0`, avisaría siempre de la que ya tiene.
+- `Machine::current` da el procesador para el que se compiló la app, así que una app `x64` en un PC con ARM ve las descargas `x64`.
+
+Para ver qué dice un repo de verdad, desde `rust/`: `cargo run -p nu9ve-updates --example releases -- owner app app`.
 
 ## Servidor de un motor
 
