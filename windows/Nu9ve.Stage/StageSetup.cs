@@ -65,7 +65,7 @@ public static class StageSetup
         if (args.Contains("--quiet")) return Quiet(executable);
         Application.Start(init =>
         {
-            SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
+            SynchronizationContext.SetSynchronizationContext(new StageContext(new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread())));
             var app = application();
             // What went wrong, for the console or the script that launched it; Windows closes the Setup as usual.
             app.UnhandledException += (_, e) => Console.Error.WriteLine(e.Exception);

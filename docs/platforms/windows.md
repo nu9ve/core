@@ -167,6 +167,7 @@ Lo que nüün y nove repetían vive en el core desde el 2026-12-20: las piezas d
 | --- | --- | --- |
 | La app moría al abrir (`TypeInitializationException`) | `ThemeService.Current` se creaba antes que las tablas estáticas declaradas después | Singleton perezoso (`current ??= new()`); nada estático depende del orden de declaración |
 | `Application.Resources` lanzaba `0x8000FFFF` | No existe todavía en el constructor de `App` | Instalar recursos en `OnLaunched`, antes de la primera ventana |
+| Un Setup se cerraba solo, a veces (`0xC000027B` con `0x8000FFFF` en `Microsoft.UI.Xaml.dll`) | El hilo de la ventana esperaba un `lock` del hilo del sonido; .NET atiende mensajes mientras espera, y XAML termina el proceso si en ese momento cambia el foco | `StageContext`: las esperas del hilo de la ventana no atienden mensajes, y nada en él bloquea por algo que tenga que volver a él |
 | `HighContrastChanged` lanzaba `0x80070490` | Requiere `CoreWindow` | Releer alto contraste en `UISettings.ColorValuesChanged` |
 | Un botón quedaba con el aspecto del sistema | `Loaded` llegó antes de la plantilla dentro de un panel propio | Enlazar el cromo en `OnApplyTemplate`; aplicar texto y fuente aunque falte la plantilla |
 | `NETSDK1152` al publicar | La biblioteca WinUI era autocontenida y con MSIX tooling | Sólo la app ejecutable es autocontenida |
